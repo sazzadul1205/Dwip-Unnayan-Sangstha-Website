@@ -72,7 +72,6 @@ Practical rules, codebase conventions, known sharp edges, and the pre-PR checkli
 - `resources/js/pages/Backend/CMS/Shared/utils/contentFormUtils.js` and `useContentForm.js` are shared by Blogs/Programs/Publications/About create & edit pages.
 - `tests/js/verify-pro-mode.mjs` runs directly under Node (no Jest/Vitest) with `--import ./tests/js/esm-extensionless-resolve.mjs`.
 - **Shared `frontend` cache store during tests:** `phpunit.xml` sets `CACHE_STORE=array`, but the dedicated `frontend` file store (`storage/framework/cache/frontend`) is still shared with local dev. After running `php artisan test`, run `php artisan frontend:clear-cache --all` if the local site starts serving stale or test-fixture CMS data (e.g., `Frontend/NotFound` on `/`).
-- **PHP 8.5 deprecation notice:** `config/database.php` still references `PDO::MYSQL_ATTR_SSL_CA` (deprecated in PHP 8.5 in favor of `Pdo\Mysql::ATTR_SSL_CA`), which flags Pest tests as deprecated without breaking them.
 
 ---
 

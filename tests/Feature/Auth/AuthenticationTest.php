@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Auth\Events\Verified;
 use App\Models\User;
 
@@ -54,8 +55,15 @@ describe('Authentication Routes', function () {
 
             Event::fake([Verified::class]);
 
-            $response = $this->get('/verify-email/' . $user->id . '/' . sha1($user->email));
-            $response->assertStatus(200);
+            $url = URL::temporarySignedRoute(
+                'verification.verify',
+                now()->addMinutes(60),
+                ['id' => $user->id, 'hash' => sha1($user->email)]
+            );
+
+            $response = $this->get($url);
+            $response->assertRedirect(route('verification.verified'));
+            expect($user->fresh()->hasVerifiedEmail())->toBeTrue();
         });
 
         it('shows email verified page', function () {
