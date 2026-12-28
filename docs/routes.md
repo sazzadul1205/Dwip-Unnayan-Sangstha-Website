@@ -1,6 +1,6 @@
 # Route Documentation
 
-This document provides a comprehensive overview of all registered routes in the Dwipt Unnayan Sangstha Website application.
+This document provides a comprehensive overview of all registered routes in the Dwip Unnayan Sangstha Website application.
 
 ## Route File Structure
 
@@ -17,9 +17,9 @@ routes/
 ├── locations.php              # Location management routes
 ├── notifications.php          # Notification management routes
 ├── apply.php                  # Job application routes
-├── page-map.php               # Page map / sitemap routes
+├── applicant-profiles.php     # Admin: Applicant profile management
 └── admin/
-    ├── dashboard.php          # Admin dashboard & includes all admin routes
+    ├── dashboard.php          # Admin dashboard & includes core admin routes
     ├── cms.php                # CMS management (pages, blogs, programs, etc.)
     ├── job-listings.php       # Job listing CRUD & statistics
     ├── applications.php       # Application management
@@ -28,7 +28,10 @@ routes/
     ├── settings.php           # Profile & settings routes
     ├── backup.php             # Backup management
     ├── logs.php               # Log management
-    ├── applicant-profiles.php # Admin: Applicant profile management
+    ├── assets.php             # Asset / image manager routes
+    ├── audit-logs.php         # Audit trail routes
+    ├── email-templates.php    # Email template editor routes
+    ├── page-map.php           # Page map / sitemap admin routes
     └── applicant.php          # User: Applicant own profile management
 ```
 
@@ -124,7 +127,6 @@ routes/
 | GET | `/unauthorized` | *(closure)* | `unauthorized.access` | 403 page |
 | GET | `/` | `PageController@show` | `home` | Home page |
 | GET | `/sitemap` | `PageController@sitemap` | `sitemap` | Sitemap page |
-| GET | `/playground` | *(closure)* | `playground` | Playground page |
 | GET | `/{pageSlug}/{detailSlug}` | `PageController@show` | - | Dynamic detail pages |
 | GET | `/{pageSlug}` | `PageController@show` | - | Dynamic listing pages (catch-all) |
 

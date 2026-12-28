@@ -1,26 +1,28 @@
-# 🏝️ Dwip Unnayan Songstha (DUS) — Job Portal & CMS Website
+# Dwip Unnayan Songstha (DUS) — Job Portal, ATS & CMS Website
 
-> **A comprehensive Laravel + Inertia.js + React platform for job listings, applicant tracking, and dynamic content management.**
+> **A full-stack Laravel 12 + Inertia.js 2 + React 19 + Tailwind CSS 4 platform for job listings, applicant tracking, and dynamic content management.**
 
 [![PHP](https://img.shields.io/badge/PHP-8.2%2B-777BB4?logo=php&logoColor=white)](https://www.php.net/)
 [![Laravel](https://img.shields.io/badge/Laravel-12.x-FF2D20?logo=laravel&logoColor=white)](https://laravel.com/)
 [![React](https://img.shields.io/badge/React-19.x-61DAFB?logo=react&logoColor=black)](https://react.dev/)
 [![Inertia.js](https://img.shields.io/badge/Inertia.js-2.x-9553E9?logo=inertia&logoColor=white)](https://inertiajs.com/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind-4.x-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
+[![Vite](https://img.shields.io/badge/Vite-6.x-646CFF?logo=vite&logoColor=white)](https://vite.dev/)
 [![License](https://img.shields.io/badge/License-MIT-22C55E.svg)](LICENSE)
 
-### 🔎 Quick Navigation
+### Quick Navigation
 
 | Link | URL |
 |------|-----|
-| Public Website | `dus.sixonicit.com/` |
-| Admin Login | `dus.sixonicit.com/login/staff` |
-| Job Seeker Login | `dus.sixonicit.com/login/seeker` |
+| Public Website | `https://dus.sixonicit.com/` |
+| Admin / Staff Login | `https://dus.sixonicit.com/login/staff` |
+| Job Seeker Login | `https://dus.sixonicit.com/login/seeker` |
+| Health Check | `https://dus.sixonicit.com/up` |
 | License | MIT |
 
 ---
 
-## 📋 Table of Contents
+## Table of Contents
 
 - [Overview](#-overview)
 - [Features](#-features)
@@ -28,914 +30,448 @@
 - [Architecture](#-architecture)
 - [Installation](#-installation)
 - [Environment Setup](#-environment-setup)
-- [Database Setup](#-database-setup)
+- [Database Setup & Seeding](#-database-setup--seeding)
 - [Running the Application](#-running-the-application)
 - [Project Structure](#-project-structure)
-- [API Documentation](#-api-documentation)
-- [Caching Strategy](#-caching-strategy)
+- [API Endpoints](#-api-endpoints)
+- [Caching & Image Optimization](#-caching--image-optimization)
 - [Security](#-security)
-- [Testing](#-testing)
+- [Testing & Code Quality](#-testing--code-quality)
 - [Deployment](#-deployment)
+- [Documentation](#-documentation)
 - [Contributing](#-contributing)
 - [License](#-license)
 
 ---
 
-## 🌟 Overview
+## Overview
 
-**Dwip Unnayan Songstha (DUS)** is a comprehensive web platform built to serve as a job portal and content management system. The platform combines:
+**Dwip Unnayan Songstha (DUS)** combines:
 
-- **Job Portal** — Full-featured job listing and application tracking
-- **Applicant Tracking System (ATS)** — AI-powered resume scoring
-- **Content Management System (CMS)** — Dynamic page and section builder
-- **Role-Based Access Control (RBAC)** — Granular permissions system
-- **Newsletter Management** — Subscriber management and email campaigns
-- **Backup & Logging** — Automated system backups and audit trails
-
----
-
-## ✨ Features
-
-### 🏢 Job Portal
-- **Public Job Listings** — Browse jobs with advanced filtering
-- **Infinite Scroll** — Seamless job listing experience
-- **Job Details** — Comprehensive job descriptions with ATS scoring
-- **Popular & Trending** — View most-viewed and most-applied jobs
-- **Job Categories & Locations** — Organized by category and location
-- **Employer Profiles** — Company profiles with job history
-
-### 📄 Applicant Tracking System (ATS)
-- **AI-Powered Resume Scoring** — Match resumes against job requirements
-- **Keyword Extraction** — Automatically extract skills and keywords
-- **Score Analysis** — Visual feedback on resume completeness
-- **CV Management** — Upload, set primary, and manage multiple CVs
-- **Application Status Tracking** — Pending → Shortlisted → Rejected → Hired
-- **Bulk Operations** — Batch update status, delete, and export applications
-
-### 📝 Content Management System (CMS)
-- **Dynamic Page Builder** — Drag-and-drop section management
-- **Blog Management** — Full CRUD with featured posts
-- **Programs** — Project and program showcase
-- **Publications** — Digital publications with PDF support
-- **About Content** — Dynamic about pages with details
-- **Shared Data** — Centralized topbar, navbar, and footer management
-- **Editor Image Upload** — Base64 image handling for rich text
-- **Image Optimization** — Auto-resize >1920px, JPEG/PNG→WebP conversion (85% quality), preserves PNG transparency
-
-### 👥 Role-Based Access Control (RBAC)
-- **Granular Permissions** — Fine-grained access control
-- **Role Hierarchy** — Level-based permission inheritance
-- **Module Access** — Manage access per module (read, write, manage)
-- **User Management** — Create, update, delete, and verify users
-- **Role Cloning** — Duplicate roles for quick setup
-
-### 🔐 Authentication & Security
-- **Multi-Role Login** — Separate admin and job seeker login flows
-- **Google OAuth** — Social login integration
-- **Email Verification** — Verify email before access
-- **Rate Limiting** — Throttle sensitive endpoints
-- **Security Logging** — Comprehensive audit trails
-- **Password Reset** — Secure password recovery
-
-### 📊 Analytics & Monitoring
-- **Dashboard** — Role-based dashboards with metrics
-- **Job Statistics** — Charts and trends for jobs and applications
-- **ATS Score Analytics** — Score distribution by job type
-- **Employer Rankings** — Top employers by job count and applications
-- **Activity Logs** — System, security, and application logs
-
-### 🔄 Cache Management
-- **Smart Caching** — 5-minute TTL for public content
-- **Admin Cache Control** — Clear specific or all caches
-- **Frontend Cache** — Shared data and page section caching
-- **Cache Invalidation** — Automatic cache clear on content updates
-
-### 📧 Newsletter System
-- **Subscriber Management** — Subscribe, unsubscribe, resubscribe
-- **Bulk Emails** — Send newsletters to subscribers
-- **Test Emails** — Test email templates before sending
-- **CSV Export** — Export subscriber list
-- **Unsubscribe Links** — Automatic unsubscribe tokens
-
-### 💾 Backup System
-- **Manual & Automated Backups** — Full or partial backups
-- **Database Backup** — SQL dump with structure and data
-- **File Backup** — Config, routes, views, and environment
-- **Restore** — Restore from backup files
-- **Retention Policy** — Automatic cleanup of old backups
+- **Job Portal** — Public job listings, filters, trending/popular feeds, and employer job management
+- **Applicant Tracking System (ATS)** — Pure-PHP PDF resume parsing & keyword scoring, CV management, bulk status updates, and exports
+- **Content Management System (CMS)** — Database-driven dynamic pages, lazy-loaded section components, Pro Mode HTML/CSS editor, blogs, programs, publications, about content, and shared site elements
+- **Role-Based Access Control (RBAC)** — Hierarchical roles with ~350 granular permissions and module-level access
+- **Newsletter & Email Templates** — Subscriber management, campaign builder, queued bulk sending, and editable email templates
+- **Asset, Audit, Log & Backup Management** — Media library, mutation audit trail, file-based system logs, performance monitoring, and hardened backups
 
 ---
 
-## 🛠️ Tech Stack
+## Features
+
+### Job Portal
+- Public job browsing with search, category, location, and job-type filtering
+- Infinite scroll feeds (`/api/jobs`, `/api/jobs/popular`, `/api/jobs/trending`)
+- Job details with related jobs and view tracking
+- Dedicated employer job creation wizard and management
+
+### Applicant Tracking System (ATS)
+- Resume text extraction via pure-PHP `smalot/pdfparser` (no `shell_exec`)
+- Keyword matching and ATS score calculation with retry/recalculation
+- Multiple CV uploads per applicant profile with primary CV selection
+- Status workflow (`pending` → `shortlisted` → `rejected` → `hired`), bulk operations, email notifications, and CSV/Excel exports
+
+### Content Management System (CMS)
+- Dynamic pages & ordered section configurations (`SectionConfig`, `CustomSectionData`)
+- 24+ lazy-loaded React section components with dedicated admin editors
+- **Pro Mode** HTML/CSS code pane with scoping (`scopeCss.js`) and Tailwind CSS 4 `@source inline` safelist
+- Dedicated Create/Edit admin pages for Blogs, Programs, Publications, and About Content
+- Centralized `SharedData` for topbar, navbar, footer, FAQ, stories, and upcoming events
+- Server-side image optimization via `intervention/image` (`^3.11`, GD required) and progressive 96px WebP previews via `/image-preview/{path}`
+
+### RBAC & Authentication
+- Separate Staff/Admin (`/login/staff`) and Job Seeker (`/login/seeker`) login flows
+- Google OAuth via Laravel Socialite
+- Required email verification and password reset flows with throttling
+- Hierarchical roles (`super-admin`, `admin`, `employer`, `job-seeker`) and controller-level permission enforcement via `HasRoles`
+- Permission-gated admin dashboard and sidebar
+
+### Operations
+- **Newsletter & Campaigns** — Token-based subscribe/unsubscribe, campaign editor, queued delivery (`SendNewsletterBulkEmail`), recipient tracking, and exports
+- **Email Templates** — Admin template editor with live preview (`EmailTemplateController`, `EmailTemplateRepository`)
+- **Audit Trail & System Logs** — Global `AuditMutations` middleware, `SimpleLogger`, `PerformanceMonitor`, and scheduled pruning commands
+- **Backups** — Database and file backup management with hardened storage and path-traversal protection
+
+---
+
+## Tech Stack
 
 ### Backend
 
 | Technology | Version | Purpose |
 |------------|---------|---------|
-| **PHP** | 8.2+ | Core language |
-| **Laravel** | 11.x | Framework |
-| **Laravel Sanctum** | Latest | API authentication |
-| **Laravel Socialite** | Latest | Google OAuth |
-| **Laravel Inertia** | Latest | Server-side routing |
-| **Laravel Cache** | Redis / Database | Caching layer |
-| **Laravel Queue** | Redis / Database | Job processing |
-| **Laravel Notifications** | Latest | Notifications system |
-| **Laravel Mail** | Latest | Email sending |
-| **Smalot PDF Parser** | Latest | PDF text extraction |
+| **PHP** | 8.2+ (CI: 8.4; works on 8.5) | Core language (GD extension required for image optimization) |
+| **Laravel** | 12.x | Web framework |
+| **Inertia Laravel** | 2.x | Server-side SPA bridge |
+| **Laravel Sanctum** | 4.x | API authentication |
+| **Laravel Socialite** | 5.x | Google OAuth |
+| **Tightenco Ziggy** | 2.x | Named Laravel routes in JavaScript |
+| **Intervention/Image** | 3.11+ | Image resizing and WebP conversion |
+| **Smalot PDF Parser** | 2.x | Pure-PHP PDF text extraction for ATS |
+| **FPDF / FPDI** | 1.8 / 2.6 | PDF generation/merging |
+| **Pest** | 3.x | PHP testing framework |
+| **Laravel Pint** | 1.x | PHP code formatting (PSR-12) |
 
 ### Frontend
 
 | Technology | Version | Purpose |
 |------------|---------|---------|
-| **React** | 18.x | UI library |
-| **Inertia.js** | 1.x | Full-stack SPA |
-| **Tailwind CSS** | 3.x | Styling |
-| **React Icons** | Latest | Icon library |
-| **Axios** | Latest | HTTP client |
-| **Vite** | 5.x | Build tool |
+| **React** | 19.x | UI library |
+| **Inertia.js React** | 2.x | Client-side SPA adapter |
+| **Tailwind CSS** | 4.x (`@tailwindcss/vite`) | Utility-first styling (configured in `resources/css/app.css`) |
+| **Vite** | 6.x | Build tool & HMR server |
+| **TypeScript** | 5.7+ | Mixed JS/JSX/TS/TSX typing |
+| **Radix UI / Headless UI** | Latest | Accessible UI primitives |
+| **Chart.js / react-chartjs-2** | 4.5 / 5.3 | Dashboard analytics charts |
+| **react-pdf / pdfjs-dist** | 10.x / 6.x | PDF previewing |
+| **DOMPurify** | 3.x | HTML sanitization |
+| **SweetAlert2** | 11.x | Confirmation & alert dialogs |
+| **Axios** | 1.x | HTTP client |
+| **ESLint / Prettier** | 9.x / 3.x | Linting and formatting |
 
 ### Database & Storage
 
 | Technology | Purpose |
 |------------|---------|
-| **MySQL** | Primary database |
-| **Redis** | Cache & session storage |
-| **Laravel Storage** | File storage (local/S3) |
-| **Elasticsearch** | (Future) job search |
-
-### Image Optimization
-
-| Technology | Version | Purpose |
-|------------|---------|---------|
-| **Intervention/Image** | 4.x | Server-side image optimization (resize, WebP conversion) |
-| **GD** | PHP Extension | Required for image processing |
-
-### Development Tools
-
-| Tool | Purpose |
-|------|---------|
-| **Laravel Pint** | Code formatting |
-| **Laravel IDE Helper** | IDE autocomplete |
-| **Laravel Telescope** | Debugging |
-| **Laravel Horizon** | Queue monitoring |
-| **Sentry** | Error tracking |
+| **MySQL 8.0+** | Primary relational database (`dus_job_portal`) |
+| **SQLite (`:memory:`)** | Automated Pest test database |
+| **File cache (`frontend` store)** | Dedicated public CMS cache at `storage/framework/cache/frontend` |
+| **Laravel Database Cache/Queue/Session** | Default session, queue, and general cache drivers |
+| **Laravel Storage (local / S3 optional)** | Uploaded assets, CVs, previews, and backups |
 
 ---
 
-## 🏗️ Architecture
+## Architecture
 
 ```
-┌─────────────────────────────────────────────────────────────────┐
-│                         Frontend (React)                        │
-├─────────────────────────────────────────────────────────────────┤
-│  Public Layout  │  Admin Layout  │  Components  │  Pages         │
-├─────────────────────────────────────────────────────────────────┤
-│                      Inertia.js Bridge                           │
-├─────────────────────────────────────────────────────────────────┤
-│                        Laravel Backend                           │
-├─────────────────────────────────────────────────────────────────┤
-│  Controllers  │  Models  │  Services  │  Middleware  │  Traits    │
-├─────────────────────────────────────────────────────────────────┤
-│                       Database (MySQL)                           │
-├─────────────────────────────────────────────────────────────────┤
-│  Pages  │  Blogs  │  Programs  │  Publications  │  Shared Data    │
-│  Jobs   │  Applications  │  Users  │  Roles  │  Permissions       │
-├─────────────────────────────────────────────────────────────────┤
-│                        Cache (Redis)                              │
-│                        Queue (Redis)                              │
-│                      Storage (Local/S3)                           │
-└─────────────────────────────────────────────────────────────────┘
+React 19 + Inertia.js 2 (resources/js/)
+  ├── PublicLayout  → GenericPage / Detail Pages → DynamicSectionRenderer (24+ lazy sections)
+  ├── JobSeekerLayout → Profile Wizard, CV Management, Applications
+  └── AdminLayout   → Permission-Gated Dashboard, CMS, Jobs, ATS, RBAC, Newsletter, Backups
+           │  Inertia.js / JSON API
+Laravel 12 Backend (bootstrap/app.php)
+  ├── Web Middleware: AuditMutations, SecurityHeaders, SanitizeInput, PerformanceMonitor, HandleInertiaRequests
+  ├── Controllers: Admin, Api, Auth, Backend, Backup, Cms, Frontend, JobListing, Profile
+  ├── Services: ContentService, ATSService, DashboardMetrics, PageMapService, AuditLogger,
+  │             SimpleLogger, AssetLibrary, EmailTemplateRepository, NewsletterContentRenderer,
+  │             SectionPayloadNormalizer, CurrentDatabaseTables
+  └── Data & Storage: MySQL + `frontend` file cache + queue + `storage/app/public`
 ```
 
-### Key Architecture Decisions
-
-1. **Inertia.js Integration** — Single-page application feel without complex API management
-2. **Service Layer** — Encapsulates complex business operations (`DashboardMetrics`, `ContentService`, `ATSService`, `PageMapService`)
-3. **Permission-Gated Controllers** — All CMS and backend actions enforce granular permissions at the controller level
-4. **Smart Caching** — Reduces database load for public content with automatic invalidation
-5. **Comprehensive Logging** — Audit trails for all critical actions
-6. **Dedicated Admin Pages** — CMS content types use dedicated Create/Edit pages instead of modals for better UX
-7. **Permission-Aware Dashboard** — Admin dashboard surfaces only data the user has permissions to view
-
-### Recent Updates
-
-- **Permission-Gated Dashboard** — Admin dashboard now shows CMS, newsletter, platform health, and statistics sections only when the user has the corresponding permissions
-- **Dedicated CMS Pages** — Blogs, Programs, Publications, and About content now use dedicated Create/Edit pages with permission checks
-- **Sidebar State Persistence** — Admin sidebar collapsed state persists across navigation via `localStorage`
-- **Backend Preloader** — Initial-paint loader now visible on both frontend and backend routes
-- **Improved Test Coverage** — 468 passing tests covering CMS, dashboard, cache invalidation, seeding, and more
+See [AGENTS.md](AGENTS.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for full details.
 
 ---
 
-## 📦 Installation
+## Installation
 
 ### Prerequisites
-- PHP 8.2+
-- Composer
-- Node.js 18+
-- npm/Yarn
-- MySQL 8.0+
-- Redis (optional, for caching)
+- PHP 8.2+ with `pdo_mysql`, `pdo_sqlite`, `gd` (WebP support), `mbstring`, `zip`, `fileinfo`, `intl`
+- Composer 2.x
+- Node.js 20+ (CI uses Node 22) and npm
+- MySQL 8.0+ (or XAMPP on Windows)
 
-### Step 1: Clone the Repository
+### Setup Steps
 
 ```bash
 git clone https://github.com/sazzadul1205/Dwip-Unnayan-Sangstha-Website.git
 cd Dwip-Unnayan-Sangstha-Website
-```
 
-### Step 2: Install PHP Dependencies
-
-```bash
 composer install
-```
-
-### Step 3: Install Node Dependencies
-
-```bash
 npm install
-```
 
-### Step 4: Set Up the Environment File
-
-```bash
 cp .env.example .env
-```
-
-### Step 5: Generate the Application Key
-
-```bash
 php artisan key:generate
-```
-
-### Step 6: Create the Storage Link
-
-```bash
 php artisan storage:link
-```
-
-### Step 7: Build Frontend Assets
-
-```bash
 npm run build
 ```
 
 ---
 
-## 🔧 Environment Setup
+## Environment Setup
 
-### ⚠️ Security Note
+> **Security:** Never commit `.env`, credentials, OAuth secrets, SMTP passwords, API keys, or backup archives to Git.
 
-Never commit `.env`, real credentials, OAuth secrets, SMTP passwords, API keys, production database credentials, or generated backup files to Git. Use `.env.example` as the template for local configuration.
-
-### Required Environment Variables
+Key variables in `.env`:
 
 ```env
-# Application
-APP_NAME="Dwip Unnayan Songstha"
+APP_NAME="Dwip Unnayan Songstha (DUS)"
 APP_ENV=local
 APP_DEBUG=true
+APP_TIMEZONE=Asia/Dhaka
 APP_URL=http://localhost:8000
 
-# Database
 DB_CONNECTION=mysql
 DB_HOST=127.0.0.1
 DB_PORT=3306
-DB_DATABASE=dus_db
+DB_DATABASE=dus_job_portal
 DB_USERNAME=root
 DB_PASSWORD=
 
-# Redis (Cache & Sessions)
-REDIS_HOST=127.0.0.1
-REDIS_PASSWORD=null
-REDIS_PORT=6379
+SESSION_DRIVER=database
+QUEUE_CONNECTION=database
+CACHE_STORE=database
 
-# Mail (SMTP)
-MAIL_MAILER=smtp
-MAIL_HOST=smtp.gmail.com
-MAIL_PORT=587
-MAIL_USERNAME=your-email@gmail.com
-MAIL_PASSWORD=your-app-password
-MAIL_ENCRYPTION=tls
-MAIL_FROM_ADDRESS=noreply@dus.org
-MAIL_FROM_NAME="Dwip Unnayan Songstha"
+# Use "log" locally to avoid needing live SMTP credentials
+MAIL_MAILER=log
 
-# Google OAuth
-GOOGLE_CLIENT_ID=your-google-client-id
-GOOGLE_CLIENT_SECRET=your-google-client-secret
-GOOGLE_REDIRECT_URI=http://localhost:8000/auth/google/callback
+# Optional Google OAuth
+GOOGLE_CLIENT_ID=your_google_client_id_here.apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=your_google_client_secret_here
+GOOGLE_REDIRECT_URI="${APP_URL}/auth/google/callback"
 
-# File Storage
-FILESYSTEM_DISK=public
-STORAGE_URL=http://localhost:8000/storage
-
-# Cache
-CACHE_DRIVER=redis
-SESSION_DRIVER=redis
+# Optional: override CSP dev origins if Vite uses a port other than 5173
+# VITE_DEV_CSP_SOURCES="http://localhost:5173 http://127.0.0.1:5173 ws://localhost:5173 ws://127.0.0.1:5173"
 ```
 
 ---
 
-## 🗄️ Database Setup
+## Database Setup & Seeding
 
-### Step 1: Create the Database
-
+### 1. Create the Database
 ```sql
-CREATE DATABASE dus_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE IF NOT EXISTS dus_job_portal
+  CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 ```
 
-### Step 2: Run Migrations
-
+### 2. Migrate & Seed
 ```bash
 php artisan migrate
+
+# Recommended interactive seeder (includes demo CMS pages/sections)
+php artisan app:seed --with-cms
+
+# Non-interactive fresh seed (for local setup scripts / CI)
+php artisan app:seed --with-cms --force
 ```
 
-### Step 3: Seed the Database (Optional)
+> **Important:** Plain `php artisan db:seed` intentionally **preserves** CMS content tables (`pages`, `blogs`, `programs`, `publications`, `about_content`, `custom_section_data`, `shared_data`, `section_configs`, and newsletter tables). To seed demo CMS content standalone, run:
+> ```bash
+> php artisan db:seed --class="Database\Seeders\pages\CmsSeeder"
+> ```
 
-```bash
-php artisan db:seed
-```
+### 3. Default Seeded Development Accounts
+All seeded accounts use password: `password`
 
-### Step 4: Create a Default Admin
-
-```bash
-php artisan tinker
-```
-
-```php
-use App\Models\User;
-
-$user = User::create([
-    'name' => 'Super Admin',
-    'email' => 'admin@dus.org',
-    'password' => bcrypt('CHANGE_THIS_PASSWORD'),
-    'email_verified_at' => now(),
-]);
-
-$user->assignRole('super-admin');
-```
+| Role | Email |
+|------|-------|
+| Super Admin | `superadmin@jobportal.com` |
+| Admin | `admin@jobportal.com` |
+| Employer / HR Manager | `hrmanager@company.com` |
+| Job Seeker | `jobseeker@gmail.com` |
 
 ---
 
-## 🚀 Running the Application
+## Running the Application
 
 ### Development Mode
 
+All-in-one (server + queue listener + Vite HMR):
 ```bash
-# Run both backend and frontend development servers
-php artisan serve &
-npm run dev
+composer run dev
 ```
 
-**Access:**
-- Website: http://localhost:8000
-- Admin Login: http://localhost:8000/login/staff
-- Job Seeker Login: http://localhost:8000/login/seeker
+Or in separate terminals:
+```bash
+php artisan serve --host=127.0.0.1 --port=8000
+npm run dev
+php artisan queue:listen --tries=1
+```
 
-### Production Mode
+> **Note:** Vite is pinned to `127.0.0.1:5173` in `vite.config.js` so browsers accept it under the development CSP header.
 
+**Local URLs:**
+- Public Website: `http://127.0.0.1:8000`
+- Staff / Admin Login: `http://127.0.0.1:8000/login/staff`
+- Job Seeker Login: `http://127.0.0.1:8000/login/seeker`
+- Health Check: `http://127.0.0.1:8000/up`
+
+### Production Build & Optimize
 ```bash
 npm run build
 php artisan optimize
-php artisan serve --env=production
+php artisan frontend:clear-cache --all
 ```
 
-### Queue Worker (Email & Background Jobs)
-
+### Scheduled Tasks (Cron)
 ```bash
-php artisan queue:work --queue=default,emails
+* * * * * cd /path/to/app && php artisan schedule:run >> /dev/null 2>&1
 ```
-
-### Scheduled Jobs (Cron)
-
-```bash
-* * * * * cd /var/www/dus && php artisan schedule:run >> /dev/null 2>&1
-```
+Scheduled jobs defined in `bootstrap/app.php`:
+- `jobs:update-status` — Hourly
+- `audit:prune` — Daily at `03:30`
+- `logs:prune` — Daily at `04:00`
 
 ---
 
-## 📁 Project Structure
+## Project Structure
 
 ```
-dwip-unnayan-songstha/
+Dwip-Unnayan-Sangstha-Website/
 ├── app/
-│   ├── Console/
-│   │   ├── Commands/
-│   │   │   ├── ClearFrontendCache.php
-│   │   │   ├── UpdateJobStatuses.php
-│   │   │   ├── PruneAuditLogs.php
-│   │   │   ├── PruneSystemLogs.php
-│   │   │   └── SeedApplication.php
-│   │   └── Kernel.php
+│   ├── Console/Commands/       # CachePipelineBenchmark, ClearFrontendCache, PruneAuditLogs, PruneSystemLogs, SeedApplication, UpdateJobStatuses
+│   ├── Enums/                  # SectionDataTable
 │   ├── Http/
-│   │   ├── Controllers/
-│   │   │   ├── Admin/
-│   │   │   │   ├── CacheController.php
-│   │   │   │   └── DashboardController.php
-│   │   │   ├── Api/
-│   │   │   │   ├── ContentApiController.php
-│   │   │   │   └── JobListingApiController.php
-│   │   │   ├── Auth/
-│   │   │   │   ├── AdminStaff/
-│   │   │   │   │   └── AdminLoginController.php
-│   │   │   │   ├── JobSeeker/
-│   │   │   │   │   ├── JobSeekerLoginController.php
-│   │   │   │   │   ├── JobSeekerRegisterController.php
-│   │   │   │   │   └── ProfileCompletionController.php
-│   │   │   │   └── Shared/
-│   │   │   │       ├── GoogleAuthController.php
-│   │   │   │       ├── NewPasswordController.php
-│   │   │   │       ├── VerifyEmailController.php
-│   │   │   │       └── ...
-│   │   │   ├── Backend/
-│   │   │   │   ├── JobCategoryController.php
-│   │   │   │   ├── LocationController.php
-│   │   │   │   ├── LogController.php
-│   │   │   │   ├── NotificationController.php
-│   │   │   │   ├── RoleController.php
-│   │   │   │   └── UserController.php
-│   │   │   ├── Backup/
-│   │   │   │   └── BackupController.php
-│   │   │   ├── Cms/
-│   │   │   │   ├── AboutContentController.php
-│   │   │   │   ├── BlogController.php
-│   │   │   │   ├── EditorImageUploadController.php
-│   │   │   │   ├── PageController.php
-│   │   │   │   ├── ProgramController.php
-│   │   │   │   ├── PublicationController.php
-│   │   │   │   ├── SectionController.php
-│   │   │   │   └── SharedDataController.php
-│   │   │   ├── Frontend/
-│   │   │   │   ├── PageController.php
-│   │   │   │   └── SharedDataTrait.php
-│   │   │   ├── JobListing/
-│   │   │   │   ├── JobListingController.php
-│   │   │   │   └── PublicJobListingController.php
-│   │   │   ├── Profile/
-│   │   │   │   ├── AdminProfileController.php
-│   │   │   │   ├── ApplicantProfileController.php
-│   │   │   │   └── EmployerProfileController.php
-│   │   │   ├── Settings/
-│   │   │   │   ├── PasswordController.php
-│   │   │   │   └── ProfileController.php
-│   │   │   ├── ApplyController.php
-│   │   │   ├── ApplicationsController.php
-│   │   │   ├── NewsletterController.php
-│   │   │   └── PageMapController.php
-│   │   ├── Middleware/
-│   │   │   ├── EnsureApplicantProfileComplete.php
-│   │   │   ├── HandleInertiaRequests.php
-│   │   │   └── ...
-│   │   └── Requests/
-│   │       ├── Auth/
-│   │       │   └── LoginRequest.php
-│   │       └── Settings/
-│   │           └── ProfileUpdateRequest.php
-│   ├── Models/
-│   │   ├── pages/
-│   │   │   ├── AboutContent.php
-│   │   │   ├── Blog.php
-│   │   │   ├── CustomSectionData.php
-│   │   │   ├── Page.php
-│   │   │   ├── Program.php
-│   │   │   ├── Publication.php
-│   │   │   ├── SectionConfig.php
-│   │   │   └── SharedData.php
-│   │   ├── ApplicantCv.php
-│   │   ├── ApplicantProfile.php
-│   │   ├── Application.php
-│   │   ├── EducationHistory.php
-│   │   ├── JobCategory.php
-│   │   ├── JobHistory.php
-│   │   ├── JobListing.php
-│   │   ├── JobView.php
-│   │   ├── Location.php
-│   │   ├── NewsletterSubscription.php
-│   │   ├── Permission.php
-│   │   ├── Role.php
-│   │   ├── RoleModuleAccess.php
-│   │   ├── StatusTimeline.php
-│   │   ├── User.php
-│   │   └── UserRole.php
-│   ├── Services/
-│   │   ├── ATSService.php
-│   │   ├── ContentService.php
-│   │   ├── PageMapService.php
-│   │   └── SimpleLogger.php
-│   └── Traits/
-│       └── HasRoles.php
-├── bootstrap/
-│   └── app.php
-├── config/
+│   │   ├── Controllers/        # Admin/, Api/, Auth/, Backend/, Backup/, Cms/, Frontend/, JobListing/, Profile/, NewsletterController
+│   │   ├── Middleware/         # AuditMutations, EnsureApplicantProfileComplete, HandleInertiaRequests, PerformanceMonitor, SanitizeInput, SecurityHeaders, StaticAssetCache
+│   │   └── Requests/Auth/      # LoginRequest
+│   ├── Jobs/                   # SendNewsletterBulkEmail
+│   ├── Mail/                   # ApplicationEmail, EmailTemplatePreview, NewsletterBulkEmail, NewsletterTestEmail, NewsletterWelcomeEmail
+│   ├── Models/                 # Core models + pages/ (AboutContent, Blog, CustomSectionData, Page, Program, Publication, SectionConfig, SharedData)
+│   ├── Notifications/          # ApplicationStatusUpdated, CustomResetPasswordNotification, CustomVerifyEmailNotification
+│   ├── Providers/              # AppServiceProvider, RateLimiterServiceProvider
+│   ├── Services/               # ATSService, AssetLibrary, AuditLogger, ContentService, CurrentDatabaseTables, DashboardMetrics, EmailTemplateRepository, NewsletterContentRenderer, PageMapService, SectionPayloadNormalizer, SimpleLogger
+│   └── Traits/                 # HasRoles
+├── bootstrap/                  # app.php (middleware, commands, schedule, exceptions), providers.php
+├── config/                     # app, asset-library, audit, auth, cache, cors, database, filesystems, logging, mail, queue, rate-limiter, sanctum, services, session, system-logs
 ├── database/
+│   ├── factories/              # Model factories + pages/
 │   ├── migrations/
-│   ├── seeders/
-│   └── factories/
+│   └── seeders/                # DatabaseSeeder, RBAC/, pages/, ResetAndSeedAll, wrapper seeders
+├── docs/
+│   ├── agent/                  # DEVELOPMENT_WORKFLOW.md, CMS_AND_SECTIONS.md, CONVENTIONS_AND_PITFALLS.md
+│   ├── ARCHITECTURE.md
+│   ├── RBAC.md
+│   ├── VISUAL_TESTING.md
+│   └── routes.md
+├── public/                     # Entry point, static assets, manifest.json, robots.txt
 ├── resources/
+│   ├── css/app.css             # Tailwind CSS 4 + CMS @source inline safelist
 │   ├── js/
-│   │   ├── Pages/
-│   │   │   ├── Backend/
-│   │   │   │   ├── Applications/
-│   │   │   │   ├── CMS/
-│   │   │   │   ├── Dashboard/
-│   │   │   │   ├── JobListings/
-│   │   │   │   ├── PageMap/
-│   │   │   │   ├── Roles/
-│   │   │   │   └── Users/
-│   │   │   └── Frontend/
-│   │   │       ├── AboutDetails/
-│   │   │       ├── BlogDetails/
-│   │   │       ├── JobsDetails/
-│   │   │       ├── ProjectsAndProgramsDetails/
-│   │   │       ├── PublicationDetails/
-│   │   │       ├── DynamicPage.jsx
-│   │   │       ├── GenericPage.jsx
-│   │   │       └── NotFound.jsx
-│   │   ├── Shared/
-│   │   │   ├── DynamicSectionRenderer.jsx
-│   │   │   └── NotFoundContent.jsx
-│   │   └── layouts/
-│   │       ├── PublicLayout.jsx
-│   │       └── BackendLayout.jsx
-│   └── views/
-│       ├── emails/
-│       │   ├── application.blade.php
-│       │   ├── newsletter-bulk.blade.php
-│       │   ├── newsletter-test.blade.php
-│       │   ├── newsletter-welcome.blade.php
-│       │   ├── password-reset.blade.php
-│       │   ├── shortlisted.blade.php
-│       │   └── verification.blade.php
-│       └── app.blade.php
+│   │   ├── Sections/           # 24+ CMS section components/editors + _runtime/
+│   │   ├── Shared/             # Layout chrome, SectionEditor/, progressive loaders, skeletons
+│   │   ├── components/         # Auth/, JobListingSteps/, editor/, EmailModal
+│   │   ├── hooks/              # use-appearance, useAuth, useEmailModal, useImagePreloader
+│   │   ├── layouts/            # AdminLayout, AuthenticatedLayout, JobSeekerLayout, PublicLayout
+│   │   ├── pages/              # Backend/, Frontend/, auth/, dashboard, UnauthorizedAccess (lowercase!)
+│   │   ├── types/
+│   │   ├── utils/              # createContactImage, resolveImageUrl, scopeCss, sectionHelpers
+│   │   ├── app.tsx
+│   │   ├── inertia-resolver.ts
+│   │   └── ssr.jsx
+│   └── views/                  # app.blade.php, emails/, errors/maintenance.blade.php, partials/
 ├── routes/
-│   ├── web.php
-│   ├── admin/
-│   │   ├── dashboard.php
-│   │   ├── cms.php
-│   │   ├── job-listings.php
-│   │   ├── applications.php
-│   │   ├── users.php
-│   │   ├── roles.php
-│   │   ├── settings.php
-│   │   ├── backup.php
-│   │   ├── logs.php
-│   │   ├── applicant-profiles.php
-│   │   └── applicant.php
-│   ├── api.php
-│   ├── auth.php
-│   ├── newsletter.php
-│   ├── public.php
-│   ├── job-seeker.php
-│   ├── fallback.php
-│   ├── categories.php
-│   ├── locations.php
-│   ├── notifications.php
-│   ├── apply.php
-│   └── page-map.php
+│   ├── web.php                 # Master route loader
+│   ├── api.php, auth.php, newsletter.php, public.php, fallback.php, job-seeker.php
+│   ├── applicant-profiles.php, apply.php, categories.php, locations.php, notifications.php, console.php
+│   └── admin/                  # applicant, applications, assets, audit-logs, backup, cms, dashboard, email-templates, job-listings, logs, page-map, roles, settings, users
 ├── storage/
-├── public/
-├── tests/
-├── .env.example
-├── composer.json
-├── package.json
-├── tailwind.config.js
-├── vite.config.js
-└── README.md
+├── tests/                      # Pest Feature/ + Unit/, Support/, js/verify-pro-mode.mjs
+├── AGENTS.md                   # AI agent onboarding & invariants
+├── deploy.sh                   # Shared-hosting deployment script
+├── phpunit.xml
+└── vite.config.js
 ```
 
 ---
 
-## 📡 API Documentation
+## API Endpoints
 
-### Public Endpoints
+See [docs/routes.md](docs/routes.md) for the complete route reference.
 
-#### Content API (Data Fetching)
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/data/pages.json` | Get all pages |
-| GET | `/data/blogs.json` | Get all blogs |
-| GET | `/data/programs.json` | Get all programs |
-| GET | `/data/jobs.json` | Get job listings |
-| GET | `/data/shared_data.json` | Get shared data |
-| GET | `/data/about_content.json` | Get about content |
-| GET | `/data/section_configs.json` | Get section configs |
-| GET | `/data/custom_section_data.json` | Get custom section data |
-| GET | `/data/navigation.json` | Get navigation tree |
-
-#### Job API (Infinite Scroll)
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/api/jobs` | Get paginated jobs |
-| GET | `/api/jobs/filter-options` | Get filter options |
-| GET | `/api/jobs/popular` | Get popular jobs |
-| GET | `/api/jobs/trending` | Get trending jobs |
-| GET | `/api/jobs/{identifier}` | Get a single job |
-| GET | `/api/jobs/{slug}/related` | Get related jobs |
-
-### Authentication Endpoints
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/login/staff` | Admin login |
-| POST | `/login/seeker` | Job seeker login |
-| POST | `/register` | Job seeker registration |
-| GET | `/auth/google/redirect` | Google OAuth redirect |
-| GET | `/auth/google/callback` | Google OAuth callback |
-| POST | `/logout` | Logout |
-| POST | `/forgot-password` | Password reset request |
-| POST | `/reset-password` | Reset password |
-
-### Newsletter Endpoints
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/newsletter/subscribe` | Subscribe to newsletter |
-| GET | `/newsletter/unsubscribe/{token}` | Unsubscribe |
-| GET | `/newsletter/resubscribe/{token}` | Resubscribe |
-| POST | `/newsletter/status` | Check subscription status |
-| POST | `/newsletter/unsubscribe-email` | Unsubscribe by email |
+- **Content JSON (`/data/*`):** `pages.json`, `blogs.json`, `programs.json`, `jobs.json`, `shared_data.json`, `about_content.json`, `section_configs.json`, `custom_section_data.json`, `navigation.json`
+- **Jobs API (`/api/jobs*`):** `/api/jobs`, `/api/jobs/filter-options`, `/api/jobs/popular`, `/api/jobs/trending`, `/api/jobs/{identifier}`, `/api/jobs/{slug}/related`
+- **Auth:** `POST /login/staff`, `POST /login/seeker`, `POST /register`, `GET /auth/google/redirect`, `GET /auth/google/callback`, `POST /logout`, `POST /forgot-password`, `POST /reset-password`
+- **Newsletter:** `POST /newsletter/subscribe`, `GET /newsletter/unsubscribe/{token}`, `GET /newsletter/resubscribe/{token}`, `POST /newsletter/status`, `POST /newsletter/unsubscribe-email`
 
 ---
 
-## 💾 Caching Strategy
+## Caching & Image Optimization
 
-### Cache Keys & TTLs
+### Dedicated `frontend` Cache Store
+Public CMS content, page/section records, and public content APIs use the `frontend` file cache store (`storage/framework/cache/frontend`, configured in `config/cache.php`) so cache hits never query MySQL even when `CACHE_STORE=database`.
 
-Public page content, shared data, page/section records, listings, and public content APIs use the dedicated `frontend` file cache at `storage/framework/cache/frontend`. This avoids a database query just to read a cached value, even when the general `CACHE_STORE` is set to `database`.
+| Data | TTL |
+|------|-----|
+| Public CMS content & page/section config | 5 min (300s) |
+| Public content API responses | 5 min (300s) |
+| Public job listings & filter options | 30–60 sec |
+| Sitemap URLs | 60 min (3600s) |
+| Hashed Vite assets | 1 year (`immutable`) |
 
-| Data | TTL | Description |
-|------|-----|-------------|
-| Public CMS content and page configuration | 5 min | Pages, sections, shared data, blogs, programs, publications, and related content |
-| Public content API responses | 5 min | Cached by endpoint and query parameters |
-| Public job listings and filter options | 30–60 sec | Short TTL for changing job data |
-| Sitemap URLs | 60 min | Public sitemap |
-| Hashed Vite assets | 1 year | Browser cache; filenames change when assets change |
-
-HTML responses remain private and uncached because they contain session, CSRF, and authentication-dependent data. Cache hits for public content do not use the database; a cache miss reads the database and fills the cache.
-
-### Cache Invalidation
-
-CMS content changes clear the dedicated frontend cache. Public job feeds use short TTLs. The cache can also be cleared with `php artisan frontend:clear-cache` or the `/backend/cache/clear` endpoint.
-
-### Static Asset Caching
-
-The web server sets `Cache-Control: public, max-age=31536000, immutable` for fingerprinted Vite assets under `public/build/assets` and a seven-day cache for static images and fonts. The site fonts are bundled locally with the frontend build, avoiding third-party font stylesheet requests.
-
-The file cache is shared across requests on a single server. For multiple application servers, configure a shared cache store such as Redis for the `frontend` store.
+Clear the frontend cache manually:
+```bash
+php artisan frontend:clear-cache --all
+```
 
 ### Image Optimization
-
-Uploaded images are automatically optimized via `Intervention/Image`:
-
-| Feature | Details |
-|---------|---------|
-| **Max Width** | 1920px (auto-resizes larger images) |
-| **Format Conversion** | JPEG/PNG → WebP (85% quality) |
-| **Transparency** | Preserved for PNG with alpha channel |
-| **Fallback** | Original image if optimization fails or GD not available |
-| **Logging** | Original vs optimized size logged |
-| **Size Limit** | 5MB maximum upload |
-
-**Requires GD PHP extension** for optimization (see [IMPORTANT.md](IMPORTANT.md)).
+Uploaded images are processed via `intervention/image` (`^3.11`, requires PHP **GD**):
+- Auto-resizes images wider than 1920px
+- Converts JPEG/PNG to WebP (85% quality), preserving PNG transparency
+- Serves cached 96px-wide progressive WebP previews via `/image-preview/{path}`
 
 ---
 
-## 🔒 Security
+## Security
 
-### Implemented Security Measures
-
-1. **Authentication & Authorization**
-   - Multi-role authentication (Admin/Job Seeker)
-   - Google OAuth 2.0 integration
-   - Required email verification
-   - Role-based permissions (RBAC)
-
-2. **Rate Limiting**
-   - API endpoints: 60 requests/minute
-   - Login attempts: 5 attempts/minute
-   - Password reset: 5 attempts/hour
-   - File uploads: 3 attempts/minute
-   - Cache operations: 10 attempts/hour
-
-3. **Data Protection**
-   - CSRF protection on all forms
-   - XSS prevention via Inertia
-   - SQL injection prevention via Eloquent
-   - File validation (type, size, MIME)
-   - Sanitized user input
-
-4. **Audit & Logging**
-   - Security logs for authentication events
-   - Application logs for CRUD operations
-   - ATS calculation logs
-   - User activity tracking
-
-5. **Backup & Recovery**
-   - Automated database backups
-   - File system backups
-   - Backup restoration capability
+- **Authentication & RBAC:** Multi-role login, Google OAuth, required email verification, and controller-level checks across ~350 permissions (`HasRoles`)
+- **HTTP Security Headers:** Environment-aware CSP (`SecurityHeaders` middleware — strict in production, HMR allowed in dev)
+- **Input Sanitization:** `SanitizeInput` middleware blocks suspicious SQLi/XSS patterns with HTTP 400
+- **Rate Limiting:** `throttle:api` (60/min), login throttling (`LoginRequest`), and `throttle:3,1` on registration and password reset
+- **Safe File Handling:** Pure-PHP PDF parsing in `ATSService` (no `shell_exec`), upload MIME/size validation, path-traversal guards on backups, `.htaccess` / `web.config` denying direct web access to `storage/app/backups`, and no automatic `.env` overwrite during backup restore
+- **Audit Trail:** Global `AuditMutations` middleware logging state-changing requests
 
 ---
 
-## 📚 Documentation
-
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — Comprehensive architecture documentation including independent processes, services, and permission matrix
-- [docs/RBAC.md](docs/RBAC.md) — Role-Based Access Control documentation with permission matrix and role hierarchy
-- [docs/VISUAL_TESTING.md](docs/VISUAL_TESTING.md) — Visual testing guide
-- [docs/routes.md](docs/routes.md) — Route documentation
-
-### Running Tests
+## Testing & Code Quality
 
 ```bash
-# Run all tests
+# Full Pest test suite (SQLite :memory:, 1G memory limit)
 php artisan test
 
-# Run a specific test suite
-php artisan test --testsuite=Feature
+# Individual suites
 php artisan test --testsuite=Unit
+php artisan test --testsuite=Feature
 
-# Run with coverage
-php artisan test --coverage
-```
+# JavaScript Pro Mode verification
+node --import ./tests/js/esm-extensionless-resolve.mjs tests/js/verify-pro-mode.mjs
 
-### Test Structure
-
-```
-tests/
-├── Feature/
-│   ├── Auth/
-│   ├── CMS/
-│   ├── Jobs/
-│   ├── Applications/
-│   └── API/
-├── Unit/
-│   ├── Services/
-│   ├── Models/
-│   └── Helpers/
-└── TestCase.php
+# Formatting & linting
+./vendor/bin/pint --test
+npm run lint
+npm run format:check
 ```
 
 ---
 
-## 🚢 Deployment
+## Deployment
 
-### Production Deployment Steps
-
-1. **Set environment variables**
-   ```bash
-   APP_ENV=production
-   APP_DEBUG=false
-   ```
-
-2. **Install dependencies**
-   ```bash
-   composer install --optimize-autoloader --no-dev
-   npm install --production
-   npm run build
-   ```
-
-3. **Migrate the database**
-   ```bash
-   php artisan migrate --force
-   ```
-
-4. **Create the storage symlink** (required — `/storage/*` URLs 404 without it)
-   ```bash
-   php artisan storage:link
-   ```
-
-5. **Optimize the application**
-   ```bash
-   php artisan optimize
-   php artisan view:cache
-   php artisan route:cache
-   php artisan config:cache
-   php artisan event:cache
-   ```
-
-6. **Set permissions**
-   ```bash
-   chmod -R 775 storage bootstrap/cache
-   chown -R www-data:www-data .
-   ```
-
-7. **Set up the queue worker**
-   ```bash
-   sudo supervisorctl reread
-   sudo supervisorctl update
-   sudo supervisorctl start all
-   ```
-
-8. **Set up the cron job**
-   ```bash
-   * * * * * cd /var/www/dus && php artisan schedule:run >> /dev/null 2>&1
-   ```
-
-### Recommended Server Configuration
-
-| Component | Recommendation |
-|-----------|-----------------|
-| Web Server | Nginx or Apache |
-| PHP | PHP-FPM 8.2+ |
-| Database | MySQL 8.0+ with InnoDB |
-| Cache | Redis 6.0+ |
-| Queue | Redis with Horizon |
-| Storage | S3 or local with CDN |
-| CDN | Cloudflare or AWS CloudFront |
+Use [deploy.sh](deploy.sh) for shared-hosting deployments. It enables maintenance mode with an `ERR` rollback trap, pulls updates, builds assets with `GOMAXPROCS=1` and `RAYON_NUM_THREADS=1`, clears Laravel and `frontend` caches, caches config and routes, ensures the `public/storage` symlink exists, and brings the application back online.
 
 ---
 
-## 🤝 Contributing
+## Documentation
 
-### Development Workflow
-
-1. **Fork the repository**
-2. **Create a feature branch**
-   ```bash
-   git checkout -b feature/your-feature-name
-   ```
-3. **Commit your changes**
-   ```bash
-   git commit -m "feat: add your feature"
-   ```
-4. **Push the branch**
-   ```bash
-   git push origin feature/your-feature-name
-   ```
-5. **Open a pull request**
-
-### Coding Standards
-
-- **PHP**: Follow PSR-12 with Laravel Pint
-  ```bash
-  ./vendor/bin/pint
-  ```
-- **JavaScript**: Follow the ESLint configuration
-  ```bash
-  npm run lint
-  ```
-- **CSS**: Follow Tailwind CSS conventions
-- **Commit messages**: Conventional Commits format
-
-### Code Review Checklist
-
-- [ ] PHP unit tests pass
-- [ ] JavaScript tests pass
-- [ ] No console errors in the browser
-- [ ] No new warnings/errors in logs
-- [ ] All permissions are validated
-- [ ] Rate limiting is applied where needed
-- [ ] Cache invalidation is implemented
-- [ ] Logging is added for critical operations
+- [AGENTS.md](AGENTS.md) — Concise AI agent onboarding and invariants
+- [docs/agent/DEVELOPMENT_WORKFLOW.md](docs/agent/DEVELOPMENT_WORKFLOW.md) — Local setup, seeding, dev servers, tests, CI, deploy
+- [docs/agent/CMS_AND_SECTIONS.md](docs/agent/CMS_AND_SECTIONS.md) — CMS pipeline, sections, Pro Mode, caching & images
+- [docs/agent/CONVENTIONS_AND_PITFALLS.md](docs/agent/CONVENTIONS_AND_PITFALLS.md) — Routing, RBAC, middleware, pitfalls, checklist
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — Modules, services, and processes
+- [docs/RBAC.md](docs/RBAC.md) — Role-Based Access Control schema and usage
+- [docs/routes.md](docs/routes.md) — Complete route reference
+- [docs/VISUAL_TESTING.md](docs/VISUAL_TESTING.md) — Manual UI/UX visual testing guide
 
 ---
 
-## 📄 License
+## Contributing
 
-This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
-
----
-
-## 👥 Contributors
-
-- **Lead Developer**: [Your Name]
-- **Project Manager**: [Project Manager Name]
-- **Design**: [Designer Name]
+1. Create a feature branch (`git checkout -b feature/your-feature-name`)
+2. Follow PSR-12 (`./vendor/bin/pint`) and ESLint/Prettier rules (`npm run lint`, `npm run format:check`)
+3. Add or update Pest tests for your changes
+4. Verify builds (`npm run build`) and tests (`php artisan test`) pass before opening a PR
 
 ---
 
-## 📌 Documentation Notes
+## License
 
-> **Repository-specific values:** Some URLs, contributor names, deployment paths, and credentials in this README are placeholders and should be replaced with the values used in your deployment.
-
-> **Infrastructure:** Redis, Horizon, Sentry, Elasticsearch, and other optional services listed above depend on the deployment environment and aren't necessarily required for every local development setup.
-
-## 🙏 Acknowledgments
-
-- **Dwip Unnayan Songstha** — For the opportunity to build this platform
-- **Laravel Community** — For the amazing framework
-- **React & Inertia Teams** — For the incredible frontend experience
-- **All Contributors** — For their time and effort
+This project is licensed under the MIT License — see [LICENSE](LICENSE).
 
 ---
 
-## 📞 Support & Contact
+## Support & Issues
 
-- **Website**: https://dus.org
-- **Email**: support@dus.org
-- **GitHub Issues**: https://github.com/your-org/dwip-unnayan-songstha/issues
-
----
+- Repository: https://github.com/sazzadul1205/Dwip-Unnayan-Sangstha-Website
+- Issues: https://github.com/sazzadul1205/Dwip-Unnayan-Sangstha-Website/issues
 
 <div align="center">
-  <p><strong>Built with ❤️ for the communities of Bangladesh</strong></p>
-  <p><sub>© 2024 Dwip Unnayan Songstha. All rights reserved.</sub></p>
+  <p><sub>© 2026 Dwip Unnayan Songstha. All rights reserved.</sub></p>
 </div>
-
----
-
-## 🏷️ Keywords
-
-`Job Portal` `ATS` `CMS` `Laravel` `React` `Inertia` `Bangladesh` `Community Development` `Education` `Healthcare` `Livelihood Support` `Island Development` `Sustainable Development` `RBAC` `Applicant Tracking` `Resume Scoring` `Job Listing` `Recruitment` `Employee Management` `Open Source` `PHP 8.2` `Tailwind CSS`

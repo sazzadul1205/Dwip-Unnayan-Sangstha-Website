@@ -18,6 +18,7 @@ This document describes all independent processes, services, and modules in the 
 10. [Background Processes & Scheduled Tasks](#10-background-processes--scheduled-tasks)
 11. [Caching Layer](#11-caching-layer)
 12. [Performance Monitoring](#12-performance-monitoring)
+13. [Email Templates & System Backups](#13-email-templates--system-backups)
 
 ---
 
@@ -53,7 +54,7 @@ This document describes all independent processes, services, and modules in the 
 **Key Business Logic:**
 - Pages are defined by slug and contain ordered section configs
 - Each section config references a `data_table` (blogs, programs, publications, about_content, shared_data, custom_section_data, jobs)
-- `ContentService` resolves section data with 60-minute cache TTL
+- `ContentService` resolves section data with 5-minute (300s) cache TTL using the dedicated `frontend` file cache store
 - Sections can be enabled/disabled per page
 - Fixed sections cannot be removed, only reordered
 - Special components (HeroFigure, UpcomingEvents) have unique rendering logic
@@ -85,6 +86,7 @@ This document describes all independent processes, services, and modules in the 
 - `app/Http/Controllers/Backend/JobCategoryController.php` — Job category management
 - `app/Http/Controllers/Backend/LocationController.php` — Location management
 - `app/Http/Controllers/Backend/ApplicationsController.php` — Application management for employers/admins
+- `app/Http/Controllers/Profile/ApplicantProfileController.php` — Applicant profile management (admin view, CV upload, export)
 
 **Models:**
 - `JobListing` — Job posts (title, slug, description, requirements, job_type, salary range, category, experience level, education, skills, benefits, responsibilities, keywords, application_deadline, publish_at, views_count, is_active, user_id, required_facebook_link, required_linkedin_link)
@@ -118,9 +120,9 @@ This document describes all independent processes, services, and modules in the 
 **Purpose:** Manages job applications, ATS scoring, and applicant screening.
 
 **Controllers:**
-- `app/Http/Controllers/ApplyController.php` — Public application submission
+- `app/Http/Controllers/Backend/ApplyController.php` — Public application submission
 - `app/Http/Controllers/Backend/ApplicationsController.php` — Admin/employer application management (status updates, bulk actions, export, email)
-- `app/Http/Controllers/Backend/ApplicantProfileController.php` — Applicant profile management (CV upload, education, experience, achievements)
+- `app/Http/Controllers/Profile/ApplicantProfileController.php` — Applicant profile management (CV upload, education, experience, achievements)
 
 **Models:**
 - `Application` — Job applications (user_id, job_listing_id, applicant_profile_id, name, email, phone, education_level, years_of_experience, resume_path, expected_salary, ats_score, matched_keywords, missing_keywords, ats_last_attempted_at, ats_attempt_count, ats_calculation_status, status, employer_notes, facebook_link, linkedin_link)
@@ -154,7 +156,7 @@ This document describes all independent processes, services, and modules in the 
 **Purpose:** Manages email newsletter subscriptions and campaign sending.
 
 **Controllers:**
-- `app/Http/Controllers/Backend/NewsletterController.php` — Subscriber management (list, bulk delete, bulk unsubscribe, export)
+- `app/Http/Controllers/NewsletterController.php` — Public subscription & admin subscriber management (list, bulk delete, bulk unsubscribe, export)
 - `app/Http/Controllers/Backend/NewsletterCampaignController.php` — Campaign management (create, edit, preview, send, duplicate, retry, export)
 
 **Models:**
@@ -222,7 +224,7 @@ This document describes all independent processes, services, and modules in the 
 **Purpose:** Aggregated metrics and analytics for admin/staff users.
 
 **Controllers:**
-- `app/Http/Controllers/Admin/DashboardController.php` — Dashboard data provider (role-based)
+- `app/Http/Controllers/Backend/DashboardController.php` — Dashboard data provider (role-based)
 
 **Services:**
 - `app/Services/DashboardMetrics.php` — Comprehensive metrics calculation
@@ -344,9 +346,9 @@ This document describes all independent processes, services, and modules in the 
 **Purpose:** Reduces database load for public content and improves response times.
 
 **Cache Strategy:**
-- **Driver:** File-based cache (default), configurable via `CACHE_DRIVER`
-- **TTL:** 60 minutes for content, 5 minutes for section configs, 1 hour for sitemap
-- **Invalidation:** Automatic on content updates (via cache key deletion)
+- **Frontend store:** Dedicated `frontend` file cache store (`storage/framework/cache/frontend` in `config/cache.php`), avoiding database queries on cache reads even when `CACHE_STORE=database`
+- **TTL:** 5 minutes (300s) for content and section configs, 30–60s for public job feeds, 1 hour (3600s) for sitemap
+- **Invalidation:** Automatic on content updates (via cache key deletion / store flush)
 - **Cache keys:** `page.{slug}`, `sections.{pageSlug}`, `section_data.{pageSlug}.{sectionKey}`, `shared.{type}`, `content.blogs`, etc.
 
 **Cache Tests:**
@@ -384,8 +386,29 @@ This document describes all independent processes, services, and modules in the 
 
 ---
 
+## 13. Email Templates & System Backups
+
+### Email Templates
+- **Controller:** `app/Http/Controllers/Backend/EmailTemplateController.php`
+- **Service:** `app/Services/EmailTemplateRepository.php`
+- **Mailables:** `ApplicationEmail`, `EmailTemplatePreview`, `NewsletterBulkEmail`, `NewsletterTestEmail`, `NewsletterWelcomeEmail`
+- **Frontend:** `resources/js/pages/Backend/EmailTemplates/`
+- **Routes:** `routes/admin/email-templates.php`
+
+### System Backups
+- **Controller:** `app/Http/Controllers/Backup/BackupController.php`
+- **Routes:** `routes/admin/backup.php`
+- **Frontend:** `resources/js/pages/Backend/Backup/Index.jsx`
+- **Security:** Requires `admin.manage` permission, enforces path-traversal checks on downloads, denies direct web access via `storage/app/backups/.htaccess` and `web.config`, and never auto-overwrites `.env` during restore.
+
+---
+
 ## Related Documentation
 
+- [AGENTS.md](../AGENTS.md) — Concise AI agent onboarding and invariants
+- [agent/DEVELOPMENT_WORKFLOW.md](agent/DEVELOPMENT_WORKFLOW.md) — Setup, seeding, tests, CI, deploy
+- [agent/CMS_AND_SECTIONS.md](agent/CMS_AND_SECTIONS.md) — CMS pipeline, sections, Pro Mode, caching
+- [agent/CONVENTIONS_AND_PITFALLS.md](agent/CONVENTIONS_AND_PITFALLS.md) — Routing, RBAC, middleware, pitfalls
 - [RBAC.md](RBAC.md) — Comprehensive Role-Based Access Control documentation
 - [VISUAL_TESTING.md](VISUAL_TESTING.md) — Visual testing guide
 - [routes.md](routes.md) — Route documentation

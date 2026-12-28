@@ -132,34 +132,34 @@ role_module_access
 | **settings** | view, update | Application settings |
 | **profile** | view, update | User profile management |
 
-### Role Hierarchy (Example)
+### Role Hierarchy (Seeded in `RolesSeeder.php`)
 
-| Role | Level | Module Access |
-|------|-------|---------------|
-| Super Admin | 100 | All modules, all actions |
-| Admin | 80 | All modules, most actions |
-| Editor | 60 | CMS modules only |
-| Employer | 40 | Jobs, applications, applicant profiles |
-| Staff | 20 | Dashboard view, applications view |
-| Job Seeker | 0 | Profile, apply, public pages |
+| Role | Slug | Level | Default | Description |
+|------|------|-------|---------|-------------|
+| Super Admin | `super-admin` | 100 | No | Full system access with all permissions |
+| Admin | `admin` | 90 | No | Administrative access with most permissions |
+| Employer | `employer` | 50 | No | Post jobs and manage applications |
+| Job Seeker | `job-seeker` | 20 | Yes | Browse jobs, manage profile, apply to jobs |
+
+> Note: The seeder creates ~350 granular `{module}.{action}` permissions across all modules (dashboard, users, roles, jobs, job categories, locations, applications, applicant profiles, apply, CMS, newsletter, email templates, assets, audit logs, logs, backup, settings, profiles).
 
 ---
 
 ## How Permissions Are Checked
 
-### Backend (Controllers & Middleware)
+### Backend (Controllers)
+
+There is **no** `permission:` route middleware alias registered in `bootstrap/app.php`. Permissions are enforced directly inside controller methods via the `HasRoles` trait on `User`:
 
 ```php
-// In controllers - using permission middleware
-Route::middleware(['permission:cms.blogs.view'])->group(function () {
-    Route::get('/backend/cms/blogs', [BlogController::class, 'index']);
-});
-
 // In controllers - manual check
-if (!$request->user()->hasPermission('cms.blogs.update')) {
-    abort(403);
+if (!$request->user()->hasPermission('blogs.update')) {
+    return redirect()->route('unauthorized.access')
+        ->with('error', 'You do not have permission to update blogs.');
 }
 ```
+
+User permissions are cached for **5 minutes (300s)** under `user_permissions_{id}` in `App\Traits\HasRoles`.
 
 ### Frontend (React)
 
@@ -249,12 +249,12 @@ The sidebar menu items are conditionally rendered based on role and permissions.
 
 ## Security Considerations
 
-1. **Route-level enforcement** — All backend routes use permission middleware
-2. **Controller-level checks** — Critical operations verify permissions in controller methods
-3. **Frontend gating** — UI elements are hidden for unauthorized users (defense in depth)
-4. **API protection** — All API endpoints require authentication + permission checks
-5. **Audit trail** — All permission changes are logged via AuditMutations middleware
-6. **Session security** — CSRF protection, session regeneration on login
+1. **Controller-level enforcement** — Backend controller actions verify permissions via `$user->hasPermission(...)` / `hasAnyPermission(...)`
+2. **Route auth middleware** — Authenticated backend routes sit behind `['auth', 'verified', 'profile.complete']`
+3. **Frontend gating** — UI elements are hidden for unauthorized users (UX / defense in depth only)
+4. **Audit trail** — All mutations are logged via `AuditMutations` middleware
+5. **Session security** — CSRF protection, session regeneration on login
+6. **Permission caching** — `HasRoles` caches effective permissions per user for 5 minutes (`user_permissions_{id}`); flush user cache after role/permission mutations
 
 ---
 
@@ -305,7 +305,7 @@ Tests should verify:
 - Users without permissions receive 403 responses
 - Role hierarchy is respected (higher roles inherit lower role permissions)
 - Expired role assignments are not effective
-- Permission changes take effect immediately (no caching of permissions)
+- Permission changes clear the 5-minute `user_permissions_{id}` cache (or take effect after cache invalidation)
 
 Example test:
 ```php
