@@ -215,6 +215,7 @@ class AdminProfileController extends Controller
 
       // Delete old files for this type
       $this->deleteIconsForType($type);
+      \App\Services\SiteIconResolver::clearCache();
 
       // Ensure directory exists
       if (!$this->disk->exists($this->iconPath)) {
@@ -229,8 +230,9 @@ class AdminProfileController extends Controller
         throw new \Exception('Failed to store file');
       }
 
-      // Clear rate limiter on success
+      // Clear rate limiter and cached site icons on success
       RateLimiter::clear($throttleKey);
+      \App\Services\SiteIconResolver::clearCache();
 
       // Ensure storage link exists
       $this->ensureStorageLinkExists();
@@ -282,6 +284,7 @@ class AdminProfileController extends Controller
 
     try {
       $this->deleteIconsForType($type);
+      \App\Services\SiteIconResolver::clearCache();
 
       SimpleLogger::security(
         "Site icon reset to default by {$user->email}",

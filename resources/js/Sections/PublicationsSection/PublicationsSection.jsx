@@ -146,7 +146,7 @@ const PublicationsSection = ({
   let resolvedSectionTitle = sectionTitle;
 
   if (hasValue(resolvedData)) {
-    if (resolvedData.data && typeof resolvedData.data === 'object') {
+    if (resolvedData?.data && typeof resolvedData.data === 'object') {
       resolvedData = resolvedData.data;
     }
 

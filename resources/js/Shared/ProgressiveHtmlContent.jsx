@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
+import DOMPurify from 'dompurify';
 
 const ProgressiveHtmlContent = ({ html, className = '', style }) => {
   const contentRef = useRef(null);
@@ -6,44 +7,30 @@ const ProgressiveHtmlContent = ({ html, className = '', style }) => {
 
   useEffect(() => {
     const images = contentRef.current?.querySelectorAll('img[data-progressive-src]');
-    if (!images) return undefined;
+    if (!images || images.length === 0) return undefined;
 
     const cleanupHandlers = [];
+    // Start loading full images immediately in parallel instead of waiting for preview load
     images.forEach((image) => {
       const fullSrc = image.dataset.progressiveSrc;
-      const loadFullImage = () => {
-        const fullImage = new Image();
-        fullImage.decoding = 'async';
-        fullImage.onload = () => {
-          image.src = fullSrc;
-          image.removeAttribute('data-progressive-src');
-        };
-        fullImage.onerror = () => {
-          image.src = fullSrc;
-          image.removeAttribute('data-progressive-src');
-        };
-        fullImage.src = fullSrc;
-        cleanupHandlers.push(() => {
-          fullImage.onload = null;
-          fullImage.onerror = null;
-        });
-      };
-      const restoreOriginalImage = () => {
+      if (!fullSrc) return;
+
+      const fullImage = new Image();
+      fullImage.decoding = 'async';
+      fullImage.onload = () => {
         image.src = fullSrc;
         image.removeAttribute('data-progressive-src');
       };
+      fullImage.onerror = () => {
+        image.src = fullSrc;
+        image.removeAttribute('data-progressive-src');
+      };
+      fullImage.src = fullSrc;
 
-      image.addEventListener('load', loadFullImage, { once: true });
-      image.addEventListener('error', restoreOriginalImage, { once: true });
       cleanupHandlers.push(() => {
-        image.removeEventListener('load', loadFullImage);
-        image.removeEventListener('error', restoreOriginalImage);
+        fullImage.onload = null;
+        fullImage.onerror = null;
       });
-
-      if (image.complete) {
-        if (image.naturalWidth > 0) loadFullImage();
-        else restoreOriginalImage();
-      }
     });
 
     return () => {
@@ -62,9 +49,15 @@ const ProgressiveHtmlContent = ({ html, className = '', style }) => {
 };
 
 function prepareProgressiveHtml(html) {
-  if (typeof html !== 'string') return '';
+  if (typeof html !== 'string' || html === '') return '';
 
-  return html.replace(/<img\b[^>]*>/gi, (tag) => {
+  // Defense-in-depth sanitization before injecting via dangerouslySetInnerHTML
+  const cleanHtml = DOMPurify.sanitize(html, {
+    FORBID_TAGS: ['script', 'object', 'embed'],
+    FORBID_ATTR: ['onerror', 'onload', 'onclick'],
+  });
+
+  return cleanHtml.replace(/<img\b[^>]*>/gi, (tag) => {
     if (/\bsrcset\s*=/i.test(tag) || /\bdata-progressive-src\s*=/i.test(tag)) return tag;
 
     const sourceMatch = tag.match(/\bsrc\s*=\s*(["'])(.*?)\1/i);

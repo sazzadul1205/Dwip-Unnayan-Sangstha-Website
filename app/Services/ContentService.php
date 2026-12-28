@@ -321,6 +321,53 @@ class ContentService
     });
   }
 
+  /**
+   * Batch-fetch custom section payloads for a page using the `frontend` cache store.
+   *
+   * Hits the cache per section key first (sharing keys with getSectionData()),
+   * then issues ONE WHERE IN query for any uncached keys.
+   *
+   * @param  array<int, string>  $sectionKeys
+   * @return array<string, CustomSectionData|null>
+   */
+  public function getCustomSectionDataBatch(string $pageSlug, array $sectionKeys): array
+  {
+    $uniqueKeys = array_values(array_unique(array_filter($sectionKeys, fn ($k) => is_string($k) && $k !== '')));
+    if ($uniqueKeys === []) {
+      return [];
+    }
+
+    $cache = $this->cache();
+    $results = [];
+    $missing = [];
+
+    foreach ($uniqueKeys as $sectionKey) {
+      $cacheKey = "section_data.{$pageSlug}.{$sectionKey}";
+      if ($cache->has($cacheKey)) {
+        $cached = $cache->get($cacheKey);
+        $results[$sectionKey] = $cached === false ? null : $cached;
+      } else {
+        $missing[] = $sectionKey;
+      }
+    }
+
+    if ($missing !== []) {
+      $rows = CustomSectionData::forPage($pageSlug)
+        ->whereIn('section_key', $missing)
+        ->active()
+        ->get()
+        ->keyBy('section_key');
+
+      foreach ($missing as $sectionKey) {
+        $row = $rows->get($sectionKey);
+        $cache->put("section_data.{$pageSlug}.{$sectionKey}", $row ?? false, $this->cacheSeconds);
+        $results[$sectionKey] = $row;
+      }
+    }
+
+    return $results;
+  }
+
   /* ==========================================
      | UTILITY
      |========================================== */

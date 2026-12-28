@@ -91,7 +91,7 @@ const CardsSection = ({
 
   if (!hasValue(resolvedData)) return null;
 
-  if (resolvedData.data && typeof resolvedData.data === 'object') {
+  if (resolvedData?.data && typeof resolvedData.data === 'object') {
     resolvedData = resolvedData.data;
   }
 

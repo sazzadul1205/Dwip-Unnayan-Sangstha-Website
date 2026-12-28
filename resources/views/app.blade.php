@@ -34,49 +34,15 @@
     <meta property="og:locale" content="bn_BD">
 
     @php
-        if (!function_exists('getIconUrl')) {
-            function getIconUrl($type, $default = null)
-            {
-                $disk = Storage::disk('public');
-                $path = 'images/';
-                $prefixes = [
-                    'favicon' => 'favicon',
-                    'preloader' => 'preloader',
-                    'og-image' => 'og-image',
-                    'apple-touch' => 'apple-touch-icon',
-                    'site-icon' => 'icon',
-                    'logo' => 'logo',
-                ];
-                $prefix = $prefixes[$type] ?? $type;
-                $extensions = ['png', 'svg', 'ico', 'jpg', 'jpeg', 'webp'];
-                foreach ($extensions as $ext) {
-                    $file = $prefix . '.' . $ext;
-                    if ($disk->exists($path . $file)) {
-                        $url = asset('storage/' . $path . $file);
-                        $mtime = $disk->lastModified($path . $file);
-                        return $url . '?v=' . $mtime;
-                    }
-                }
-                return $default;
-            }
-        }
-
-        $faviconUrl = getIconUrl('favicon');
-        $appleTouchUrl = getIconUrl('apple-touch');
-        $preloaderUrl = getIconUrl('preloader', asset('images/pre-loader-icon.png'));
-        $ogImageUrl = getIconUrl('og-image', asset('storage/images/dus-logo-og.png'));
-        $siteIconUrl = getIconUrl('site-icon');
-        $logoUrl = getIconUrl('logo');
-
-        $ogImageFullUrl = $ogImageUrl;
-        if (!$ogImageFullUrl || $ogImageFullUrl === asset('storage/images/dus-logo-og.png')) {
-            $ogImageFullUrl = asset('images/dus-default-og.jpg');
-        }
-
-        $schemaLogo = $logoUrl ?? asset('storage/images/dus-logo.png');
-
-        // Compute once so the preloader partial can use it.
-        $preloaderUrl = getIconUrl('preloader', asset('images/pre-loader-icon.png'));
+        $siteIcons = app(\App\Services\SiteIconResolver::class)->resolve();
+        $faviconUrl = $siteIcons['favicon'];
+        $faviconPng = $siteIcons['favicon_png'];
+        $faviconSvg = $siteIcons['favicon_svg'];
+        $appleTouchUrl = $siteIcons['apple_touch'];
+        $preloaderUrl = $siteIcons['preloader'];
+        $ogImageFullUrl = $siteIcons['og_image'];
+        $schemaLogo = $siteIcons['schema_logo'];
+        $cspNonce = \Illuminate\Support\Facades\Vite::cspNonce();
     @endphp
 
     <meta property="og:image" content="{{ $ogImageFullUrl }}">
@@ -170,7 +136,7 @@
     {{-- ============================================ --}}
     {{-- THEME DETECTION                              --}}
     {{-- ============================================ --}}
-    <script>
+    <script nonce="{{ $cspNonce }}">
         (function() {
             const appearance = @json($appearance ?? 'system');
             const root = document.documentElement;
@@ -187,7 +153,7 @@
     {{-- ============================================ --}}
     {{-- CRITICAL CSS (base only)                     --}}
     {{-- ============================================ --}}
-    <style>
+    <style nonce="{{ $cspNonce }}">
         html {
             background-color: oklch(1 0 0);
             color-scheme: light;
@@ -218,7 +184,7 @@
     </style>
 
     {{-- Preloader styles — must be in <head> to avoid FOUC --}}
-    @include('partials.preloader-styles')
+    @include('partials.preloader-styles', ['cspNonce' => $cspNonce])
 
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <meta name="theme-color" content="{{ ($appearance ?? 'system') === 'dark' ? '#0d1117' : '#006B3F' }}">
@@ -230,15 +196,6 @@
     @if ($faviconUrl)
         <link rel="icon" href="{{ $faviconUrl }}" type="image/x-icon">
         <link rel="shortcut icon" href="{{ $faviconUrl }}" type="image/x-icon">
-        @php
-            $disk = Storage::disk('public');
-            $faviconPng = $disk->exists('images/favicon.png')
-                ? asset('storage/images/favicon.png?v=' . $disk->lastModified('images/favicon.png'))
-                : null;
-            $faviconSvg = $disk->exists('images/favicon.svg')
-                ? asset('storage/images/favicon.svg?v=' . $disk->lastModified('images/favicon.svg'))
-                : null;
-        @endphp
         @if ($faviconPng)
             <link rel="icon" type="image/png" sizes="32x32" href="{{ $faviconPng }}">
             <link rel="icon" type="image/png" sizes="16x16" href="{{ $faviconPng }}">
@@ -247,13 +204,13 @@
             <link rel="icon" href="{{ $faviconSvg }}" type="image/svg+xml">
         @endif
     @else
-        <link rel="icon" href="{{ asset('images/dus-default-icon.png') }}" type="image/png">
+        <link rel="icon" href="{{ asset('images/icon.png') }}" type="image/png">
     @endif
 
     @if ($appleTouchUrl)
         <link rel="apple-touch-icon" href="{{ $appleTouchUrl }}">
     @else
-        <link rel="apple-touch-icon" href="{{ asset('images/dus-default-icon.png') }}">
+        <link rel="apple-touch-icon" href="{{ asset('images/icon.png') }}">
     @endif
 
     <link rel="manifest" href="{{ asset('manifest.json') }}" crossorigin="use-credentials">
@@ -288,7 +245,7 @@
     <meta name="organization-registration" content="Registered with NGO Affairs Bureau, Bangladesh">
     <meta name="target-region" content="Island Communities of Bangladesh">
 
-    @routes
+    @routes(nonce: $cspNonce)
 
     @if (app()->isLocal())
         @viteReactRefresh
@@ -309,6 +266,7 @@
     {{-- INITIAL-PAINT LOADER (markup + hide script) --}}
     @include('partials.preloader', [
         'preloaderUrl' => $preloaderUrl,
+        'cspNonce' => $cspNonce,
     ])
 
     {{-- INERTIA MOUNT POINT --}}

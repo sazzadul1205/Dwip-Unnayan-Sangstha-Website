@@ -45,7 +45,6 @@ class ContentApiController extends Controller
   public function pages(Request $request): JsonResponse
   {
     $this->checkApiRateLimit($request, 'pages');
-    $this->logApiRequest($request, 'pages');
 
     $cacheKey = $this->getCacheKey($request, 'pages');
 
@@ -53,12 +52,13 @@ class ContentApiController extends Controller
       try {
         $query = DB::table('pages')
           ->where('is_active', 1)
+          ->whereNull('deleted_at')
           ->select('id', 'slug', 'name', 'title', 'description', 'is_active', 'created_at', 'updated_at');
 
         $this->applyFilters($query, $request, [
           'slug' => 'where',
           'search' => 'search',
-        ]);
+        ], ['slug', 'name', 'title', 'description']);
 
         if ($request->has('slugs')) {
           $slugs = array_filter(explode(',', $request->slugs));
@@ -86,7 +86,6 @@ class ContentApiController extends Controller
   public function sectionConfigs(Request $request): JsonResponse
   {
     $this->checkApiRateLimit($request, 'section_configs');
-    $this->logApiRequest($request, 'section_configs');
 
     $cacheKey = $this->getCacheKey($request, 'section_configs');
 
@@ -94,6 +93,7 @@ class ContentApiController extends Controller
       try {
         $query = DB::table('section_configs')
           ->where('is_enabled', 1)
+          ->whereNull('deleted_at')
           ->orderBy('display_order');
 
         $this->applyFilters($query, $request, [
@@ -102,7 +102,7 @@ class ContentApiController extends Controller
           'data_table' => 'where',
           'is_fixed_section' => 'whereInt',
           'search' => 'search',
-        ]);
+        ], ['component', 'data_key', 'section_key', 'page_slug']);
 
         if ($request->has('components')) {
           $components = array_filter(explode(',', $request->components));
@@ -114,15 +114,6 @@ class ContentApiController extends Controller
         $this->applyRangeFilters($query, $request, [
           'display_order' => ['min' => 'display_order_min', 'max' => 'display_order_max']
         ]);
-
-        if ($request->has('search')) {
-          $search = '%' . $request->search . '%';
-          $query->where(function ($q) use ($search) {
-            $q->where('component', 'like', $search)
-              ->orWhere('data_key', 'like', $search)
-              ->orWhere('section_key', 'like', $search);
-          });
-        }
 
         $this->applySorting($query, $request, ['id', 'display_order', 'component', 'page_slug', 'created_at']);
 
@@ -140,18 +131,19 @@ class ContentApiController extends Controller
   public function sharedData(Request $request): JsonResponse
   {
     $this->checkApiRateLimit($request, 'shared_data');
-    $this->logApiRequest($request, 'shared_data');
 
     $cacheKey = $this->getCacheKey($request, 'shared_data');
 
     return Cache::store('frontend')->remember($cacheKey, self::CACHE_DURATION, function () use ($request) {
       try {
-        $query = DB::table('shared_data')->where('is_active', 1);
+        $query = DB::table('shared_data')
+          ->where('is_active', 1)
+          ->whereNull('deleted_at');
 
         $this->applyFilters($query, $request, [
           'type' => 'where',
           'search' => 'search',
-        ]);
+        ], ['type', 'data']);
 
         if ($request->has('types')) {
           $types = array_filter(explode(',', $request->types));
@@ -181,20 +173,21 @@ class ContentApiController extends Controller
   public function customSectionData(Request $request): JsonResponse
   {
     $this->checkApiRateLimit($request, 'custom_section_data');
-    $this->logApiRequest($request, 'custom_section_data');
 
     $cacheKey = $this->getCacheKey($request, 'custom_section_data');
 
     return Cache::store('frontend')->remember($cacheKey, self::CACHE_DURATION, function () use ($request) {
       try {
-        $query = DB::table('custom_section_data')->where('is_active', 1);
+        $query = DB::table('custom_section_data')
+          ->where('is_active', 1)
+          ->whereNull('deleted_at');
 
         $this->applyFilters($query, $request, [
           'page_slug' => 'where',
           'section_key' => 'where',
           'is_active' => 'whereInt',
           'search' => 'search',
-        ]);
+        ], ['page_slug', 'section_key']);
 
         if ($request->has('section_keys')) {
           $keys = array_filter(explode(',', $request->section_keys));
@@ -219,20 +212,21 @@ class ContentApiController extends Controller
   public function programs(Request $request): JsonResponse
   {
     $this->checkApiRateLimit($request, 'programs');
-    $this->logApiRequest($request, 'programs');
 
     $cacheKey = $this->getCacheKey($request, 'programs');
 
     return Cache::store('frontend')->remember($cacheKey, self::CACHE_DURATION, function () use ($request) {
       try {
-        $query = DB::table('programs')->where('is_active', 1);
+        $query = DB::table('programs')
+          ->where('is_active', 1)
+          ->whereNull('deleted_at');
 
         $this->applyFilters($query, $request, [
           'slug' => 'where',
           'is_featured' => 'whereInt',
           'category' => 'where',
           'search' => 'search',
-        ]);
+        ], ['title', 'slug', 'breadcrumb']);
 
         if ($request->has('slugs')) {
           $slugs = array_filter(explode(',', $request->slugs));
@@ -273,13 +267,14 @@ class ContentApiController extends Controller
   public function blogs(Request $request): JsonResponse
   {
     $this->checkApiRateLimit($request, 'blogs');
-    $this->logApiRequest($request, 'blogs');
 
     $cacheKey = $this->getCacheKey($request, 'blogs');
 
     return Cache::store('frontend')->remember($cacheKey, self::CACHE_DURATION, function () use ($request) {
       try {
-        $query = DB::table('blogs')->where('is_active', 1);
+        $query = DB::table('blogs')
+          ->where('is_active', 1)
+          ->whereNull('deleted_at');
 
         $this->applyFilters($query, $request, [
           'slug' => 'where',
@@ -287,7 +282,7 @@ class ContentApiController extends Controller
           'author' => 'whereLike',
           'category' => 'where',
           'search' => 'search',
-        ]);
+        ], ['title', 'slug', 'excerpt', 'author']);
 
         if ($request->has('slugs')) {
           $slugs = array_filter(explode(',', $request->slugs));
@@ -349,7 +344,6 @@ class ContentApiController extends Controller
   public function publications(Request $request): JsonResponse
   {
     $this->checkApiRateLimit($request, 'publications');
-    $this->logApiRequest($request, 'publications');
 
     $cacheKey = $this->getCacheKey($request, 'publications');
 
@@ -365,7 +359,7 @@ class ContentApiController extends Controller
           'author' => 'whereLike',
           'category' => 'where',
           'search' => 'search',
-        ]);
+        ], ['title', 'slug', 'excerpt', 'author']);
 
         if ($request->has('slugs')) {
           $slugs = array_filter(explode(',', $request->slugs));
@@ -399,18 +393,19 @@ class ContentApiController extends Controller
   public function aboutContent(Request $request): JsonResponse
   {
     $this->checkApiRateLimit($request, 'about_content');
-    $this->logApiRequest($request, 'about_content');
 
     $cacheKey = $this->getCacheKey($request, 'about_content');
 
     return Cache::store('frontend')->remember($cacheKey, self::CACHE_DURATION, function () use ($request) {
       try {
-        $query = DB::table('about_content')->where('is_active', 1);
+        $query = DB::table('about_content')
+          ->where('is_active', 1)
+          ->whereNull('deleted_at');
 
         $this->applyFilters($query, $request, [
           'slug' => 'where',
           'search' => 'search',
-        ]);
+        ], ['title', 'slug', 'content']);
 
         if ($request->has('slugs')) {
           $slugs = array_filter(explode(',', $request->slugs));
@@ -443,18 +438,22 @@ class ContentApiController extends Controller
   public function jobs(Request $request): JsonResponse
   {
     $this->checkApiRateLimit($request, 'jobs');
-    $this->logApiRequest($request, 'jobs');
 
     return Cache::store('frontend')->remember(
       $this->getCacheKey($request, 'jobs'),
       60,
       function () use ($request) {
         try {
-      $query = DB::table('job_listings')->where('is_active', 1);
+      $query = DB::table('job_listings')
+        ->where('is_active', 1)
+        ->whereNull('deleted_at');
+
+      if ($request->filled('type')) {
+        $query->where('job_type', $request->type);
+      }
 
       $this->applyFilters($query, $request, [
         'slug' => 'where',
-        'type' => 'where', // mapped to job_type
         'department' => 'whereLike',
         'location' => 'whereLike',
         'is_active' => 'whereInt',
@@ -462,7 +461,7 @@ class ContentApiController extends Controller
         'experience_level' => 'where',
         'is_salary_negotiable' => 'whereInt',
         'search' => 'search',
-      ]);
+      ], ['title', 'description', 'requirements']);
 
       if ($request->has('types')) {
         $types = array_filter(explode(',', $request->types));
@@ -517,17 +516,6 @@ class ContentApiController extends Controller
         $query->orderBy('views_count', 'desc')->limit(5);
       }
 
-      if (!$request->has('page') && !$request->has('most_viewed') && !$request->has('latest')) {
-        $limit = $request->has('limit') ? $this->sanitizeLimit($request->limit) : 5;
-        $query->limit($limit);
-      }
-
-      $data = $query->get();
-
-      if ($request->has('format') && $request->input('format') === 'react') {
-        $data = $data->map(fn($job) => $this->formatJobForReact($job));
-      }
-
       if ($request->has('page')) {
         $perPage = $this->sanitizePerPage($request->per_page ?? 15);
         $paginated = $query->paginate($perPage);
@@ -537,6 +525,17 @@ class ContentApiController extends Controller
         }
 
         return response()->json(['data' => $paginated]);
+      }
+
+      if (!$request->has('most_viewed') && !$request->has('latest')) {
+        $limit = $request->has('limit') ? $this->sanitizeLimit($request->limit) : 5;
+        $query->limit($limit);
+      }
+
+      $data = $query->get();
+
+      if ($request->has('format') && $request->input('format') === 'react') {
+        $data = $data->map(fn($job) => $this->formatJobForReact($job));
       }
 
       return response()->json(['data' => $data]);
@@ -570,31 +569,6 @@ class ContentApiController extends Controller
   }
 
   /**
-   * Log API request for audit purposes.
-   */
-  private function logApiRequest(Request $request, string $endpoint): void
-  {
-    $data = [
-      'endpoint' => $endpoint,
-      'ip' => $request->ip(),
-      'user_agent' => $request->userAgent(),
-      'query' => $request->query(),
-    ];
-
-    // Add user ID if authenticated
-    if ($request->user()) {
-      $data['user_id'] = $request->user()->id;
-    }
-
-    // Use SimpleLogger if available, otherwise fallback to Log
-    if (class_exists(SimpleLogger::class)) {
-      SimpleLogger::system("API Request: {$endpoint}", $data);
-    } else {
-      Log::info("API Request: {$endpoint}", $data);
-    }
-  }
-
-  /**
    * Generate a cache key for a request.
    */
   private function getCacheKey(Request $request, string $endpoint): string
@@ -608,8 +582,10 @@ class ContentApiController extends Controller
 
   /**
    * Apply common filters to query builder.
+   *
+   * @param  array<int, string>  $searchColumns
    */
-  private function applyFilters(Builder $query, Request $request, array $filters): void
+  private function applyFilters(Builder $query, Request $request, array $filters, array $searchColumns = ['title']): void
   {
     foreach ($filters as $param => $type) {
       if (!$request->has($param)) {
@@ -629,11 +605,18 @@ class ContentApiController extends Controller
           $query->where($param, 'like', '%' . $value . '%');
           break;
         case 'search':
-          $search = '%' . $value . '%';
-          $query->where(function ($q) use ($search) {
-            $q->where('name', 'like', $search)
-              ->orWhere('title', 'like', $search)
-              ->orWhere('description', 'like', $search);
+          if ($searchColumns === [] || !is_string($value) || trim($value) === '') {
+            break;
+          }
+          $search = '%' . trim($value) . '%';
+          $query->where(function ($q) use ($search, $searchColumns) {
+            foreach ($searchColumns as $idx => $column) {
+              if ($idx === 0) {
+                $q->where($column, 'like', $search);
+              } else {
+                $q->orWhere($column, 'like', $search);
+              }
+            }
           });
           break;
       }

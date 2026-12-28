@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -36,6 +37,28 @@ class PageController extends Controller
         'jobs',
         'terms',
         'privacy',
+    ];
+
+    /**
+     * Reserved route prefixes that CMS page slugs must never collide with.
+     */
+    protected array $reservedSlugs = [
+        'admin',
+        'backend',
+        'login',
+        'register',
+        'dashboard',
+        'api',
+        'storage',
+        'image-preview',
+        'auth',
+        'complete-profile',
+        'seeker',
+        'sitemap',
+        'unauthorized',
+        'up',
+        'newsletter',
+        'data',
     ];
 
     /**
@@ -97,7 +120,7 @@ class PageController extends Controller
             // Create default data with page title and description if provided
             $template = [
                 'background' => [
-                    'src' => 'https://via.placeholder.com/1920x600/1a1a2e/FFFFFF?text=' . urlencode($page->name . ' Banner'),
+                    'src' => '',
                     'alt' => $page->name . ' Banner Background',
                 ],
                 'overlay' => ['darkOverlay' => 'bg-black/40 sm:bg-black/30 md:bg-black/20 lg:bg-black/10', 'gradient' => ''],
@@ -178,7 +201,14 @@ class PageController extends Controller
 
     try {
       $validated = $request->validate([
-        'slug' => 'required|string|unique:pages,slug',
+        'slug' => [
+          'required',
+          'string',
+          'max:255',
+          'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/',
+          Rule::notIn($this->reservedSlugs),
+          'unique:pages,slug',
+        ],
         'name' => 'required|string|max:255',
         'title' => 'nullable|string|max:255',
         'description' => 'nullable|string',
@@ -245,12 +275,27 @@ class PageController extends Controller
       }
 
       $validated = $request->validate([
-        'slug' => 'required|string|unique:pages,slug,' . $id,
+        'slug' => [
+          'required',
+          'string',
+          'max:255',
+          'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/',
+          Rule::notIn($this->reservedSlugs),
+          Rule::unique('pages', 'slug')->ignore($id),
+        ],
         'name' => 'required|string|max:255',
         'title' => 'nullable|string|max:255',
         'description' => 'nullable|string',
         'is_active' => 'nullable|boolean',
       ]);
+
+      $oldSlug = $page->slug;
+      $newSlug = $validated['slug'];
+
+      // Prevent renaming the slug of protected pages
+      if ($this->isProtected($page) && $oldSlug !== $newSlug) {
+        return back()->with('error', 'Cannot change the slug of a protected page.');
+      }
 
       $data = $validated;
       $data['is_active'] = filter_var($data['is_active'] ?? true, FILTER_VALIDATE_BOOLEAN);
@@ -258,6 +303,7 @@ class PageController extends Controller
       $oldName = $page->name;
       $oldStatus = $page->is_active;
 
+      // `section_configs.page_slug` and `custom_section_data.page_slug` cascade on update.
       $page->update($data);
 
       $this->clearCache();
@@ -443,7 +489,17 @@ class PageController extends Controller
         return back()->with('error', 'Cannot delete a protected page.');
       }
 
-      $page->forceDelete();
+      DB::transaction(function () use ($page) {
+        CustomSectionData::withTrashed()
+          ->where('page_slug', $page->slug)
+          ->forceDelete();
+
+        SectionConfig::withTrashed()
+          ->where('page_slug', $page->slug)
+          ->forceDelete();
+
+        $page->forceDelete();
+      });
 
       $this->clearCache();
       RateLimiter::clear($this->getThrottleKey('page_force_delete', $user->id));

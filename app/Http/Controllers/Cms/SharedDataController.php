@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Cms;
 use App\Http\Controllers\Controller;
 use App\Models\pages\SharedData;
 use App\Models\User;
+use App\Services\CmsImageService;
 use App\Services\SimpleLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -88,11 +89,9 @@ class SharedDataController extends Controller
       // Process data – handle image uploads
       $processedData = $this->processData($validated['data'], $oldData, $shared->type);
 
-      // Always store as JSON string
-      $dataToSave = json_encode($processedData);
-
+      // SharedData casts `data` to `array`; persist directly to avoid double JSON encoding
       $shared->update([
-        'data' => $dataToSave,
+        'data' => $processedData,
         'is_active' => $request->boolean('is_active', true),
       ]);
 
@@ -115,7 +114,11 @@ class SharedDataController extends Controller
 
       return redirect()->back()->with('success', ucfirst($shared->type) . ' updated successfully.');
     } catch (ValidationException $e) {
+      DB::rollBack();
       return back()->withErrors($e->errors())->withInput();
+    } catch (\InvalidArgumentException $e) {
+      DB::rollBack();
+      return back()->withErrors(['data' => $e->getMessage()])->withInput();
     } catch (\Exception $e) {
       DB::rollBack();
 
@@ -266,7 +269,8 @@ class SharedDataController extends Controller
       }
     }
 
-    return $newData;
+    // Process any remaining nested keys (e.g. unexpected image/logo payloads)
+    return $this->processArrayRecursive($newData, $oldData);
   }
 
   private function processNavbarData(array $newData, array $oldData): array
@@ -435,70 +439,38 @@ class SharedDataController extends Controller
 
   private function uploadLogo(string $base64String, string $type): string
   {
-    try {
-      $imageContent = $this->decodeBase64Image($base64String);
-      $extension = $this->getImageExtension($base64String) ?: 'png';
-      $filename = date('Ymd') . '_' . Str::uuid() . '.' . $extension;
-      $path = 'images/logos/' . $filename;
-
-      Storage::disk('public')->put($path, $imageContent);
-
-      return '/storage/' . $path;
-    } catch (\Exception $e) {
-      Log::error('Failed to upload logo: ' . $e->getMessage());
-      return $base64String;
-    }
+    return app(CmsImageService::class)->storeBase64Image(
+      $base64String,
+      'images/logos',
+      $this->maxImageSize
+    )['url'];
   }
 
   private function uploadEventImage(string $base64String, string $prefix = 'event'): string
   {
-    try {
-      $imageContent = $this->decodeBase64Image($base64String);
-      $extension = $this->getImageExtension($base64String) ?: 'jpg';
-      $filename = date('Ymd') . '_' . Str::uuid() . '.' . $extension;
-      $path = 'UpcomingEvent/' . $filename;
-
-      Storage::disk('public')->put($path, $imageContent);
-
-      return '/storage/' . $path;
-    } catch (\Exception $e) {
-      Log::error('Failed to upload event image: ' . $e->getMessage());
-      return $base64String;
-    }
+    return app(CmsImageService::class)->storeBase64Image(
+      $base64String,
+      'UpcomingEvent',
+      $this->maxImageSize
+    )['url'];
   }
 
   private function uploadLinkIcon(string $base64String): string
   {
-    try {
-      $imageContent = $this->decodeBase64Image($base64String);
-      $extension = $this->getImageExtension($base64String) ?: 'png';
-      $filename = date('Ymd') . '_' . Str::uuid() . '.' . $extension;
-      $path = 'images/icons/' . $filename;
-
-      Storage::disk('public')->put($path, $imageContent);
-
-      return '/storage/' . $path;
-    } catch (\Exception $e) {
-      Log::error('Failed to upload link icon: ' . $e->getMessage());
-      return $base64String;
-    }
+    return app(CmsImageService::class)->storeBase64Image(
+      $base64String,
+      'images/icons',
+      $this->maxImageSize
+    )['url'];
   }
 
   private function uploadGenericImage(string $base64String): string
   {
-    try {
-      $imageContent = $this->decodeBase64Image($base64String);
-      $extension = $this->getImageExtension($base64String) ?: 'png';
-      $filename = date('Ymd') . '_' . Str::uuid() . '.' . $extension;
-      $path = 'uploads/shared/' . $filename;
-
-      Storage::disk('public')->put($path, $imageContent);
-
-      return '/storage/' . $path;
-    } catch (\Exception $e) {
-      Log::error('Failed to upload generic image: ' . $e->getMessage());
-      return $base64String;
-    }
+    return app(CmsImageService::class)->storeBase64Image(
+      $base64String,
+      'uploads/shared',
+      $this->maxImageSize
+    )['url'];
   }
 
   private function processArrayRecursive(array $data, array $oldData): array
@@ -506,9 +478,9 @@ class SharedDataController extends Controller
     foreach ($data as $key => $value) {
       if (is_array($value)) {
         $oldValue = $oldData[$key] ?? [];
-        $data[$key] = $this->processArrayRecursive($value, $oldValue);
+        $data[$key] = $this->processArrayRecursive($value, is_array($oldValue) ? $oldValue : []);
       } elseif (is_string($value) && $this->isBase64Image($value)) {
-        if (!empty($oldData[$key] ?? '') && !$this->isBase64Image($oldData[$key])) {
+        if (!empty($oldData[$key] ?? '') && is_string($oldData[$key]) && !$this->isBase64Image($oldData[$key])) {
           $this->deleteImage($oldData[$key]);
         }
         $data[$key] = $this->uploadGenericImage($value);
@@ -518,76 +490,13 @@ class SharedDataController extends Controller
     return $data;
   }
 
-  private function decodeBase64Image(string $base64String): string
-  {
-    $imageData = explode(',', $base64String);
-    $encodedData = $imageData[1] ?? $base64String;
-    $decoded = base64_decode($encodedData);
-
-    if ($decoded === false) {
-      throw new \Exception('Failed to decode base64 image');
-    }
-
-    if (strlen($decoded) === 0) {
-      throw new \Exception('Decoded image is empty');
-    }
-
-    return $decoded;
-  }
-
   private function deleteImage(string $imagePath): bool
   {
-    if (empty($imagePath)) {
-      return false;
-    }
-
-    if (str_starts_with($imagePath, 'http') || $this->isBase64Image($imagePath)) {
-      return false;
-    }
-
-    $path = str_replace('/storage/', '', $imagePath);
-    $path = ltrim($path, '/');
-
-    if (empty($path) || $path === '/' || $path === 'storage') {
-      return false;
-    }
-
-    try {
-      if (Storage::disk('public')->exists($path)) {
-        return Storage::disk('public')->delete($path);
-      }
-    } catch (\Exception $e) {
-      Log::warning('Failed to delete image: ' . $e->getMessage(), ['path' => $path]);
-    }
-
-    return false;
+    return app(CmsImageService::class)->deletePublicImage($imagePath);
   }
 
   private function isBase64Image(string $string): bool
   {
-    return str_starts_with($string, 'data:image/');
-  }
-
-  private function getImageExtension(string $base64String): ?string
-  {
-    $mimeMap = [
-      'image/jpeg' => 'jpg',
-      'image/jpg' => 'jpg',
-      'image/png' => 'png',
-      'image/gif' => 'gif',
-      'image/webp' => 'webp',
-      'image/svg+xml' => 'svg',
-      'image/svg' => 'svg',
-      'image/bmp' => 'bmp',
-      'image/tiff' => 'tiff',
-      'image/x-icon' => 'ico',
-      'image/vnd.microsoft.icon' => 'ico',
-    ];
-
-    if (preg_match('/^data:([^;]+);base64,/', $base64String, $matches)) {
-      return $mimeMap[$matches[1]] ?? 'png';
-    }
-
-    return 'png';
+    return CmsImageService::isBase64Image($string);
   }
 }

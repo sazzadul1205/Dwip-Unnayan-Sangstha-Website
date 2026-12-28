@@ -100,7 +100,7 @@ class PageController extends Controller
             $component = $this->resolveComponent($pageSlug, $detailSlug);
             $configSlug = $this->resolveConfigSlug($pageSlug, $detailSlug);
 
-            // Cache section configs for 5 minutes
+            // Cache section configs for 5 minutes (preserves `page_sections_{slug}` key contract)
             $sectionConfigs = Cache::store('frontend')->remember(
                 "page_sections_{$configSlug}",
                 300,
@@ -126,21 +126,30 @@ class PageController extends Controller
                 ]))->toResponse(request())->setStatusCode(SymfonyResponse::HTTP_OK);
             }
 
+            $shared = $this->getSharedData();
             $dataNeeds = $this->determineDataNeeds($sectionConfigs);
-            $fetchedData = $this->fetchAllData($dataNeeds, $pageSlug, $configSlug, $detailSlug);
+            $fetchedData = $this->fetchAllData($dataNeeds, $pageSlug, $configSlug, $detailSlug, $shared);
 
             if ($detailSlug && $this->isDetailNotFound($fetchedData, $pageSlug)) {
                 return $this->renderNotFound($pageSlug, $detailSlug, 'Content not found');
             }
 
             $pageData = $this->buildPageData($sectionConfigs, $fetchedData, $pageSlug, $detailSlug);
-            $shared = $this->getSharedData();
 
             $sectionConfig = $this->formatSectionConfigs($sectionConfigs);
 
             $pageTitle = $page->title ?? $page->name;
-            if ($detailSlug && $page->title) {
-                $pageTitle = $page->title . ' - DUS';
+            if ($detailSlug) {
+                $detail = $fetchedData['detail'] ?? null;
+                $detailTitle = $detail instanceof Model
+                    ? ($detail->title ?? null)
+                    : (is_array($detail) ? ($detail['title'] ?? null) : null);
+
+                if (is_string($detailTitle) && trim($detailTitle) !== '') {
+                    $pageTitle = trim($detailTitle) . ' - DUS';
+                } elseif ($page->title) {
+                    $pageTitle = $page->title . ' - DUS';
+                }
             }
 
             $props = array_merge(
@@ -241,7 +250,7 @@ class PageController extends Controller
                 'blogs'              => 'Frontend/BlogDetails/BlogDetails',
                 'projects-programs'  => 'Frontend/ProjectsAndProgramsDetails/ProjectsAndProgramsDetails',
                 'publications'       => 'Frontend/PublicationDetails/PublicationDetails',
-                'jobs'               => 'Frontend/JobsDetails/JobsDetails',
+                'jobs'               => 'Frontend/GenericPage',
             ];
 
             return $detailPages[$pageSlug] ?? 'Frontend/GenericPage';
@@ -262,7 +271,7 @@ class PageController extends Controller
                 'blogs'              => 'Frontend/BlogDetails/BlogDetails',
                 'projects-programs'  => 'Frontend/ProjectsAndProgramsDetails/ProjectsAndProgramsDetails',
                 'publications'       => 'Frontend/PublicationDetails/PublicationDetails',
-                'jobs'               => 'Frontend/JobsDetails/JobsDetails',
+                'jobs'               => 'Frontend/NotFound',
             ];
 
             return $detailPages[$pageSlug] ?? 'Frontend/NotFound';
@@ -374,17 +383,32 @@ class PageController extends Controller
         array $needs,
         string $pageSlug,
         string $configSlug,
-        ?string $detailSlug
+        ?string $detailSlug,
+        array $shared = []
     ): array
     {
         $data = [];
+        $asset = fn(string $path): string => asset(ltrim($path, '/'));
 
-        // Shared data
+        // Shared data (reuse chrome keys already fetched by SharedDataTrait to avoid duplicate reads)
         if (!empty($needs['shared_data'])) {
-            foreach ($needs['shared_data'] as $type) {
+            $chromeKeyMap = [
+                'topbar'  => 'topbarData',
+                'navbar'  => 'navbarData',
+                'footer'  => 'footerData',
+                'stories' => 'storiesData',
+            ];
+
+            foreach (array_unique($needs['shared_data']) as $type) {
+                if (isset($chromeKeyMap[$type]) && array_key_exists($chromeKeyMap[$type], $shared) && $shared[$chromeKeyMap[$type]] !== []) {
+                    $data['shared'][$type] = SectionPayloadNormalizer::unwrap($shared[$chromeKeyMap[$type]]);
+                    continue;
+                }
+
                 $sharedItem = $this->contentService->getSharedData($type);
                 if ($sharedItem) {
-                    $data['shared'][$type] = SectionPayloadNormalizer::unwrap($sharedItem->data);
+                    $unwrapped = SectionPayloadNormalizer::unwrap($sharedItem->data);
+                    $data['shared'][$type] = $this->transformAssetUrls($unwrapped, $asset);
                 }
             }
         }
@@ -424,10 +448,10 @@ class PageController extends Controller
             $data['pages'] = $this->contentService->getPages();
         }
 
-        // Custom section data
+        // Custom section data (single batched query for all uncached keys)
         if (!empty($needs['custom'])) {
-            foreach ($needs['custom'] as $sectionKey) {
-                $customData = $this->contentService->getSectionData($configSlug, $sectionKey);
+            $customBatch = $this->contentService->getCustomSectionDataBatch($configSlug, $needs['custom']);
+            foreach ($customBatch as $sectionKey => $customData) {
                 if ($customData) {
                     $data['custom'][$sectionKey] = $customData instanceof CustomSectionData
                         ? SectionPayloadNormalizer::unwrap($customData->data)
@@ -436,7 +460,7 @@ class PageController extends Controller
             }
         }
 
-        // Detail item (blog, program, publication, etc.)
+        // Detail item (blog, program, publication, job, etc.)
         if ($detailSlug) {
             $baseSlug = ($pageSlug === 'blogs') ? 'blog' : $pageSlug;
 
@@ -445,6 +469,7 @@ class PageController extends Controller
                 'blog'              => $this->contentService->getBlog($detailSlug),
                 'projects-programs' => $this->contentService->getProgram($detailSlug),
                 'publications'      => $this->contentService->getPublication($detailSlug),
+                'jobs'              => $data['job_details'] ?? $this->contentService->getJobListing($detailSlug),
                 default             => $this->contentService->getSectionData($pageSlug, $detailSlug),
             };
 
@@ -513,7 +538,7 @@ class PageController extends Controller
             return null;
         }
 
-        if ($detailSlug && $pageSlug === 'blogs' && $key === 'relatedBlogsData') {
+        if ($detailSlug && in_array($pageSlug, ['blog', 'blogs'], true) && $key === 'relatedBlogsData') {
             return $this->filterRelatedBlogs($fetchedData['blogs'], $fetchedData['detail'] ?? null);
         }
 

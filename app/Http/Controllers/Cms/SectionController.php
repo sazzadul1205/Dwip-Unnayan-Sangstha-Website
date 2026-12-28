@@ -13,7 +13,9 @@ use App\Models\pages\Publication;
 use App\Models\pages\SectionConfig;
 use App\Models\pages\SharedData;
 use App\Models\User;
+use App\Services\CmsImageService;
 use App\Services\ContentService;
+use App\Services\SectionPayloadNormalizer;
 use App\Services\SimpleLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -37,6 +39,39 @@ class SectionController extends Controller
      * Max image size in bytes (5MB).
      */
     protected int $maxImageSize = 5 * 1024 * 1024;
+
+    /**
+     * Allowlist of registered frontend section components.
+     *
+     * @var array<int, string>
+     */
+    private const VALID_COMPONENTS = [
+        'HomeBanner',
+        'PageBannerSection',
+        'PageTagBannerSection',
+        'FAQSection',
+        'BlogSection',
+        'JobsSection',
+        'CardsSection',
+        'LegalSection',
+        'AddressSection',
+        'AboutUsSection',
+        'StoriesSection',
+        'FollowUSSection',
+        'OurActionSection',
+        'HeroFigureSection',
+        'OurProgramsSection',
+        'WhereWeWorkSection',
+        'ContactReachSection',
+        'ContactOfficeSection',
+        'ProgramImpactSection',
+        'UpcomingEventsSection',
+        'TextContentSection',
+        'HtmlCssSection',
+        'PublicationsSection',
+        'ImageGallerySection',
+        'VideoGallerySection',
+    ];
 
     /**
      * Display a listing of sections for a specific page – with caching.
@@ -210,15 +245,20 @@ class SectionController extends Controller
         $this->checkRateLimit('sections_create', $user->id);
 
         try {
+            $request->validate([
+                'page_id' => 'required|integer|exists:pages,id',
+            ]);
+
             $page = Page::findOrFail($request->input('page_id'));
 
             $validated = $request->validate([
-                'page_id' => 'required|exists:pages,id',
-                'component' => 'required|string|max:255',
+                'page_id' => 'required|integer|exists:pages,id',
+                'component' => ['required', 'string', 'max:255', Rule::in(self::VALID_COMPONENTS)],
                 'section_key' => [
                     'required',
                     'string',
                     'max:255',
+                    'regex:/^[a-zA-Z0-9_-]+$/',
                     Rule::unique('section_configs', 'section_key')
                         ->where(fn ($query) => $query->where('page_slug', $page->slug)),
                 ],
@@ -304,11 +344,12 @@ class SectionController extends Controller
                     'required',
                     'string',
                     'max:255',
+                    'regex:/^[a-zA-Z0-9_-]+$/',
                     Rule::unique('section_configs', 'section_key')
                         ->where(fn ($query) => $query->where('page_slug', $sectionConfig->page_slug))
                         ->ignore($sectionConfig->id),
                 ],
-                'component' => 'sometimes|string|max:255',
+                'component' => ['sometimes', 'string', 'max:255', Rule::in(self::VALID_COMPONENTS)],
                 'data_table' => ['sometimes', 'string', Rule::in(SectionDataTable::values())],
                 'data_key' => 'sometimes|string|max:255',
                 'is_enabled' => 'nullable|boolean',
@@ -318,6 +359,7 @@ class SectionController extends Controller
 
             DB::beginTransaction();
 
+            $oldSectionKey = $sectionConfig->section_key;
             $updateData = [];
 
             if (isset($validated['section_key'])) {
@@ -343,6 +385,17 @@ class SectionController extends Controller
             }
 
             $sectionConfig->update($updateData);
+
+            // Migrate linked CustomSectionData when section_key is renamed so payloads are never orphaned
+            if (
+                $sectionConfig->data_table === 'custom_section_data'
+                && $oldSectionKey !== $sectionConfig->section_key
+            ) {
+                CustomSectionData::withTrashed()
+                    ->where('page_slug', $sectionConfig->page_slug)
+                    ->where('section_key', $oldSectionKey)
+                    ->update(['section_key' => $sectionConfig->section_key]);
+            }
 
             // Handle custom data update
             if (isset($validated['data']) && is_array($validated['data'])) {
@@ -680,10 +733,13 @@ class SectionController extends Controller
      */
     private function clearCacheForSection(SectionConfig $sectionConfig): void
     {
-        $page = Page::where('slug', $sectionConfig->page_slug)->first();
+        $page = Page::withTrashed()->where('slug', $sectionConfig->page_slug)->first();
         if ($page) {
-            $this->clearCache($page->id);
+            Cache::forget("sections_page_{$page->id}");
         }
+        Cache::forget('about_content_options');
+        // Always clear frontend content service cache even if the parent page is missing/trashed
+        app(ContentService::class)->clearCache();
     }
 
     /**
@@ -704,10 +760,10 @@ class SectionController extends Controller
             'shared_data' => $this->extractSharedData(
                 $sharedData->get($config->section_key)
             ),
-            'blogs' => Blog::active()->latest()->get(),
-            'programs' => Program::active()->ordered()->get(),
+            'blogs' => Blog::active()->latest()->get(['id', 'slug', 'title', 'excerpt', 'image', 'is_featured', 'is_active', 'created_at']),
+            'programs' => Program::active()->ordered()->get(['id', 'slug', 'title', 'breadcrumb', 'image', 'display_order', 'is_featured', 'is_active']),
             'about_content' => $this->loadAboutContent($config->section_key),
-            'publications' => Publication::active()->latest()->get(),
+            'publications' => Publication::active()->latest()->get(['id', 'slug', 'title', 'excerpt', 'image', 'pdf_url', 'category', 'is_featured', 'is_active', 'created_at']),
             default => null,
         };
     }
@@ -762,26 +818,7 @@ class SectionController extends Controller
      */
     private function unwrapSectionPayload(mixed $rawData): mixed
     {
-        if (is_string($rawData)) {
-            $decoded = json_decode($rawData, true);
-
-            if (json_last_error() !== JSON_ERROR_NONE) {
-                return $rawData;
-            }
-
-            $rawData = $decoded;
-        }
-
-        if (
-            is_array($rawData)
-            && count($rawData) === 1
-            && array_key_exists('data', $rawData)
-            && is_array($rawData['data'])
-        ) {
-            return $rawData['data'];
-        }
-
-        return $rawData;
+        return SectionPayloadNormalizer::unwrap($rawData);
     }
 
     /**
@@ -874,28 +911,28 @@ class SectionController extends Controller
                 $newPath = $this->uploadImage($value, $sectionKey);
                 $result[$key] = $newPath;
 
-                if (is_array($oldArray) && isset($oldArray[$key]) && is_string($oldArray[$key])) {
+                if (is_array($oldArray) && isset($oldArray[$key]) && $this->isImagePath((string) $oldArray[$key])) {
                     $oldPath = $oldArray[$key];
-                    if (! $this->isBase64Image($oldPath) && $oldPath !== $newPath) {
+                    if ($oldPath !== $newPath) {
                         $this->deleteImage($oldPath);
                     }
                 }
             } else {
                 $result[$key] = $value;
 
-                if (is_array($oldArray) && isset($oldArray[$key]) && is_string($oldArray[$key])) {
+                if (is_array($oldArray) && isset($oldArray[$key]) && is_string($oldArray[$key]) && $this->isImagePath($oldArray[$key])) {
                     $oldPath = $oldArray[$key];
-                    if (! $this->isBase64Image($oldPath) && $oldPath !== $value) {
+                    if ($oldPath !== $value) {
                         $this->deleteImage($oldPath);
                     }
                 }
             }
         }
 
-        // Check for removed keys
+        // Check for removed keys (only attempt deletion for genuine public storage paths)
         if (is_array($oldArray)) {
             foreach ($oldArray as $key => $oldValue) {
-                if (! array_key_exists($key, $newArray) && is_string($oldValue) && ! $this->isBase64Image($oldValue)) {
+                if (! array_key_exists($key, $newArray) && is_string($oldValue) && $this->isImagePath($oldValue)) {
                     $this->deleteImage($oldValue);
                 }
             }
@@ -926,42 +963,15 @@ class SectionController extends Controller
     private function uploadImage(string $base64String, string $subPath = 'sections'): string
     {
         try {
-            $imageData = explode(',', $base64String);
-            if (count($imageData) < 2) {
-                return '';
-            }
+            $stored = app(CmsImageService::class)->storeBase64Image(
+                $base64String,
+                $subPath,
+                $this->maxImageSize
+            );
 
-            $imageContent = base64_decode($imageData[1]);
-            if ($imageContent === false) {
-                Log::warning('Failed to decode base64 image');
-
-                return '';
-            }
-
-            if (strlen($imageContent) > $this->maxImageSize) {
-                Log::warning('Image too large: '.strlen($imageContent).' bytes');
-
-                return '';
-            }
-
-            $extension = $this->getImageExtension($base64String);
-            $filename = date('Ymd').'_'.Str::uuid().'.'.$extension;
-            $normalizedSubPath = trim(strtolower($subPath), '/');
-            $path = $normalizedSubPath.'/'.$filename;
-
-            if (! Storage::disk('public')->put($path, $imageContent)) {
-                Log::error('Failed to store image: '.$path);
-
-                throw new \RuntimeException('The image could not be written to the public storage disk.');
-            }
-
-            if (! Storage::disk('public')->exists($path)) {
-                Log::error('Image write was reported successful but the file is missing: '.$path);
-
-                throw new \RuntimeException('The uploaded image is missing from the public storage disk.');
-            }
-
-            return '/storage/'.$path;
+            return $stored['url'];
+        } catch (\InvalidArgumentException $e) {
+            throw ValidationException::withMessages(['data' => $e->getMessage()]);
         } catch (\Exception $e) {
             Log::error('Image upload failed: '.$e->getMessage());
 
@@ -970,44 +980,11 @@ class SectionController extends Controller
     }
 
     /**
-     * Get image extension from base64 string.
-     */
-    private function getImageExtension(string $base64String): string
-    {
-        $mimeMap = [
-            'image/jpeg' => 'jpg',
-            'image/jpg' => 'jpg',
-            'image/gif' => 'gif',
-            'image/webp' => 'webp',
-            'image/svg+xml' => 'svg',
-            'image/svg' => 'svg',
-            'image/bmp' => 'bmp',
-            'image/tiff' => 'tiff',
-            'image/x-icon' => 'ico',
-            'image/vnd.microsoft.icon' => 'ico',
-        ];
-
-        if (preg_match('/^data:([^;]+);base64,/', $base64String, $matches)) {
-            return $mimeMap[$matches[1]] ?? 'png';
-        }
-
-        return 'png';
-    }
-
-    /**
      * Delete an image from storage if it exists.
      */
     private function deleteImage(string $path): void
     {
-        try {
-            $relativePath = str_replace('/storage/', '', $path);
-            if (Storage::disk('public')->exists($relativePath)) {
-                Storage::disk('public')->delete($relativePath);
-                Log::info('Image deleted: '.$relativePath);
-            }
-        } catch (\Exception $e) {
-            Log::warning('Failed to delete image: '.$e->getMessage());
-        }
+        app(CmsImageService::class)->deletePublicImage($path);
     }
 
     /**
@@ -1097,7 +1074,7 @@ class SectionController extends Controller
                 'slides' => [
                     [
                         'id' => 'slide_1',
-                        'src' => 'https://via.placeholder.com/1920x600/1a1a2e/FFFFFF?text=Slide+1',
+                        'src' => '',
                         'alt' => 'Banner Slide 1',
                         'overlay' => ['darkOverlay' => 'bg-black/40 lg:bg-black/50', 'gradient' => ''],
                         'content' => [
@@ -1116,7 +1093,7 @@ class SectionController extends Controller
                     ],
                     [
                         'id' => 'slide_2',
-                        'src' => 'https://via.placeholder.com/1920x600/2d2d44/FFFFFF?text=Slide+2',
+                        'src' => '',
                         'alt' => 'Banner Slide 2',
                         'overlay' => ['darkOverlay' => 'bg-black/40 lg:bg-black/50', 'gradient' => ''],
                         'content' => [
@@ -1135,7 +1112,7 @@ class SectionController extends Controller
                     ],
                     [
                         'id' => 'slide_3',
-                        'src' => 'https://via.placeholder.com/1920x600/3d3d55/FFFFFF?text=Slide+3',
+                        'src' => '',
                         'alt' => 'Banner Slide 3',
                         'overlay' => ['darkOverlay' => 'bg-black/40 lg:bg-black/50', 'gradient' => ''],
                         'content' => [
@@ -1158,7 +1135,7 @@ class SectionController extends Controller
 
             'PageBannerSection' => [
                 'background' => [
-                    'src' => 'https://via.placeholder.com/1920x600/1a1a2e/FFFFFF?text=Page+Banner',
+                    'src' => '',
                     'alt' => 'Page Banner Background',
                 ],
                 'overlay' => ['darkOverlay' => 'bg-black/40 sm:bg-black/30 md:bg-black/20 lg:bg-black/10', 'gradient' => ''],
@@ -1170,7 +1147,7 @@ class SectionController extends Controller
 
             'PageTagBannerSection' => [
                 'background' => [
-                    'src' => 'https://via.placeholder.com/1920x600/1a1a2e/FFFFFF?text=Tag+Banner',
+                    'src' => '',
                     'alt' => 'Tag Banner Background',
                 ],
                 'overlay' => ['darkOverlay' => 'bg-black/30 sm:bg-black/20 md:bg-black/10 lg:bg-black/5', 'gradient' => ''],

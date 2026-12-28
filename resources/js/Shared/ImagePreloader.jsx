@@ -6,14 +6,13 @@ import { Skeleton } from './Skeletons/SkeletonPrimitives';
 /**
  * <ImagePreloader />
  * ------------------------------------------------------------------
- * Drop-in replacement for <img> that shows a skeleton while loading
- * and fades in once ready.
+ * Drop-in replacement for <img> that shows a skeleton/blur preview
+ * while the full image loads in parallel (no sequential waterfall).
  *
  * Notes:
  *   - Passes `alt` through to the <img> (and to the error box as aria-label)
  *   - If `aspectRatio` is provided, wrapper reserves space (no CLS)
- *   - If not, wrapper takes whatever the parent gives it (100% by default)
- *   - `priority` → loading="eager" + fetchPriority="high"
+ *   - `priority` -> eager + fetchPriority="high", skips preview request for fast LCP
  *   - `fallbackSrc` is tried once before showing the error box
  */
 const ImagePreloader = ({
@@ -35,10 +34,9 @@ const ImagePreloader = ({
   const [isLoaded, setIsLoaded] = useState(false);
   const [hasError, setHasError] = useState(false);
   const [previewLoaded, setPreviewLoaded] = useState(false);
-  const [loadFullImage, setLoadFullImage] = useState(false);
   const [currentSrc, setCurrentSrc] = useState(src);
   const imgRef = useRef(null);
-  const previewSrc = getPreviewSrc(src);
+  const previewSrc = priority ? null : getPreviewSrc(src);
 
   // Reset when `src` changes
   useEffect(() => {
@@ -47,15 +45,13 @@ const ImagePreloader = ({
     setHasError(false);
     setIsLoaded(false);
     setPreviewLoaded(false);
-    setLoadFullImage(!previewSrc);
 
     // If cached, `onLoad` may not fire — check synchronously
     const img = imgRef.current;
     if (img && img.getAttribute('src') === src && img.complete && img.naturalHeight !== 0) {
       setIsLoaded(true);
-      setLoadFullImage(true);
     }
-  }, [src, previewSrc]);
+  }, [src]);
 
   const handleLoad = (e) => {
     setIsLoaded(true);
@@ -73,12 +69,6 @@ const ImagePreloader = ({
 
   const handlePreviewLoad = () => {
     setPreviewLoaded(true);
-    setLoadFullImage(true);
-  };
-
-  const handlePreviewError = () => {
-    setPreviewLoaded(true);
-    setLoadFullImage(true);
   };
 
   // Don't show skeleton for data: URIs (placeholders) — they load instantly
@@ -103,10 +93,9 @@ const ImagePreloader = ({
           src={previewSrc}
           alt=""
           aria-hidden="true"
-          loading={eager || priority ? 'eager' : 'lazy'}
+          loading={eager ? 'eager' : 'lazy'}
           decoding="async"
           onLoad={handlePreviewLoad}
-          onError={handlePreviewError}
           className={`absolute inset-0 h-full w-full transition-opacity duration-300 ease-out ${
             previewLoaded ? 'opacity-100 blur-sm scale-105' : 'opacity-0'
           }`}
@@ -114,7 +103,7 @@ const ImagePreloader = ({
         />
       )}
 
-      {!hasError && src && loadFullImage && (
+      {!hasError && src && (
         <img
           ref={imgRef}
           src={currentSrc}

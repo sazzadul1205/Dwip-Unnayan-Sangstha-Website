@@ -110,7 +110,7 @@ const ContactOfficeSection = ({
   if (Array.isArray(resolvedData)) {
     officesArray = resolvedData;
   } else {
-    if (resolvedData.data && typeof resolvedData.data === 'object') {
+    if (resolvedData?.data && typeof resolvedData.data === 'object') {
       if (Array.isArray(resolvedData.data)) {
         officesArray = resolvedData.data;
       } else {

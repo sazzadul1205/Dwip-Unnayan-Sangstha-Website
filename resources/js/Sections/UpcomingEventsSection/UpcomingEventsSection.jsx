@@ -105,7 +105,7 @@ const UpcomingEventsSection = ({
 
   if (
     resolvedData &&
-    resolvedData.data &&
+    resolvedData?.data &&
     typeof resolvedData.data === 'object'
   ) {
     resolvedData = resolvedData.data;

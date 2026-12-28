@@ -5,9 +5,38 @@
 // BACKEND-ONLY synchronous preview renderer with legacy normalizeData mapping.
 // Keep both; do not merge without aligning prop-mapping + normalization first.
 
-import React, { Suspense } from 'react';
+import React, { Component as ReactComponent, Suspense } from 'react';
 import SectionLoader from './SectionLoader';
 import { SECTION_COMPONENTS, SECTION_CONFIGS } from './sectionRegistry';
+
+/**
+ * Isolates rendering errors to a single CMS section so one malformed payload
+ * cannot crash the entire public page.
+ */
+class SectionErrorBoundary extends ReactComponent {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false };
+  }
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error) {
+    console.error(
+      `[DynamicSectionRenderer] Section "${this.props.componentName}" failed to render:`,
+      error
+    );
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return null;
+    }
+    return this.props.children;
+  }
+}
 
 // Components that always receive their whole payload as ONE prop object.
 // These must never be spread (isMultiProp) â€” otherwise the shape breaks.
@@ -141,6 +170,9 @@ const DynamicSectionRenderer = ({
     const propNameToUse = propName || config?.propName || 'bannerData';
     if (dataValue !== undefined) {
       componentProps[propNameToUse] = dataValue;
+      if (propNameToUse !== 'data') {
+        componentProps.data = dataValue;
+      }
     }
   } else if (config?.isMultiProp) {
     // Multi-prop components: spread object keys
@@ -148,10 +180,14 @@ const DynamicSectionRenderer = ({
       Object.assign(componentProps, dataValue);
     }
   } else {
-    // Default single-prop
+    // Default single-prop — always also populate `data` so newly added sections
+    // whose DB `prop_name` is camelCase still receive their payload.
     const propNameToUse = propName || config?.propName || 'data';
     if (dataValue !== undefined) {
       componentProps[propNameToUse] = dataValue;
+      if (propNameToUse !== 'data') {
+        componentProps.data = dataValue;
+      }
     }
   }
 
@@ -159,9 +195,11 @@ const DynamicSectionRenderer = ({
   // RENDER
   // ============================================
   return (
-    <Suspense fallback={<SectionLoader message={`Loading ${id}...`} />}>
-      <Component {...componentProps} />
-    </Suspense>
+    <SectionErrorBoundary key={id ?? componentName} componentName={componentName}>
+      <Suspense fallback={<SectionLoader message={`Loading ${id}...`} />}>
+        <Component {...componentProps} />
+      </Suspense>
+    </SectionErrorBoundary>
   );
 };
 

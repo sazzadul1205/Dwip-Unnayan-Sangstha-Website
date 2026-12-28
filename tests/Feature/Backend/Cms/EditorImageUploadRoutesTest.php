@@ -1,9 +1,16 @@
 <?php
 
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
 uses(Tests\Support\RouteTestHelpers::class);
+
+/**
+ * Valid 1x1 transparent PNG bytes.
+ */
+function validTinyPngBase64(): string
+{
+    return 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+}
 
 describe('Editor Image Upload Routes', function () {
     it('can upload image for admin', function () {
@@ -13,7 +20,7 @@ describe('Editor Image Upload Routes', function () {
         $this->actingAs($user);
 
         $response = $this->post('/backend/cms/upload-editor-image', [
-            'image' => 'data:image/png;base64,' . base64_encode('test-image-data'),
+            'image' => validTinyPngBase64(),
         ]);
 
         $response->assertOk();
@@ -35,12 +42,42 @@ describe('Editor Image Upload Routes', function () {
         Storage::disk('public')->assertMissing($relativePath);
     });
 
+    it('rejects SVG uploads with 422', function () {
+        Storage::fake('public');
+
+        $user = $this->createAdminUser();
+        $this->actingAs($user);
+
+        $svg = 'data:image/svg+xml;base64,'.base64_encode('<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"></svg>');
+
+        $response = $this->postJson('/backend/cms/upload-editor-image', [
+            'image' => $svg,
+        ]);
+
+        $response->assertStatus(422);
+    });
+
+    it('rejects spoofed non-image payloads disguised as PNG with 422', function () {
+        Storage::fake('public');
+
+        $user = $this->createAdminUser();
+        $this->actingAs($user);
+
+        $fakePng = 'data:image/png;base64,'.base64_encode('<?php echo "pwned"; ?>');
+
+        $response = $this->postJson('/backend/cms/upload-editor-image', [
+            'image' => $fakePng,
+        ]);
+
+        $response->assertStatus(422);
+    });
+
     it('returns 403 for non-admin users', function () {
         $user = $this->createJobSeekerWithProfile();
         $this->actingAs($user);
 
         $response = $this->post('/backend/cms/upload-editor-image', [
-            'image' => 'data:image/png;base64,' . base64_encode('test-image-data'),
+            'image' => validTinyPngBase64(),
         ]);
 
         $response->assertStatus(403);

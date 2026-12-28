@@ -76,6 +76,25 @@ const scopeSelector = (selector, scope) => {
 };
 
 /**
+ * Strip dangerous constructs from admin-authored CSS before inserting into <style>.
+ * Prevents </style> tag breakouts, external @import leaks, and legacy JS expressions.
+ *
+ * @param {string} css Raw CSS string.
+ * @returns {string} Sanitized CSS string.
+ */
+export const sanitizeCss = (css) => {
+  if (!css) return '';
+
+  return String(css)
+    .replace(/<\/?\s*style\b[^>]*>/gi, '')
+    .replace(/@import\b[^;]*;?/gi, '')
+    .replace(/expression\s*\(/gi, '')
+    .replace(/(?:javascript|vbscript)\s*:/gi, '')
+    .replace(/(?:behavior|-moz-binding)\s*:[^;}]*/gi, '')
+    .trim();
+};
+
+/**
  * Prefix every selector of a stylesheet with `scope`.
  *
  * @param {string} css   Raw CSS pasted by the admin.
@@ -83,10 +102,11 @@ const scopeSelector = (selector, scope) => {
  * @returns {string} The scoped CSS (empty string when there is nothing to scope).
  */
 export const scopeCss = (css, scope) => {
-  if (!css || !scope) return css || '';
+  const sanitized = sanitizeCss(css);
+  if (!sanitized || !scope) return sanitized;
 
   // Comments would break the selector detection below.
-  const source = String(css).replace(/\/\*[\s\S]*?\*\//g, '');
+  const source = sanitized.replace(/\/\*[\s\S]*?\*\//g, '');
 
   let output = '';
   let cursor = 0;

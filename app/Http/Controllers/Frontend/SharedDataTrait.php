@@ -21,11 +21,18 @@ trait SharedDataTrait
   public function getSharedData(): array
   {
     // Cache the entire result to avoid multiple DB queries per request
-    return Cache::store('frontend')->remember('frontend_shared_data', $this->sharedDataCacheMinutes * 60, function () {
-      $asset = fn(string $path): string => asset(ltrim($path, '/'));
+    $cache = Cache::store('frontend');
+    $cached = $cache->get('frontend_shared_data');
 
-      return $this->fetchSharedData($asset);
-    });
+    if (is_array($cached)) {
+      return $cached;
+    }
+
+    $asset = fn(string $path): string => asset(ltrim($path, '/'));
+    $data = $this->fetchSharedData($asset);
+    $cache->put('frontend_shared_data', $data, $this->sharedDataCacheMinutes * 60);
+
+    return $data;
   }
 
   /**
@@ -76,7 +83,7 @@ trait SharedDataTrait
    * @param int $depth       Current recursion depth (prevents infinite loops)
    * @return mixed
    */
-  private function transformAssetUrls($data, callable $asset, int $depth = 0)
+  protected function transformAssetUrls($data, callable $asset, int $depth = 0)
   {
     // Safety: prevent deep recursion (max 10 levels)
     if ($depth > 10) {

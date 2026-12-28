@@ -102,11 +102,15 @@ const TextContentSection = ({
   // ============================================
   let resolvedData = data || textData || textContentSection;
 
-  if (resolvedData.data && typeof resolvedData.data === 'object') {
+  if (!resolvedData) {
+    return null;
+  }
+
+  if (resolvedData?.data && typeof resolvedData.data === 'object') {
     resolvedData = resolvedData.data;
   }
 
-  const { content = {} } = resolvedData;
+  const { content = {} } = resolvedData || {};
 
   // ============================================
   // CHECK FOR CONTENT

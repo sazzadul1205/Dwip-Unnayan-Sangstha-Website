@@ -81,7 +81,7 @@ const ImageGallerySection = ({
   let resolvedData = galleryData || data || {};
   if (Array.isArray(resolvedData)) {
     resolvedData = { images: resolvedData };
-  } else if (resolvedData.data && typeof resolvedData.data === 'object') {
+  } else if (resolvedData?.data && typeof resolvedData.data === 'object') {
     resolvedData = resolvedData.data;
   }
 

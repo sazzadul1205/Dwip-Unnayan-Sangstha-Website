@@ -12,7 +12,7 @@
 
 import React, { useId, useMemo } from 'react';
 import { sanitizeHTML, hasValue } from '../../utils/sectionHelpers';
-import { scopeCss as scopeCssText } from '../../utils/scopeCss';
+import { scopeCss as scopeCssText, sanitizeCss } from '../../utils/scopeCss';
 import ProgressiveHtmlContent from '../../Shared/ProgressiveHtmlContent';
 
 // ============================================
@@ -74,7 +74,7 @@ const HtmlCssSection = ({
   const shouldScope = resolved.scopeCss ?? scopeCss ?? true;
 
   const scopedCss = useMemo(
-    () => (hasValue(css) ? (shouldScope ? scopeCssText(css, `.${scopeSelector}`) : css) : ''),
+    () => (hasValue(css) ? (shouldScope ? scopeCssText(css, `.${scopeSelector}`) : sanitizeCss(css)) : ''),
     [css, shouldScope, scopeSelector]
   );
 

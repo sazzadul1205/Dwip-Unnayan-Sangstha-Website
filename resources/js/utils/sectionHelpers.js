@@ -118,7 +118,10 @@ export const createImageErrorHandler = (setErrors, id) => {
  */
 export const sanitizeHTML = (html) => {
   if (!html) return '';
-  return DOMPurify.sanitize(html);
+  return DOMPurify.sanitize(html, {
+    FORBID_TAGS: ['script', 'object', 'embed'],
+    FORBID_ATTR: ['onerror', 'onload', 'onclick'],
+  });
 };
 
 /**

@@ -18,8 +18,9 @@
 <div id="app-loading" role="status" aria-label="Loading Dwip Unnayan Songstha" aria-busy="true">
     <div class="loader-container">
         <div class="loader-logo" aria-hidden="true">
-            <img src="{{ $preloaderUrl }}"
-                onerror="this.onerror=null;this.src='https://www.figma.com/api/mcp/asset/8a275104-bf1c-4422-93b3-43790ebc5f2f.svg';"
+            <img id="app-loading-logo"
+                src="{{ $preloaderUrl }}"
+                data-fallback="{{ asset('images/icon.png') }}"
                 alt="Dwip Unnayan Songstha logo" />
         </div>
         <div class="loader-text">
@@ -32,10 +33,19 @@
     </div>
 </div>
 
-<script>
+<script nonce="{{ $cspNonce ?? '' }}">
     (function() {
         var loading = document.getElementById('app-loading');
         var cover = document.getElementById('loader-progress-cover');
+        var logo = document.getElementById('app-loading-logo');
+        if (logo) {
+            logo.addEventListener('error', function() {
+                var fallback = logo.getAttribute('data-fallback');
+                if (fallback && logo.src !== fallback) {
+                    logo.src = fallback;
+                }
+            }, { once: true });
+        }
         if (!loading) return;
 
         var hidden = false;

@@ -8,7 +8,7 @@
     Include in app.blade.php <head>:
         @include('partials.preloader-styles')
 --}}
-<style>
+<style nonce="{{ $cspNonce ?? '' }}">
     #app-loading {
         position: fixed;
         inset: 0;

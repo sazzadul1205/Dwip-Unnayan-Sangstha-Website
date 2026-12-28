@@ -120,6 +120,11 @@ Why a separate file store? Even when `CACHE_STORE=database`, public page reads a
 
 ## 8. Image Optimization & Progressive Previews
 
-- **Uploads:** Server-side optimization uses `intervention/image` (`^3.11`) with the PHP **GD** extension — resizes images wider than 1920px, converts JPEG/PNG to WebP (85% quality), preserves PNG alpha transparency, and falls back gracefully if GD is unavailable.
+- **Uploads:** `App\Services\CmsImageService` centralizes base64 validation (`finfo` binary MIME inspection, strict raster allowlist — SVG rejected), resizing >1920px, and WebP conversion via `intervention/image` (`^3.11`, **GD** required) with matching file extensions. Used by `EditorImageUploadController`, `SectionController`, and `SharedDataController`.
+- **Site branding icons:** `App\Services\SiteIconResolver` caches `public/images/*` branding icon lookups in the `frontend` cache store (`site_icons`, 3600s) instead of statting disk inside `app.blade.php` on every request.
 - **Previews:** `GET /image-preview/{path}` in `routes/public.php` generates and caches 96px-wide WebP placeholders under `storage/app/public/image-previews/` with `Cache-Control: public, max-age=31536000, immutable`.
-- **Frontend:** `resources/js/Shared/ImagePreloader.jsx`, `ProgressiveHtmlContent.jsx`, and `resources/js/utils/resolveImageUrl.js` handle progressive loading and URL resolution across `storageUrl` and `asset:` prefixes.
+- **Frontend resilience & speed:**
+  - `DynamicSectionRenderer.jsx` wraps each section in a `SectionErrorBoundary` and always supplies `data` alongside custom camelCase `prop_name`.
+  - `ContentService::getCustomSectionDataBatch()` batches uncached `custom_section_data` reads into a single `WHERE IN` query.
+  - `ImagePreloader.jsx` and `ProgressiveHtmlContent.jsx` load full images in parallel (no sequential waterfall), and `priority` banners skip preview placeholders for faster LCP.
+  - `SecurityHeaders` issues a per-request CSP nonce via `Vite::useCspNonce()` used by `@routes`, inline theme init, and preloader tags.

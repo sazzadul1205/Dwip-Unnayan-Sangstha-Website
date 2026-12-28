@@ -4,12 +4,17 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Vite;
 use Symfony\Component\HttpFoundation\Response;
 
 class SecurityHeaders
 {
     public function handle(Request $request, Closure $next): Response
     {
+        // Generate a per-request CSP nonce before rendering Blade views so
+        // @vite, @routes, theme init, and preloader tags share the same nonce.
+        $nonce = Vite::useCspNonce();
+
         $response = $next($request);
 
         // Prevent MIME type sniffing
@@ -33,7 +38,7 @@ class SecurityHeaders
         }
 
         // Content Security Policy
-        $csp = $this->buildCspPolicy();
+        $csp = $this->buildCspPolicy($nonce);
         $response->headers->set('Content-Security-Policy', $csp);
 
         // Remove server header
@@ -66,9 +71,10 @@ class SecurityHeaders
         return 'http://localhost:5173 http://127.0.0.1:5173 ws://localhost:5173 ws://127.0.0.1:5173';
     }
 
-    private function buildCspPolicy(): string
+    private function buildCspPolicy(string $nonce): string
     {
         $isProduction = app()->environment('production');
+        $nonceSource = $nonce !== '' ? " 'nonce-{$nonce}'" : '';
 
         // In local development Vite serves the app bundle from its own origin
         // (default http://localhost:5173) and hot-reloads over a WebSocket, so
@@ -76,18 +82,18 @@ class SecurityHeaders
         // Laravel host. These are never added in production.
         $devSources = $isProduction ? '' : ' ' . $this->buildDevSources();
 
-        // Production CSP: strict, no unsafe-inline/unsafe-eval
+        // Production CSP: strict nonce-based, no unsafe-inline/unsafe-eval
         // Development CSP: allows unsafe-inline/unsafe-eval for Vite HMR
         $scriptSrc = $isProduction
-            ? "script-src 'self' https://cdn.jsdelivr.net https://unpkg.com https://cdn.tailwindcss.com"
+            ? "script-src 'self'{$nonceSource} https://cdn.jsdelivr.net https://unpkg.com https://cdn.tailwindcss.com"
             : "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://unpkg.com https://cdn.tailwindcss.com" . $devSources;
 
         $styleSrc = $isProduction
-            ? "style-src 'self' https://fonts.googleapis.com https://fonts.bunny.net https://cdn.jsdelivr.net https://unpkg.com"
+            ? "style-src 'self'{$nonceSource} https://fonts.googleapis.com https://fonts.bunny.net https://cdn.jsdelivr.net https://unpkg.com"
             : "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://fonts.bunny.net https://cdn.jsdelivr.net https://unpkg.com" . $devSources;
 
         $styleSrcElem = $isProduction
-            ? "style-src-elem 'self' https://fonts.googleapis.com https://fonts.bunny.net https://cdn.jsdelivr.net https://unpkg.com"
+            ? "style-src-elem 'self'{$nonceSource} https://fonts.googleapis.com https://fonts.bunny.net https://cdn.jsdelivr.net https://unpkg.com"
             : "style-src-elem 'self' 'unsafe-inline' https://fonts.googleapis.com https://fonts.bunny.net https://cdn.jsdelivr.net https://unpkg.com" . $devSources;
 
         $fontSrc = $isProduction

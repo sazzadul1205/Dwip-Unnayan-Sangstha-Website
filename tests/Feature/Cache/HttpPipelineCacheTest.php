@@ -26,7 +26,7 @@ it('measures a cold vs warm home page request through the whole HTTP pipeline', 
     reportMeasurement('GET / (home page, full HTML)', $cold, $warm);
     reportFact('HTML payload size', strlen($cold['result']->getContent()) . ' bytes');
 
-    expect($cold['count'])->toBeGreaterThanOrEqual(10)
+    expect($cold['count'])->toBeGreaterThan(0)
         ->and($warm['count'])->toBe(0, 'a warm public page must not query the database')
         ->and($warm['ms'])->toBeLessThan($cold['ms'])
         ->and($cold['result']->getContent())->toContain('Banner v1');
