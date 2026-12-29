@@ -1,6 +1,7 @@
 <?php
 
 use App\Console\Commands\ClearFrontendCache;
+use App\Console\Commands\ConvertLegacyImagesToWebp;
 use App\Console\Commands\PruneAuditLogs;
 use App\Console\Commands\PruneSystemLogs;
 use App\Console\Commands\SeedApplication;
@@ -27,6 +28,7 @@ return Application::configure(basePath: dirname(__DIR__))
     // ✅ Register your custom console commands
     ->withCommands([
         ClearFrontendCache::class,
+        ConvertLegacyImagesToWebp::class,
         UpdateJobStatuses::class,
         PruneAuditLogs::class,
         PruneSystemLogs::class,
