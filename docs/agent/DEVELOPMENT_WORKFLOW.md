@@ -134,20 +134,30 @@ php artisan test --testsuite=Feature
 php artisan test tests/Feature/Cache/ContentServiceCacheTest.php
 ```
 
-### JavaScript Unit Script
+### JavaScript Unit Suite
 ```bash
-node --import ./tests/js/esm-extensionless-resolve.mjs tests/js/verify-pro-mode.mjs
+npm run test:js
 ```
-Uses `tests/js/esm-extensionless-hook.mjs` / `esm-extensionless-resolve.mjs` to test CMS Pro Mode helpers without a bundler.
+Runs `tests/js/run-all.mjs`, executing:
+- `verify-pro-mode.mjs` (CMS Pro Mode defaults & unconfigured state)
+- `verify-scope-css.mjs` (CSS scoping & XSS sanitization)
+- `verify-utils.mjs` (`resolveImageUrl`, `sectionHelpers`, `DATA_TABLES`)
+- `verify-section-registry.mjs` (`SECTION_COMPONENTS` / `SECTION_CONFIGS` parity & file resolution)
+
+Uses `tests/js/esm-extensionless-resolve.mjs` / `esm-extensionless-hook.mjs` to import frontend ESM modules without a bundler.
 
 ### Lint, Format & Validation
 ```bash
+npx tsc --noEmit                   # TypeScript type check
 ./vendor/bin/pint                  # Fix PHP style (PSR-12)
 ./vendor/bin/pint --test           # Check PHP style without modifying files
+npm run lint:check                 # ESLint check without modifying files
 npm run lint                       # ESLint --fix
 npm run format:check               # Prettier check on resources/
 npm run format                     # Prettier write on resources/
 composer validate --no-check-publish
+composer audit --no-interaction
+npm audit
 php artisan route:list
 ```
 
@@ -155,8 +165,8 @@ php artisan route:list
 
 ## 6. CI Workflows
 
-- `.github/workflows/tests.yml` — Runs on `main`/`develop`: PHP 8.4, Node 22, `npm ci`, `npm run build`, SQLite file touch, `composer install`, `.env` copy + `key:generate`, `./vendor/bin/pest`.
-- `.github/workflows/lint.yml` — Runs on `main`/`develop`: PHP 8.4, `vendor/bin/pint`, `npm run format`, `npm run lint`.
+- `.github/workflows/tests.yml` — Runs on `master`/`main`/`develop` (and `workflow_dispatch`): PHP 8.4 (`gd`, `pdo_sqlite`, `zip`, `mbstring`, `fileinfo`), Node 22, `composer validate`, `composer install`, `npm ci`, `npm run test:js`, `npx tsc --noEmit`, `npm run build` (`GOMAXPROCS=1`, `RAYON_NUM_THREADS=1`), route check, `./vendor/bin/pest`, plus a `security` job running `composer audit` and `npm audit --audit-level=high`.
+- `.github/workflows/lint.yml` — Runs on `master`/`main`/`develop` (and `workflow_dispatch`): non-mutating style checks (`./vendor/bin/pint --test`, `npm run format:check`, `npm run lint:check`) marked `continue-on-error: true` until pre-existing legacy style issues are cleaned up.
 
 ---
 

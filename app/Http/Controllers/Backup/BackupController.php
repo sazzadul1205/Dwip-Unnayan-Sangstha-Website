@@ -235,29 +235,9 @@ class BackupController extends Controller
     }
 
     try {
-      $backupId = $request->input('backup_id');
+      $backupId = $this->validateBackupId((string) $request->input('backup_id', ''));
 
-      if (!$backupId) {
-        throw new \Exception('Backup ID is required');
-      }
-
-      // Prevent path traversal attacks
-      if (str_contains($backupId, '..') || str_contains($backupId, '/') || str_contains($backupId, '\\')) {
-        throw new \Exception('Invalid backup ID');
-      }
-
-      $zipPath = $this->backupPath . '/' . $backupId . '.zip';
-
-      // Ensure the resolved path is within the backup directory
-      $realBackupPath = realpath($this->backupPath);
-      $realZipPath = realpath($zipPath);
-      if ($realZipPath === false || str_starts_with($realZipPath, $realBackupPath) === false) {
-        throw new \Exception('Invalid backup path');
-      }
-
-      if (!File::exists($zipPath)) {
-        throw new \Exception('Backup file not found at: ' . $zipPath);
-      }
+      $zipPath = $this->resolveBackupZipPath($backupId, true);
 
       SimpleLogger::system(
         "📥 Backup downloaded: {$backupId}",
@@ -293,11 +273,7 @@ class BackupController extends Controller
     $this->checkRateLimit('backup_delete', $user->id);
 
     try {
-      $backupId = $request->input('backup_id');
-
-      if (!$backupId) {
-        throw new \Exception('Backup ID is required');
-      }
+      $backupId = $this->validateBackupId((string) $request->input('backup_id', ''));
 
       $zipPath = $this->backupPath . '/' . $backupId . '.zip';
       $infoPath = $this->backupPath . '/' . $backupId . '_info.json';
@@ -349,12 +325,8 @@ class BackupController extends Controller
     $this->checkRateLimit('backup_restore', $user->id);
 
     try {
-      $backupId = $request->input('backup_id');
+      $backupId = $this->validateBackupId((string) $request->input('backup_id', ''));
       $type = $request->input('type', 'full');
-
-      if (!$backupId) {
-        throw new \Exception('Backup ID is required');
-      }
 
       SimpleLogger::system(
         "🔄 Backup restore initiated: {$backupId} ({$type})",
@@ -366,11 +338,7 @@ class BackupController extends Controller
         ]
       );
 
-      $zipPath = $this->backupPath . '/' . $backupId . '.zip';
-
-      if (!File::exists($zipPath)) {
-        throw new \Exception('Backup file not found at: ' . $zipPath);
-      }
+      $zipPath = $this->resolveBackupZipPath($backupId, true);
 
       // Extract to temporary location
       $tempDir = $this->basePath . '/temp_restore_' . Carbon::now()->timestamp;
@@ -392,7 +360,7 @@ class BackupController extends Controller
       }
 
       if ($type === 'full' || $type === 'files') {
-        $this->restoreFiles($tempDir);
+        $this->restoreFiles($tempDir, $backupId, $user->email);
       }
 
       // Clean up temporary directory
@@ -482,6 +450,56 @@ class BackupController extends Controller
       abort(401, 'Unauthenticated');
     }
     return $user;
+  }
+
+  /**
+   * Validate a backup ID to prevent path traversal attacks.
+   *
+   * @throws \Exception
+   */
+  private function validateBackupId(string $backupId): string
+  {
+    $trimmed = trim($backupId);
+    if ($trimmed === '') {
+      throw new \Exception('Backup ID is required');
+    }
+
+    if (
+      str_contains($trimmed, '..') ||
+      str_contains($trimmed, '/') ||
+      str_contains($trimmed, '\\') ||
+      str_contains($trimmed, "\0")
+    ) {
+      throw new \Exception('Invalid backup ID');
+    }
+
+    return $trimmed;
+  }
+
+  /**
+   * Resolve a validated backup ZIP path and ensure it remains inside $this->backupPath.
+   *
+   * @throws \Exception
+   */
+  private function resolveBackupZipPath(string $backupId, bool $mustExist = false): string
+  {
+    $zipPath = $this->backupPath . '/' . $backupId . '.zip';
+    $realBackupPath = realpath($this->backupPath);
+    $realZipPath = realpath($zipPath);
+
+    if ($mustExist && $realZipPath === false) {
+      throw new \Exception('Backup file not found at: ' . $zipPath);
+    }
+
+    if ($realZipPath !== false && $realBackupPath !== false) {
+      $prefix = rtrim($realBackupPath, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+      if (!str_starts_with($realZipPath, $prefix)) {
+        throw new \Exception('Invalid backup path');
+      }
+      return $realZipPath;
+    }
+
+    return $zipPath;
   }
 
   /**
@@ -807,7 +825,7 @@ class BackupController extends Controller
   /**
    * Restore files from backup.
    */
-  protected function restoreFiles(string $tempDir): void
+  protected function restoreFiles(string $tempDir, string $backupId = '', ?string $restoredBy = null): void
   {
     $filesZip = $tempDir . '/files.zip';
     if (!File::exists($filesZip)) {
@@ -832,7 +850,7 @@ class BackupController extends Controller
     if (File::exists($envFile)) {
       Log::warning('Backup contains .env file - skipping restoration to prevent secret overwrite. Restore .env.example manually if needed.', [
         'backup_id' => $backupId,
-        'restored_by' => $user->email ?? 'unknown',
+        'restored_by' => $restoredBy ?? 'unknown',
       ]);
     }
 

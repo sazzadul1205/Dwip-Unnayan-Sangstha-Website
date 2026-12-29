@@ -9,7 +9,7 @@ Guide for AI coding agents working in the **Dwip Unnayan Songstha (DUS)** reposi
 - **Backend:** PHP 8.2+ (CI runs 8.4; works on 8.5), Laravel 12, Sanctum 4, Socialite 5 (Google OAuth), Inertia Laravel 2, Ziggy 2, Intervention/Image 3.11+ (requires GD), Smalot PDF Parser 2, FPDF/FPDI
 - **Frontend:** React 19, Inertia.js 2, TypeScript 5.7 (mixed `.js`/`.jsx`/`.ts`/`.tsx`), Tailwind CSS 4 (`@tailwindcss/vite`), Vite 6, Radix UI, Headless UI, Chart.js, DOMPurify, SweetAlert2, `react-pdf` / `pdfjs-dist`
 - **Database:** MySQL 8.0+ in local/prod (`dus_job_portal`); SQLite `:memory:` in Pest tests
-- **Testing & Quality:** Pest 3 (PHP), Node ESM runner (`tests/js/verify-pro-mode.mjs`), Laravel Pint, ESLint 9, Prettier 3
+- **Testing & Quality:** Pest 3 (PHP), Node ESM test runner (`npm run test:js` → `tests/js/run-all.mjs`), TypeScript (`npx tsc --noEmit`), Laravel Pint, ESLint 9, Prettier 3
 
 ---
 
@@ -35,10 +35,12 @@ npm run build                   # client bundle -> public/build/
 npm run build:ssr               # client + SSR bundle
 
 # Tests & checks
-php artisan test                # full Pest suite (SQLite :memory:, 1G limit)
+composer test                   # config:clear + full Pest suite (SQLite :memory:, 1G limit)
+php artisan test                # full Pest suite
 php artisan test --testsuite=Unit
 php artisan test --testsuite=Feature
-node --import ./tests/js/esm-extensionless-resolve.mjs tests/js/verify-pro-mode.mjs
+npm run test:js                 # all Node ESM frontend unit & registry tests
+npx tsc --noEmit                # TypeScript type check
 php artisan route:list
 composer validate --no-check-publish
 
@@ -73,7 +75,7 @@ php artisan dus:cache-benchmark
 | CMS Sections | `resources/js/Sections/` | 24+ section components + editors, `_runtime/sectionRegistry.js`, `_runtime/DynamicSectionRenderer.jsx` |
 | Styles | `resources/css/app.css` | Tailwind CSS 4 `@import 'tailwindcss'` + `@source inline(...)` |
 | Blade | `resources/views/` | `app.blade.php`, `emails/`, `errors/maintenance.blade.php`, `partials/preloader*.blade.php` |
-| Tests | `tests/` | Pest `Feature/` + `Unit/`, `Support/`, `js/verify-pro-mode.mjs` |
+| Tests | `tests/` | Pest `Feature/` + `Unit/` (services, security, RBAC, workflows), `Support/`, `js/run-all.mjs` |
 | CI & Deploy | `.github/workflows/`, `deploy.sh` | `tests.yml`, `lint.yml`, shared-hosting deploy script |
 
 ---

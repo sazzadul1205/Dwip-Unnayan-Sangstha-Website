@@ -8,6 +8,8 @@
         "format": "prettier --write resources/",
         "format:check": "prettier --check resources/",
         "lint": "eslint . --fix",
+        "lint:check": "eslint .",
+        "test:js": "node --import ./tests/js/esm-extensionless-resolve.mjs tests/js/run-all.mjs",
         "deploy": "./deploy.sh"
     },
     "devDependencies": {

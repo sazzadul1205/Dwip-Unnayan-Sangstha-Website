@@ -1,4 +1,7 @@
 *
 !private/
 !public/
+!backups/
+!backups/.htaccess
+!backups/web.config
 !.gitignore

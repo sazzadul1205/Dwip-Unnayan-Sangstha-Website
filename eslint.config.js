@@ -133,6 +133,16 @@ export default [
         },
     },
 
+    // Node ESM verification scripts
+    {
+        files: ['tests/js/**/*.mjs'],
+        languageOptions: {
+            globals: {
+                ...globals.node,
+            },
+        },
+    },
+
     // Ignore patterns
     {
         ignores: [

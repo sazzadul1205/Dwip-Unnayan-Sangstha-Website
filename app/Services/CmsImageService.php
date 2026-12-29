@@ -344,7 +344,7 @@ class CmsImageService
 
             foreach ($points as [$x, $y]) {
                 $color = $image->pickColor($x, $y);
-                if (method_exists($color, 'alpha') && $color->alpha() < 255) {
+                if (method_exists($color, 'isTransparent') && $color->isTransparent()) {
                     return true;
                 }
             }
