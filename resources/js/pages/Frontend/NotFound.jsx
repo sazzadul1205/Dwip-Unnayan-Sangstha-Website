@@ -4,6 +4,7 @@ import React from 'react';
 import { Head, Link } from '@inertiajs/react';
 import PublicLayout from '../../layouts/PublicLayout';
 import { FiHome, FiArrowLeft } from 'react-icons/fi';
+import { getCspNonce } from '../../utils/cspStyles';
 
 const NotFound = ({ topBarData, navbarData, footerData, storageUrl, pageTitle }) => {
   return (
@@ -108,7 +109,7 @@ const NotFound = ({ topBarData, navbarData, footerData, storageUrl, pageTitle })
       </div>
 
       {/* Custom Animation */}
-      <style>{`
+      <style nonce={getCspNonce()}>{`
         @keyframes bounce-slow {
           0%, 100% { transform: translateY(0); }
           50% { transform: translateY(-10px); }

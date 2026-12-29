@@ -44,6 +44,7 @@ import { MdOutlineLocationOn } from 'react-icons/md';
 
 // SweetAlert
 import Swal from 'sweetalert2';
+import { getCspNonce } from '../../../utils/cspStyles';
 
 export default function ApplyEdit({ application, jobListing, cvs, currentCvId }) {
   const { flash } = usePage().props;
@@ -1239,7 +1240,7 @@ export default function ApplyEdit({ application, jobListing, cvs, currentCvId })
         </div>
       </div>
 
-      <style>{`
+      <style nonce={getCspNonce()}>{`
         @keyframes fade-in {
           from {
             opacity: 0;

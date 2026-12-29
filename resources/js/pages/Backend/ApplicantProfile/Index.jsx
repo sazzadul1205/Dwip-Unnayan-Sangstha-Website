@@ -43,6 +43,7 @@ import {
 } from 'react-icons/fa';
 
 import Swal from 'sweetalert2';
+import { getCspNonce } from '../../../utils/cspStyles';
 
 export default function Index({
   profiles: initialProfiles,
@@ -1622,7 +1623,7 @@ export default function Index({
         </div>
       </div>
 
-      <style>{`
+      <style nonce={getCspNonce()}>{`
         @keyframes fade-in {
           from {
             opacity: 0;

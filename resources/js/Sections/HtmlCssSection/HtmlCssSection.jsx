@@ -13,6 +13,7 @@
 import React, { useId, useMemo } from 'react';
 import { sanitizeHTML, hasValue } from '../../utils/sectionHelpers';
 import { scopeCss as scopeCssText, sanitizeCss } from '../../utils/scopeCss';
+import { getCspNonce } from '../../utils/cspStyles';
 import ProgressiveHtmlContent from '../../Shared/ProgressiveHtmlContent';
 
 // ============================================
@@ -116,7 +117,9 @@ const HtmlCssSection = ({
       data-html-css-section="true"
       className={`${scopeSelector} ${resolvedBgColor} ${resolvedPaddingX} ${resolvedPaddingY} ${resolvedClassName}`}
     >
-      {hasValue(scopedCss) && <style dangerouslySetInnerHTML={{ __html: scopedCss }} />}
+      {hasValue(scopedCss) && (
+        <style nonce={getCspNonce()} dangerouslySetInnerHTML={{ __html: scopedCss }} />
+      )}
 
       {hasValue(sanitizedHtml) && (
         <ProgressiveHtmlContent

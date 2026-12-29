@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Profile;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\CmsImageService;
 use App\Services\SimpleLogger;
 use App\Services\SiteIconResolver;
 use Illuminate\Contracts\Filesystem\Filesystem;
@@ -42,11 +43,11 @@ class AdminProfileController extends Controller
         ],
         'preloader' => [
             'prefix' => 'preloader',
-            'extensions' => ['png', 'svg', 'gif'],
+            'extensions' => ['png', 'svg', 'gif', 'webp'],
         ],
         'logo' => [
             'prefix' => 'logo',
-            'extensions' => ['png', 'svg', 'jpg', 'jpeg'],
+            'extensions' => ['png', 'svg', 'jpg', 'jpeg', 'webp'],
         ],
         'apple_touch' => [
             'prefix' => 'apple-touch-icon',
@@ -54,7 +55,7 @@ class AdminProfileController extends Controller
         ],
         'og_image' => [
             'prefix' => 'og-image',
-            'extensions' => ['png', 'jpg', 'jpeg'],
+            'extensions' => ['png', 'jpg', 'jpeg', 'webp'],
         ],
         // You can add more as needed
     ];
@@ -229,9 +230,25 @@ class AdminProfileController extends Controller
                 $this->disk->makeDirectory($this->iconPath);
             }
 
-            // Store the file with the type's prefix
-            $filename = $prefix.'.'.$extension;
-            $path = $this->disk->putFileAs($this->iconPath, $file, $filename);
+            // Convert raster branding assets (except favicons, apple-touch, SVG, ICO) to WebP
+            $shouldConvertToWebp = in_array($type, ['site_icon', 'preloader', 'logo', 'og_image'], true)
+                && ! in_array($extension, ['svg', 'ico'], true);
+
+            if ($shouldConvertToWebp) {
+                $stored = app(CmsImageService::class)->storeUploadedImage(
+                    $file,
+                    $this->iconPath,
+                    2 * 1024 * 1024,
+                    true,
+                    $prefix
+                );
+                $extension = $stored['extension'];
+                $filename = basename($stored['path']);
+                $path = $stored['path'];
+            } else {
+                $filename = $prefix.'.'.$extension;
+                $path = $this->disk->putFileAs($this->iconPath, $file, $filename);
+            }
 
             if (! $path) {
                 throw new \Exception('Failed to store file');
@@ -263,6 +280,8 @@ class AdminProfileController extends Controller
                     'type' => $type,
                 ],
             ]);
+        } catch (\InvalidArgumentException $e) {
+            return $this->jsonError($e->getMessage(), 422);
         } catch (\Exception $e) {
             Log::error('Icon update failed: '.$e->getMessage(), [
                 'user_id' => $user->id,

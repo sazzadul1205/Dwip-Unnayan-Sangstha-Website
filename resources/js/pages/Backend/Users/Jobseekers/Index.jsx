@@ -39,6 +39,7 @@ import { Can } from '../../../../components/Auth/Can';
 
 // SweetAlert2
 import Swal from 'sweetalert2';
+import { getCspNonce } from '../../../../utils/cspStyles';
 
 export default function JobseekersIndex({ users: initialUsers, filters: initialFilters = {}, roles }) {
     const { flash } = usePage().props;
@@ -906,7 +907,7 @@ export default function JobseekersIndex({ users: initialUsers, filters: initialF
                 onSuccess={() => router.reload()}
             />
 
-            <style>{`
+            <style nonce={getCspNonce()}>{`
         @keyframes fade-in {
           from { opacity: 0; transform: translateY(10px); }
           to { opacity: 1; transform: translateY(0); }

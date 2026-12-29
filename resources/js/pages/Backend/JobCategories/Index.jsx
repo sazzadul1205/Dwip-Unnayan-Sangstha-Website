@@ -40,6 +40,7 @@ import CategoryModal from './CategoryModal';
 
 // SweetAlert2
 import Swal from 'sweetalert2';
+import { getCspNonce } from '../../../utils/cspStyles';
 
 export default function JobCategoriesIndex({ categories: initialCategories, filters: initialFilters = {}, stats: initialStats = {} }) {
   const { flash } = usePage().props;
@@ -1318,7 +1319,7 @@ export default function JobCategoriesIndex({ categories: initialCategories, filt
         canEditCategories={canEditCategories}
       />
 
-      <style>{`
+      <style nonce={getCspNonce()}>{`
         @keyframes fade-in {
           from {
             opacity: 0;

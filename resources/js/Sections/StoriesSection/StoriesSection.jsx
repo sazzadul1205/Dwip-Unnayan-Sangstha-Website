@@ -14,6 +14,7 @@ import axios from 'axios';
 
 import { hasValue } from '../../utils/sectionHelpers';
 import ImagePreloader from '../../Shared/ImagePreloader';
+import { getCspNonce } from '../../utils/cspStyles';
 
 
 // ============================================
@@ -287,7 +288,7 @@ const StoriesSection = ({
         <SectionHeader />
         <StoriesSkeleton count={4} />
 
-        <style>{`
+        <style nonce={getCspNonce()}>{`
           .hide-scrollbar::-webkit-scrollbar { display: none; }
         `}</style>
       </section>
@@ -410,7 +411,7 @@ const StoriesSection = ({
         </div>
       )}
 
-      <style>{`
+      <style nonce={getCspNonce()}>{`
         .hide-scrollbar::-webkit-scrollbar { display: none; }
       `}</style>
     </section>

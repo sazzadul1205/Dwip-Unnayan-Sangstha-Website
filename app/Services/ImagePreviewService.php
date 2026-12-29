@@ -50,10 +50,7 @@ class ImagePreviewService
             $imageSize = @getimagesize($sourcePath);
 
             if ($imageSize && $imageSize[0] > $targetWidth) {
-                $previewPath = 'image-previews/'.hash(
-                    'sha256',
-                    $path.'|'.filemtime($sourcePath).'|'.$targetWidth.'|'.$quality
-                ).'.webp';
+                $previewPath = $this->previewCachePath($path, $sourcePath, $targetWidth, $quality);
 
                 if (! $disk->exists($previewPath)) {
                     $this->generatePreview($disk, $path, $previewPath, $targetWidth, $quality);
@@ -69,6 +66,57 @@ class ImagePreviewService
         }
 
         return response()->file($disk->path($path));
+    }
+
+    /**
+     * Pre-generate and cache progressive low-quality WebP previews (`tiny` and `medium`)
+     * for a newly uploaded public raster image so first-time fetches hit cache immediately.
+     */
+    public function warmPreviews(string $path): void
+    {
+        if ($this->hasTraversal($path)) {
+            return;
+        }
+
+        $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+        if (! in_array($extension, ['jpg', 'jpeg', 'png', 'webp', 'bmp'], true)
+            || ! extension_loaded('gd')
+            || ! function_exists('imagewebp')) {
+            return;
+        }
+
+        $disk = Storage::disk('public');
+        if (! $disk->exists($path)) {
+            return;
+        }
+
+        $sourcePath = $disk->path($path);
+        $imageSize = @getimagesize($sourcePath);
+        if (! $imageSize) {
+            return;
+        }
+
+        foreach (['tiny', 'medium'] as $stageKey) {
+            $targetWidth = self::STAGES[$stageKey]['width'];
+            $quality = self::STAGES[$stageKey]['quality'];
+
+            if ($imageSize[0] <= $targetWidth) {
+                continue;
+            }
+
+            $previewPath = $this->previewCachePath($path, $sourcePath, $targetWidth, $quality);
+            if (! $disk->exists($previewPath)) {
+                $this->generatePreview($disk, $path, $previewPath, $targetWidth, $quality);
+            }
+        }
+    }
+
+    private function previewCachePath(string $path, string $sourcePath, int $targetWidth, int $quality): string
+    {
+        return 'image-previews/'.hash(
+            'sha256',
+            $path.'|'.filemtime($sourcePath).'|'.$targetWidth.'|'.$quality
+        ).'.webp';
     }
 
     private function hasTraversal(string $path): bool

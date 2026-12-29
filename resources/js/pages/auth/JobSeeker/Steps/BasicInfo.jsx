@@ -44,9 +44,9 @@ const BasicInfo = ({ data, setData }) => {
 
   // Validate + set the photo file (type + size guard).
   const validateAndSetPhoto = useCallback((file) => {
-    const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif'];
+    const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
     if (!validTypes.includes(file.type)) {
-      Swal.fire({ icon: 'error', title: 'Invalid file type', text: 'JPG, PNG or GIF only.', timer: 2500, showConfirmButton: false });
+      Swal.fire({ icon: 'error', title: 'Invalid file type', text: 'JPG, PNG, GIF or WebP only.', timer: 2500, showConfirmButton: false });
       return;
     }
     if (file.size > 2 * 1024 * 1024) {
@@ -147,7 +147,7 @@ const BasicInfo = ({ data, setData }) => {
         </div>
 
         <div className="flex gap-2 shrink-0">
-          <input ref={fileInputRef} type="file" accept="image/png,image/jpeg,image/jpg,image/gif" onChange={(e) => e.target.files?.[0] && validateAndSetPhoto(e.target.files[0])} className="hidden" />
+          <input ref={fileInputRef} type="file" accept="image/png,image/jpeg,image/jpg,image/gif,image/webp" onChange={(e) => e.target.files?.[0] && validateAndSetPhoto(e.target.files[0])} className="hidden" />
           {previewUrl && (
             <button type="button" onClick={handleDeletePhoto} className="px-3 py-1.5 text-xs font-medium text-red-600 bg-white border border-red-200 rounded-lg hover:bg-red-50 transition">
               Remove

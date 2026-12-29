@@ -10,6 +10,7 @@ import {
   FaBan,
 } from 'react-icons/fa';
 import Swal from 'sweetalert2';
+import { getCspNonce } from '../../../utils/cspStyles';
 
 const LocationModal = ({
   isOpen,
@@ -219,7 +220,7 @@ const LocationModal = ({
         </form>
       </div>
 
-      <style>{`
+      <style nonce={getCspNonce()}>{`
         @keyframes fade-in {
           from {
             opacity: 0;

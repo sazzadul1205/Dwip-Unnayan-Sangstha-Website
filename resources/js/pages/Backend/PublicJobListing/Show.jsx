@@ -44,6 +44,7 @@ import AuthenticatedLayout from '../../../layouts/AuthenticatedLayout';
 
 // Auth
 import { useAuth } from '../../../hooks/useAuth';
+import { getCspNonce } from '../../../utils/cspStyles';
 
 // ============================================
 // SKELETON LOADING COMPONENTS
@@ -796,7 +797,7 @@ export default function PublicJobListingShow({
         </div>
       </div>
 
-      <style>{`
+      <style nonce={getCspNonce()}>{`
         @media print {
           .bg-linear-to-br, .bg-linear-to-r, .bg-blue-50, .bg-emerald-50, button, a {
             background: white !important;

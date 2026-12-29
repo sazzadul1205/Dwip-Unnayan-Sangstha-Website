@@ -32,6 +32,7 @@ import {
 } from 'react-icons/fi';
 
 import AuthenticatedLayout from '../layouts/AuthenticatedLayout';
+import { getCspNonce } from '../utils/cspStyles';
 
 const Dashboard = () => {
   const { auth, dashboardData } = usePage().props;
@@ -633,7 +634,7 @@ const Dashboard = () => {
         </div>
       </div>
 
-      <style>{`
+      <style nonce={getCspNonce()}>{`
         @keyframes fadeInUp {
           from {
             opacity: 0;

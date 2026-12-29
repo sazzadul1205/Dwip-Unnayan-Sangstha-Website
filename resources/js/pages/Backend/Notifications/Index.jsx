@@ -24,6 +24,7 @@ import {
   FiAlertCircle,
 } from 'react-icons/fi';
 import { FaSpinner } from 'react-icons/fa';
+import { getCspNonce } from '../../../utils/cspStyles';
 
 export default function Index({ notifications }) {
   // Use centralized auth hook
@@ -422,7 +423,7 @@ export default function Index({ notifications }) {
         </div>
       </div>
 
-      <style>{`
+      <style nonce={getCspNonce()}>{`
         @media (min-width: 480px) {
           .xs\\:inline {
             display: inline !important;

@@ -40,6 +40,7 @@ import {
 
 // SweetAlert
 import Swal from 'sweetalert2';
+import { getCspNonce } from '../../../utils/cspStyles';
 
 export default function ApplyCreate({ jobListing, applicantProfile, cvs }) {
   // Use centralized auth hook
@@ -776,7 +777,7 @@ export default function ApplyCreate({ jobListing, applicantProfile, cvs }) {
         </div>
       </div>
 
-      <style>{`
+      <style nonce={getCspNonce()}>{`
         @keyframes fadeIn {
           from { opacity: 0; transform: translateY(-5px); }
           to { opacity: 1; transform: translateY(0); }

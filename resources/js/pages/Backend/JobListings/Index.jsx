@@ -42,6 +42,7 @@ import AuthenticatedLayout from '../../../layouts/AuthenticatedLayout';
 
 // SweetAlert2
 import Swal from 'sweetalert2';
+import { getCspNonce } from '../../../utils/cspStyles';
 
 export default function JobListingsIndex({
   jobListings: initialJobListings,
@@ -1358,7 +1359,7 @@ export default function JobListingsIndex({
         </div>
       </div>
 
-      <style>{`
+      <style nonce={getCspNonce()}>{`
         @keyframes fade-in {
           from {
             opacity: 0;

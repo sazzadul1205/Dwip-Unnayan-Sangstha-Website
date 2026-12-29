@@ -1,10 +1,18 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useId, useMemo, useRef } from 'react';
 import DOMPurify from 'dompurify';
+import { extractCspSafeStyles, getCspNonce } from '../utils/cspStyles';
 import { getProgressiveImageSources } from '../utils/progressiveImage';
 
 const ProgressiveHtmlContent = ({ html, className = '', style }) => {
   const contentRef = useRef(null);
-  const progressiveHtml = useMemo(() => prepareProgressiveHtml(html), [html]);
+  const reactId = useId();
+  const scopeId = reactId.replace(/[^a-zA-Z0-9_-]/g, '') || 'cms';
+  const cspNonce = getCspNonce();
+
+  const { html: progressiveHtml, css: extractedCss } = useMemo(
+    () => prepareProgressiveHtml(html, scopeId),
+    [html, scopeId]
+  );
 
   useEffect(() => {
     const images = contentRef.current?.querySelectorAll('img[data-progressive-src]');
@@ -85,17 +93,25 @@ const ProgressiveHtmlContent = ({ html, className = '', style }) => {
   }, [progressiveHtml]);
 
   return (
-    <div
-      ref={contentRef}
-      className={className}
-      style={style}
-      dangerouslySetInnerHTML={{ __html: progressiveHtml }}
-    />
+    <>
+      {extractedCss && (
+        <style nonce={cspNonce} dangerouslySetInnerHTML={{ __html: extractedCss }} />
+      )}
+      <div
+        ref={contentRef}
+        data-csp-scope={scopeId}
+        className={className}
+        style={style}
+        dangerouslySetInnerHTML={{ __html: progressiveHtml }}
+      />
+    </>
   );
 };
 
-function prepareProgressiveHtml(html) {
-  if (typeof html !== 'string' || html === '') return '';
+function prepareProgressiveHtml(html, scopeId) {
+  if (typeof html !== 'string' || html === '') {
+    return { html: '', css: '' };
+  }
 
   // Defense-in-depth sanitization before injecting via dangerouslySetInnerHTML
   const cleanHtml = DOMPurify.sanitize(html, {
@@ -103,7 +119,11 @@ function prepareProgressiveHtml(html) {
     FORBID_ATTR: ['onerror', 'onload', 'onclick'],
   });
 
-  return cleanHtml.replace(/<img\b[^>]*>/gi, (tag) => {
+  // Move any embedded <style> blocks or inline style="..." attributes into a
+  // single nonce-authenticated <style> block so strict production CSP permits them.
+  const { html: styleSafeHtml, css } = extractCspSafeStyles(cleanHtml, scopeId);
+
+  const progressiveHtml = styleSafeHtml.replace(/<img\b[^>]*>/gi, (tag) => {
     if (/\bsrcset\s*=/i.test(tag) || /\bdata-progressive-src\s*=/i.test(tag)) return tag;
 
     const sourceMatch = tag.match(/\bsrc\s*=\s*(["'])(.*?)\1/i);
@@ -135,6 +155,8 @@ function prepareProgressiveHtml(html) {
 
     return updatedTag.replace(/(\/?>)$/, ` ${dataAttrs}$1`);
   });
+
+  return { html: progressiveHtml, css };
 }
 
 function escapeAttribute(value) {

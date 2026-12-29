@@ -51,6 +51,7 @@ import {
 
 // SweetAlert2
 import Swal from 'sweetalert2';
+import { getCspNonce } from '../../../utils/cspStyles';
 
 export default function Index({
   applications: initialApplications,
@@ -1719,7 +1720,7 @@ export default function Index({
         />
       )}
 
-      <style>
+      <style nonce={getCspNonce()}>
         {`
           @keyframes fade-in {
             from {

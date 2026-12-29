@@ -25,6 +25,7 @@ import {
 // Utils
 import { hasValue } from '../../utils/sectionHelpers';
 import createContactImage from '../../utils/createContactImage';
+import { getCspNonce } from '../../utils/cspStyles';
 
 // SVG Icons
 const EmailIcon = () => (
@@ -676,7 +677,7 @@ const TopBar = ({ topBarData }) => {
         </div>
       </div>
 
-      <style>{`
+      <style nonce={getCspNonce()}>{`
         @keyframes slideIn {
           from { opacity: 0; transform: translateX(-10px); }
           to { opacity: 1; transform: translateX(0); }
