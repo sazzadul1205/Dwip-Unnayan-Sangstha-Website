@@ -155,3 +155,29 @@
 .font-800 {
     font-weight: 800;
 }
+
+/* =========================
+   PROGRESSIVE IMAGE BLUR-UP
+========================= */
+.progressive-img {
+    transition: filter 450ms ease-out, opacity 350ms ease-out;
+    will-change: filter;
+}
+
+.progressive-img-tiny {
+    filter: blur(12px);
+}
+
+.progressive-img-medium {
+    filter: blur(2.5px);
+}
+
+.progressive-img-loaded {
+    filter: blur(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .progressive-img {
+        transition: none;
+    }
+}

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import DOMPurify from 'dompurify';
+import { getProgressiveImageSources } from '../utils/progressiveImage';
 
 const ProgressiveHtmlContent = ({ html, className = '', style }) => {
   const contentRef = useRef(null);
@@ -9,31 +10,76 @@ const ProgressiveHtmlContent = ({ html, className = '', style }) => {
     const images = contentRef.current?.querySelectorAll('img[data-progressive-src]');
     if (!images || images.length === 0) return undefined;
 
+    let cancelled = false;
     const cleanupHandlers = [];
-    // Start loading full images immediately in parallel instead of waiting for preview load
+
+    // Load medium preview and full original immediately in parallel (no waterfall)
     images.forEach((image) => {
       const fullSrc = image.dataset.progressiveSrc;
+      const mediumSrc = image.dataset.progressiveMedium;
       if (!fullSrc) return;
+
+      let fullDone = false;
+
+      const applyLoadedClasses = () => {
+        image.classList.remove('progressive-img-tiny', 'progressive-img-medium');
+        image.classList.add('progressive-img-loaded');
+        image.removeAttribute('data-progressive-src');
+        image.removeAttribute('data-progressive-medium');
+      };
+
+      let mediumImage = null;
+      if (mediumSrc) {
+        mediumImage = new Image();
+        mediumImage.decoding = 'async';
+        mediumImage.onload = () => {
+          if (cancelled || fullDone) return;
+          image.src = mediumSrc;
+          image.classList.remove('progressive-img-tiny');
+          image.classList.add('progressive-img-medium');
+        };
+        mediumImage.src = mediumSrc;
+      }
 
       const fullImage = new Image();
       fullImage.decoding = 'async';
       fullImage.onload = () => {
-        image.src = fullSrc;
-        image.removeAttribute('data-progressive-src');
+        const swapToFull = () => {
+          if (cancelled) return;
+          fullDone = true;
+          image.src = fullSrc;
+          applyLoadedClasses();
+        };
+
+        if (typeof fullImage.decode === 'function') {
+          fullImage
+            .decode()
+            .catch(() => {})
+            .finally(swapToFull);
+        } else {
+          swapToFull();
+        }
       };
       fullImage.onerror = () => {
+        if (cancelled) return;
+        fullDone = true;
         image.src = fullSrc;
-        image.removeAttribute('data-progressive-src');
+        applyLoadedClasses();
       };
       fullImage.src = fullSrc;
 
       cleanupHandlers.push(() => {
+        if (mediumImage) {
+          mediumImage.onload = null;
+          mediumImage.onerror = null;
+        }
         fullImage.onload = null;
         fullImage.onerror = null;
       });
     });
 
     return () => {
+      cancelled = true;
       cleanupHandlers.forEach((cleanup) => cleanup());
     };
   }, [progressiveHtml]);
@@ -64,25 +110,30 @@ function prepareProgressiveHtml(html) {
     if (!sourceMatch) return tag;
 
     const originalSrc = sourceMatch[2];
-    let url;
-    try {
-      url = new URL(originalSrc, 'http://localhost');
-    } catch {
-      return tag;
+    const { tiny, medium } = getProgressiveImageSources(originalSrc);
+    if (!tiny) return tag;
+
+    let updatedTag = tag.replace(sourceMatch[0], `src="${escapeAttribute(tiny)}"`);
+
+    const classMatch = updatedTag.match(/\bclass\s*=\s*(["'])(.*?)\1/i);
+    if (classMatch) {
+      const existingClasses = classMatch[2].trim();
+      const mergedClasses = existingClasses
+        ? `${existingClasses} progressive-img progressive-img-tiny`
+        : 'progressive-img progressive-img-tiny';
+      updatedTag = updatedTag.replace(classMatch[0], `class="${escapeAttribute(mergedClasses)}"`);
+    } else {
+      updatedTag = updatedTag.replace(/(\/?>)$/, ' class="progressive-img progressive-img-tiny"$1');
     }
 
-    if (!url.pathname.startsWith('/storage/') || !/\.(?:jpe?g|png|webp|bmp)$/i.test(url.pathname)) {
-      return tag;
-    }
+    const dataAttrs = [
+      medium ? `data-progressive-medium="${escapeAttribute(medium)}"` : '',
+      `data-progressive-src="${escapeAttribute(originalSrc)}"`,
+    ]
+      .filter(Boolean)
+      .join(' ');
 
-    url.pathname = url.pathname.replace(/^\/storage\//, '/image-preview/');
-    const previewSrc = originalSrc.startsWith('http')
-      ? url.href
-      : `${url.pathname}${url.search}${url.hash}`;
-
-    const updatedTag = tag
-      .replace(sourceMatch[0], `src="${escapeAttribute(previewSrc)}"`);
-    return updatedTag.replace(/(\/?>)$/, ` data-progressive-src="${escapeAttribute(originalSrc)}"$1`);
+    return updatedTag.replace(/(\/?>)$/, ` ${dataAttrs}$1`);
   });
 }
 
