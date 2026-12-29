@@ -189,3 +189,10 @@ describe('HasRoles cache tracking and invalidation', function () {
             ->and($user->hasPermission('apps.view.cache'))->toBeFalse();
     });
 });
+
+describe('Inertia page path configuration', function () {
+    it('points both runtime and testing page_paths to lowercase resources/js/pages for Linux CI', function () {
+        expect(config('inertia.page_paths'))->toBe([resource_path('js/pages')])
+            ->and(config('inertia.testing.page_paths'))->toBe([resource_path('js/pages')]);
+    });
+});
