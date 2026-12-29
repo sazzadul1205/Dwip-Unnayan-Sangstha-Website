@@ -189,7 +189,7 @@ const ContactOfficeEditor = ({ section, onDataChange }) => {
                               type="text" value={phone || ''}
                               onChange={(e) => updateNestedArrayItem(index, 'phones', pi, e.target.value)}
                               className={`${inputClass} py-1.5`}
-                              placeholder="+880 1761-493412"
+                              placeholder="+880-1820-255552"
                             />
                             {(office.phones || []).length > 1 && (
                               <button type="button" onClick={() => removePhone(index, pi)}

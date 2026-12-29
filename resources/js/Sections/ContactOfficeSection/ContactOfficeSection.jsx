@@ -191,12 +191,31 @@ const ContactOfficeSection = ({
                   </p>
                 )}
 
-                {hasValue(office.phones) && (
-                  <p className="flex flex-col sm:flex-row gap-0.5 sm:gap-2 flex-wrap">
-                    <span className="font-semibold text-[#333333] shrink-0">Phone:</span>
-                    <span>{office.phones}</span>
-                  </p>
-                )}
+                {(() => {
+                  const phones = (Array.isArray(office.phones) ? office.phones : [office.phones])
+                    .filter((phone) => hasValue(phone));
+
+                  if (phones.length === 0) return null;
+
+                  return (
+                    <p className="flex flex-col sm:flex-row gap-0.5 sm:gap-2 flex-wrap">
+                      <span className="font-semibold text-[#333333] shrink-0">Phone:</span>
+                      <span>
+                        {phones.map((phone, idx) => (
+                          <span key={idx}>
+                            {idx > 0 && <span>, </span>}
+                            <a
+                              href={`tel:${String(phone).replace(/\s+/g, '')}`}
+                              className="text-[#444] hover:text-[#009BE2] transition-colors"
+                            >
+                              {phone}
+                            </a>
+                          </span>
+                        ))}
+                      </span>
+                    </p>
+                  );
+                })()}
 
                 {hasValue(office.emails) && office.emails.length > 0 && (
                   <p className="flex flex-col sm:flex-row gap-0.5 sm:gap-2 flex-wrap">

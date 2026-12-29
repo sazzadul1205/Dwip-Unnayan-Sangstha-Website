@@ -1290,7 +1290,7 @@ class SectionController extends Controller
                     [
                         'title' => 'Head Office',
                         'address' => '24/5 Mollika, Prominent Housing, 3 Pisciculture Road, Mohammadpur, Dhaka -1207.',
-                        'phones' => ['+880 1761-493412'],
+                        'phones' => ['+880 1761-493412', '+880 1781 732352', '+880-1820-255552'],
                         'emails' => ['dusdhaka@gmail.com'],
                         'map_url' => 'https://www.google.com/maps?q=23.7570,90.3620&output=embed',
                         'coordinates' => ['lat' => 23.757, 'lng' => 90.362],
@@ -1325,7 +1325,7 @@ class SectionController extends Controller
                         'address' => '24/5 Mollika, Prominent Housing, 3 Pisciculture Road, Mohammadpur, Dhaka -1207.',
                         'mapUrl' => 'https://www.google.com/maps?q=23.7570,90.3620&output=embed',
                         'coordinates' => ['lat' => 23.757, 'lng' => 90.362],
-                        'phones' => ['+880 1761-493412'],
+                        'phones' => ['+880 1761-493412', '+880 1781 732352', '+880-1820-255552'],
                         'emails' => ['dusdhaka@gmail.com'],
                     ],
                     [
