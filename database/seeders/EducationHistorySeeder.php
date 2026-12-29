@@ -1,4 +1,5 @@
 <?php
+
 // database/seeders/EducationHistorySeeder.php
 
 namespace Database\Seeders;
@@ -25,7 +26,7 @@ class EducationHistorySeeder extends Seeder
             'DIU',
             'NUB',
             'Southeast University',
-            'University of Asia Pacific'
+            'University of Asia Pacific',
         ];
 
         $degrees = [
@@ -40,7 +41,7 @@ class EducationHistorySeeder extends Seeder
             'HSC',
             'SSC',
             'Bachelor of Arts',
-            'Master of Commerce'
+            'Master of Commerce',
         ];
 
         $profiles = DB::table('applicant_profiles')->get();

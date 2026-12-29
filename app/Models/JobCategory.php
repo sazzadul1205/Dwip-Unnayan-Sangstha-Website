@@ -1,4 +1,5 @@
 <?php
+
 // app/Models/JobCategory.php
 
 namespace App\Models;

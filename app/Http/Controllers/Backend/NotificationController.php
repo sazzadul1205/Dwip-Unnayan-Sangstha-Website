@@ -35,7 +35,7 @@ class NotificationController extends Controller
         $user = $this->getAuthUser();
 
         // User‑specific cache key
-        $cacheKey = 'notifications_index_' . $user->id . '_' . md5(json_encode($request->query()));
+        $cacheKey = 'notifications_index_'.$user->id.'_'.md5(json_encode($request->query()));
 
         $data = Cache::remember($cacheKey, $this->cacheDuration, function () use ($user, $request) {
             $notifications = $user->notifications()
@@ -74,7 +74,7 @@ class NotificationController extends Controller
         try {
             $notification = $user->notifications()->findOrFail($id);
 
-            if (!$notification->read_at) {
+            if (! $notification->read_at) {
                 $notification->markAsRead();
             }
 
@@ -123,7 +123,7 @@ class NotificationController extends Controller
             RateLimiter::clear($this->getThrottleKey('notification_mark_all_read', $user->id));
 
             SimpleLogger::security(
-                "All notifications marked as read",
+                'All notifications marked as read',
                 [
                     'user_id' => $user->id,
                     'user_email' => $user->email,
@@ -153,9 +153,10 @@ class NotificationController extends Controller
     private function getAuthUser(): User
     {
         $user = Auth::user();
-        if (!$user instanceof User) {
+        if (! $user instanceof User) {
             abort(401, 'Unauthenticated');
         }
+
         return $user;
     }
 
@@ -189,6 +190,6 @@ class NotificationController extends Controller
      */
     private function clearCache(int $userId): void
     {
-        Cache::forget('notifications_index_' . $userId . '_*');
+        Cache::forget('notifications_index_'.$userId.'_*');
     }
 }

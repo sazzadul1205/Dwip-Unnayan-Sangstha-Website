@@ -1,4 +1,5 @@
 <?php
+
 // database/seeders/ApplicationSeeder.php
 
 namespace Database\Seeders;
@@ -42,7 +43,7 @@ class ApplicationSeeder extends Seeder
         $existingCombinations = DB::table('applications')
             ->select('job_listing_id', 'user_id')
             ->get()
-            ->map(fn($item) => $item->job_listing_id . '_' . $item->user_id)
+            ->map(fn ($item) => $item->job_listing_id.'_'.$item->user_id)
             ->toArray();
 
         foreach ($existingCombinations as $existing) {
@@ -56,7 +57,7 @@ class ApplicationSeeder extends Seeder
 
             for ($i = 0; $i < $numApplications && $i < count($availableJobs); $i++) {
                 $job = $availableJobs[$i];
-                $combinationKey = $job->id . '_' . $seeker->id;
+                $combinationKey = $job->id.'_'.$seeker->id;
 
                 // Prevent duplicate applications
                 if (in_array($combinationKey, $usedCombinations)) {
@@ -74,7 +75,7 @@ class ApplicationSeeder extends Seeder
                     'applicant_profile_id' => $profileMap[$seeker->id] ?? null,
                     'name' => $seeker->name,
                     'email' => $seeker->email,
-                    'phone' => '01' . rand(1, 9) . rand(10000000, 99999999),
+                    'phone' => '01'.rand(1, 9).rand(10000000, 99999999),
                     'education_level' => $educationLevels[array_rand($educationLevels)],
                     'years_of_experience' => rand(0, 15),
                     'expected_salary' => rand(25000, 150000),
@@ -82,7 +83,7 @@ class ApplicationSeeder extends Seeder
                         'overall' => rand(40, 95),
                         'keywords' => rand(30, 100),
                         'experience' => rand(30, 100),
-                        'education' => rand(30, 100)
+                        'education' => rand(30, 100),
                     ]),
                     'matched_keywords' => json_encode(['PHP', 'Laravel', 'JavaScript']),
                     'missing_keywords' => json_encode(['AWS', 'Docker']),
@@ -91,8 +92,8 @@ class ApplicationSeeder extends Seeder
                     'ats_attempt_count' => 1,
                     'status' => $status,
                     'employer_notes' => $status != 'pending' ? 'Review completed' : null,
-                    'facebook_link' => rand(0, 1) ? 'https://facebook.com/user' . rand(1, 100) : null,
-                    'linkedin_link' => rand(0, 1) ? 'https://linkedin.com/in/user' . rand(1, 100) : null,
+                    'facebook_link' => rand(0, 1) ? 'https://facebook.com/user'.rand(1, 100) : null,
+                    'linkedin_link' => rand(0, 1) ? 'https://linkedin.com/in/user'.rand(1, 100) : null,
                     'created_at' => $createdAt,
                     'updated_at' => $createdAt,
                     'deleted_at' => null,
@@ -101,7 +102,7 @@ class ApplicationSeeder extends Seeder
         }
 
         // Batch insert to avoid memory issues
-        if (!empty($applications)) {
+        if (! empty($applications)) {
             foreach (array_chunk($applications, 100) as $chunk) {
                 DB::table('applications')->insert($chunk);
             }

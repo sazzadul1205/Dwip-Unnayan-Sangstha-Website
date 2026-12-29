@@ -7,6 +7,7 @@ use App\Models\pages\CustomSectionData;
 use App\Models\pages\Page;
 use App\Models\pages\SectionConfig;
 use App\Models\User;
+use App\Services\ContentService;
 use App\Services\SimpleLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -79,7 +80,7 @@ class PageController extends Controller
      */
     private function createDefaultPageBanner(Page $page): void
     {
-        $sectionKey = 'page-banner-' . $page->slug;
+        $sectionKey = 'page-banner-'.$page->slug;
 
         // Check if a PageBannerSection already exists for this page
         $existingBanner = SectionConfig::where('page_slug', $page->slug)
@@ -94,14 +95,14 @@ class PageController extends Controller
         // The outer transaction will handle rollback if needed
         $inTransaction = DB::transactionLevel() > 0;
 
-        if (!$inTransaction) {
+        if (! $inTransaction) {
             DB::beginTransaction();
         }
 
         try {
             $maxOrder = SectionConfig::where('page_slug', $page->slug)->max('display_order') ?? 0;
 
-            $dataKey = 'page_banner_' . $page->slug;
+            $dataKey = 'page_banner_'.$page->slug;
 
             $sectionConfig = SectionConfig::create([
                 'page_slug' => $page->slug,
@@ -121,7 +122,7 @@ class PageController extends Controller
             $template = [
                 'background' => [
                     'src' => '',
-                    'alt' => $page->name . ' Banner Background',
+                    'alt' => $page->name.' Banner Background',
                 ],
                 'overlay' => ['darkOverlay' => 'bg-black/40 sm:bg-black/30 md:bg-black/20 lg:bg-black/10', 'gradient' => ''],
                 'content' => [
@@ -141,433 +142,440 @@ class PageController extends Controller
                 ]
             );
 
-            if (!$inTransaction) {
+            if (! $inTransaction) {
                 DB::commit();
             }
         } catch (\Exception $e) {
-            if (!$inTransaction) {
+            if (! $inTransaction) {
                 DB::rollBack();
             }
-            Log::error('Failed to create default PageBannerSection: ' . $e->getMessage(), [
+            Log::error('Failed to create default PageBannerSection: '.$e->getMessage(), [
                 'page_id' => $page->id,
                 'trace' => $e->getTraceAsString(),
             ]);
-            
+
             // Re-throw to let the caller handle it
             throw $e;
         }
     }
 
-  /**
-   * Display pages – with caching for admin list.
-   */
-  public function index(): Response|RedirectResponse
-  {
-    $user = $this->getAuthUser();
+    /**
+     * Display pages – with caching for admin list.
+     */
+    public function index(): Response|RedirectResponse
+    {
+        $user = $this->getAuthUser();
 
-    if (!$user->hasPermission('pages.view')) {
-      return redirect()->route('unauthorized.access')
-        ->with('error', 'You do not have permission to view pages.');
+        if (! $user->hasPermission('pages.view')) {
+            return redirect()->route('unauthorized.access')
+                ->with('error', 'You do not have permission to view pages.');
+        }
+
+        try {
+            $items = Page::withTrashed()->get();
+
+            return Inertia::render('Backend/CMS/Index', [
+                'items' => $items,
+                'protectedPages' => $this->protectedSlugs,
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Failed to fetch pages: '.$e->getMessage());
+
+            return Inertia::render('Backend/CMS/Index', [
+                'items' => [],
+                'protectedPages' => $this->protectedSlugs,
+                'flash' => ['error' => 'Failed to load pages. Please try again.'],
+            ]);
+        }
     }
 
-    try {
-      $items = Page::withTrashed()->get();
-      return Inertia::render('Backend/CMS/Index', [
-        'items' => $items,
-        'protectedPages' => $this->protectedSlugs,
-      ]);
-    } catch (\Exception $e) {
-      Log::error('Failed to fetch pages: ' . $e->getMessage());
-      return Inertia::render('Backend/CMS/Index', [
-        'items' => [],
-        'protectedPages' => $this->protectedSlugs,
-        'flash' => ['error' => 'Failed to load pages. Please try again.'],
-      ]);
-    }
-  }
+    /**
+     * Store a new page – with rate limiting.
+     */
+    public function store(Request $request): RedirectResponse
+    {
+        $user = $this->getAuthUser();
 
-  /**
-   * Store a new page – with rate limiting.
-   */
-  public function store(Request $request): RedirectResponse
-  {
-    $user = $this->getAuthUser();
+        if (! $user->hasPermission('pages.create')) {
+            return redirect()->back()->with('error', 'You do not have permission to create pages.');
+        }
 
-    if (!$user->hasPermission('pages.create')) {
-      return redirect()->back()->with('error', 'You do not have permission to create pages.');
-    }
+        $this->checkRateLimit('page_create', $user->id);
 
-    $this->checkRateLimit('page_create', $user->id);
+        try {
+            $validated = $request->validate([
+                'slug' => [
+                    'required',
+                    'string',
+                    'max:255',
+                    'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/',
+                    Rule::notIn($this->reservedSlugs),
+                    'unique:pages,slug',
+                ],
+                'name' => 'required|string|max:255',
+                'title' => 'nullable|string|max:255',
+                'description' => 'nullable|string',
+                'is_active' => 'nullable|boolean',
+            ]);
 
-    try {
-      $validated = $request->validate([
-        'slug' => [
-          'required',
-          'string',
-          'max:255',
-          'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/',
-          Rule::notIn($this->reservedSlugs),
-          'unique:pages,slug',
-        ],
-        'name' => 'required|string|max:255',
-        'title' => 'nullable|string|max:255',
-        'description' => 'nullable|string',
-        'is_active' => 'nullable|boolean',
-      ]);
+            $data = $validated;
+            $data['is_active'] = filter_var($data['is_active'] ?? true, FILTER_VALIDATE_BOOLEAN);
+            // Use name as fallback for title since DB requires NOT NULL
+            $data['title'] = $data['title'] ?? $data['name'];
 
-      $data = $validated;
-      $data['is_active'] = filter_var($data['is_active'] ?? true, FILTER_VALIDATE_BOOLEAN);
-      // Use name as fallback for title since DB requires NOT NULL
-      $data['title'] = $data['title'] ?? $data['name'];
+            $page = Page::create($data);
 
-      $page = Page::create($data);
+            $this->createDefaultPageBanner($page);
 
-      $this->createDefaultPageBanner($page);
+            $this->clearCache();
+            RateLimiter::clear($this->getThrottleKey('page_create', $user->id));
 
-      $this->clearCache();
-      RateLimiter::clear($this->getThrottleKey('page_create', $user->id));
+            SimpleLogger::cms(
+                "Page created: {$page->name}",
+                [
+                    'page_id' => $page->id,
+                    'slug' => $page->slug,
+                    'is_active' => $page->is_active,
+                    'created_by' => $user->email,
+                    'ip' => $request->ip(),
+                ]
+            );
 
-      SimpleLogger::cms(
-        "Page created: {$page->name}",
-        [
-          'page_id' => $page->id,
-          'slug' => $page->slug,
-          'is_active' => $page->is_active,
-          'created_by' => $user->email,
-          'ip' => $request->ip(),
-        ]
-      );
+            return redirect()->back()->with('success', '✅ Page created successfully.');
+        } catch (ValidationException $e) {
+            return back()->withErrors($e->errors())->withInput();
+        } catch (\Exception $e) {
+            Log::error('Page creation failed: '.$e->getMessage(), [
+                'trace' => $e->getTraceAsString(),
+                'input' => $request->all(),
+            ]);
 
-      return redirect()->back()->with('success', '✅ Page created successfully.');
-    } catch (ValidationException $e) {
-      return back()->withErrors($e->errors())->withInput();
-    } catch (\Exception $e) {
-      Log::error('Page creation failed: ' . $e->getMessage(), [
-        'trace' => $e->getTraceAsString(),
-        'input' => $request->all(),
-      ]);
-
-      return back()
-        ->withErrors(['error' => 'Failed to create page: ' . $e->getMessage()])
-        ->withInput();
-    }
-  }
-
-  /**
-   * Update a page – with rate limiting.
-   */
-  public function update(Request $request, int $id): RedirectResponse
-  {
-    $user = $this->getAuthUser();
-
-    if (!$user->hasPermission('pages.update')) {
-      return redirect()->back()->with('error', 'You do not have permission to update pages.');
+            return back()
+                ->withErrors(['error' => 'Failed to create page: '.$e->getMessage()])
+                ->withInput();
+        }
     }
 
-    $this->checkRateLimit('page_update', $user->id);
+    /**
+     * Update a page – with rate limiting.
+     */
+    public function update(Request $request, int $id): RedirectResponse
+    {
+        $user = $this->getAuthUser();
 
-    try {
-      $page = Page::withTrashed()->findOrFail($id);
+        if (! $user->hasPermission('pages.update')) {
+            return redirect()->back()->with('error', 'You do not have permission to update pages.');
+        }
 
-      // Prevent deactivating protected pages
-      if ($this->isProtected($page) && $request->has('is_active') && !$request->boolean('is_active')) {
-        return back()->with('error', 'Cannot deactivate a protected page.');
-      }
+        $this->checkRateLimit('page_update', $user->id);
 
-      $validated = $request->validate([
-        'slug' => [
-          'required',
-          'string',
-          'max:255',
-          'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/',
-          Rule::notIn($this->reservedSlugs),
-          Rule::unique('pages', 'slug')->ignore($id),
-        ],
-        'name' => 'required|string|max:255',
-        'title' => 'nullable|string|max:255',
-        'description' => 'nullable|string',
-        'is_active' => 'nullable|boolean',
-      ]);
+        try {
+            $page = Page::withTrashed()->findOrFail($id);
 
-      $oldSlug = $page->slug;
-      $newSlug = $validated['slug'];
+            // Prevent deactivating protected pages
+            if ($this->isProtected($page) && $request->has('is_active') && ! $request->boolean('is_active')) {
+                return back()->with('error', 'Cannot deactivate a protected page.');
+            }
 
-      // Prevent renaming the slug of protected pages
-      if ($this->isProtected($page) && $oldSlug !== $newSlug) {
-        return back()->with('error', 'Cannot change the slug of a protected page.');
-      }
+            $validated = $request->validate([
+                'slug' => [
+                    'required',
+                    'string',
+                    'max:255',
+                    'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/',
+                    Rule::notIn($this->reservedSlugs),
+                    Rule::unique('pages', 'slug')->ignore($id),
+                ],
+                'name' => 'required|string|max:255',
+                'title' => 'nullable|string|max:255',
+                'description' => 'nullable|string',
+                'is_active' => 'nullable|boolean',
+            ]);
 
-      $data = $validated;
-      $data['is_active'] = filter_var($data['is_active'] ?? true, FILTER_VALIDATE_BOOLEAN);
+            $oldSlug = $page->slug;
+            $newSlug = $validated['slug'];
 
-      $oldName = $page->name;
-      $oldStatus = $page->is_active;
+            // Prevent renaming the slug of protected pages
+            if ($this->isProtected($page) && $oldSlug !== $newSlug) {
+                return back()->with('error', 'Cannot change the slug of a protected page.');
+            }
 
-      // `section_configs.page_slug` and `custom_section_data.page_slug` cascade on update.
-      $page->update($data);
+            $data = $validated;
+            $data['is_active'] = filter_var($data['is_active'] ?? true, FILTER_VALIDATE_BOOLEAN);
 
-      $this->clearCache();
-      RateLimiter::clear($this->getThrottleKey('page_update', $user->id));
+            $oldName = $page->name;
+            $oldStatus = $page->is_active;
 
-      $changes = [];
-      if ($oldName !== $page->name) {
-        $changes['name'] = ['old' => $oldName, 'new' => $page->name];
-      }
-      if ($oldStatus !== $page->is_active) {
-        $changes['status'] = ['old' => $oldStatus ? 'active' : 'inactive', 'new' => $page->is_active ? 'active' : 'inactive'];
-      }
+            // `section_configs.page_slug` and `custom_section_data.page_slug` cascade on update.
+            $page->update($data);
 
-      if (!empty($changes)) {
-        SimpleLogger::cms(
-          "Page updated: {$page->name}",
-          [
-            'page_id' => $page->id,
-            'changes' => $changes,
-            'updated_by' => $user->email,
-            'ip' => $request->ip(),
-          ]
-        );
-      }
+            $this->clearCache();
+            RateLimiter::clear($this->getThrottleKey('page_update', $user->id));
 
-      return redirect()->back()->with('success', '✅ Page updated successfully.');
-    } catch (ValidationException $e) {
-      return back()->withErrors($e->errors())->withInput();
-    } catch (\Exception $e) {
-      Log::error('Page update failed: ' . $e->getMessage(), [
-        'trace' => $e->getTraceAsString(),
-        'page_id' => $id,
-        'input' => $request->all(),
-      ]);
+            $changes = [];
+            if ($oldName !== $page->name) {
+                $changes['name'] = ['old' => $oldName, 'new' => $page->name];
+            }
+            if ($oldStatus !== $page->is_active) {
+                $changes['status'] = ['old' => $oldStatus ? 'active' : 'inactive', 'new' => $page->is_active ? 'active' : 'inactive'];
+            }
 
-      return back()
-        ->withErrors(['error' => 'Failed to update page: ' . $e->getMessage()])
-        ->withInput();
-    }
-  }
+            if (! empty($changes)) {
+                SimpleLogger::cms(
+                    "Page updated: {$page->name}",
+                    [
+                        'page_id' => $page->id,
+                        'changes' => $changes,
+                        'updated_by' => $user->email,
+                        'ip' => $request->ip(),
+                    ]
+                );
+            }
 
-  /**
-   * Toggle page status – with rate limiting.
-   */
-  public function toggleStatus(int $id): RedirectResponse
-  {
-    $user = $this->getAuthUser();
+            return redirect()->back()->with('success', '✅ Page updated successfully.');
+        } catch (ValidationException $e) {
+            return back()->withErrors($e->errors())->withInput();
+        } catch (\Exception $e) {
+            Log::error('Page update failed: '.$e->getMessage(), [
+                'trace' => $e->getTraceAsString(),
+                'page_id' => $id,
+                'input' => $request->all(),
+            ]);
 
-    if (!$user->hasPermission('pages.update')) {
-      return redirect()->back()->with('error', 'You do not have permission to change page status.');
-    }
-
-    $this->checkRateLimit('page_toggle_status', $user->id);
-
-    try {
-      $page = Page::findOrFail($id);
-
-      if ($this->isProtected($page)) {
-        return back()->with('error', 'Cannot deactivate a protected page.');
-      }
-
-      $page->is_active = !$page->is_active;
-      $page->save();
-
-      $this->clearCache();
-      RateLimiter::clear($this->getThrottleKey('page_toggle_status', $user->id));
-
-      $status = $page->is_active ? 'activated' : 'deactivated';
-
-      SimpleLogger::cms(
-        "Page {$status}: {$page->name}",
-        [
-          'page_id' => $id,
-          'new_status' => $page->is_active ? 'active' : 'inactive',
-          'updated_by' => $user->email,
-          'ip' => request()->ip(),
-        ]
-      );
-
-      return redirect()->back()->with('success', "✅ Page {$status} successfully.");
-    } catch (\Exception $e) {
-      Log::error('Page status toggle failed: ' . $e->getMessage(), ['page_id' => $id]);
-      return redirect()->back()->with('error', 'Failed to toggle page status.');
-    }
-  }
-
-  /**
-   * Soft delete a page – with rate limiting.
-   */
-  public function destroy(int $id): RedirectResponse
-  {
-    $user = $this->getAuthUser();
-
-    if (!$user->hasPermission('pages.destroy')) {
-      return redirect()->back()->with('error', 'You do not have permission to delete pages.');
+            return back()
+                ->withErrors(['error' => 'Failed to update page: '.$e->getMessage()])
+                ->withInput();
+        }
     }
 
-    $this->checkRateLimit('page_delete', $user->id);
+    /**
+     * Toggle page status – with rate limiting.
+     */
+    public function toggleStatus(int $id): RedirectResponse
+    {
+        $user = $this->getAuthUser();
 
-    try {
-      $page = Page::findOrFail($id);
+        if (! $user->hasPermission('pages.update')) {
+            return redirect()->back()->with('error', 'You do not have permission to change page status.');
+        }
 
-      if ($this->isProtected($page)) {
-        return back()->with('error', 'Cannot delete a protected page.');
-      }
+        $this->checkRateLimit('page_toggle_status', $user->id);
 
-      $page->delete();
+        try {
+            $page = Page::findOrFail($id);
 
-      $this->clearCache();
-      RateLimiter::clear($this->getThrottleKey('page_delete', $user->id));
+            if ($this->isProtected($page)) {
+                return back()->with('error', 'Cannot deactivate a protected page.');
+            }
 
-      SimpleLogger::cms(
-        "Page moved to trash: {$page->name}",
-        [
-          'page_id' => $id,
-          'slug' => $page->slug,
-          'deleted_by' => $user->email,
-          'ip' => request()->ip(),
-        ]
-      );
+            $page->is_active = ! $page->is_active;
+            $page->save();
 
-      return redirect()->back()->with('success', '🗑️ Page moved to trash successfully.');
-    } catch (\Exception $e) {
-      Log::error('Page deletion failed: ' . $e->getMessage(), ['page_id' => $id]);
-      return redirect()->back()->with('error', 'Failed to delete page.');
-    }
-  }
+            $this->clearCache();
+            RateLimiter::clear($this->getThrottleKey('page_toggle_status', $user->id));
 
-  /**
-   * Restore a soft-deleted page – with rate limiting.
-   */
-  public function restore(int $id): RedirectResponse
-  {
-    $user = $this->getAuthUser();
+            $status = $page->is_active ? 'activated' : 'deactivated';
 
-    if (!$user->hasPermission('pages.restore')) {
-      return redirect()->back()->with('error', 'You do not have permission to restore pages.');
-    }
+            SimpleLogger::cms(
+                "Page {$status}: {$page->name}",
+                [
+                    'page_id' => $id,
+                    'new_status' => $page->is_active ? 'active' : 'inactive',
+                    'updated_by' => $user->email,
+                    'ip' => request()->ip(),
+                ]
+            );
 
-    $this->checkRateLimit('page_restore', $user->id);
+            return redirect()->back()->with('success', "✅ Page {$status} successfully.");
+        } catch (\Exception $e) {
+            Log::error('Page status toggle failed: '.$e->getMessage(), ['page_id' => $id]);
 
-    try {
-      $page = Page::withTrashed()->findOrFail($id);
-      $page->restore();
-
-      $this->clearCache();
-      RateLimiter::clear($this->getThrottleKey('page_restore', $user->id));
-
-      SimpleLogger::cms(
-        "Page restored: {$page->name}",
-        [
-          'page_id' => $id,
-          'slug' => $page->slug,
-          'restored_by' => $user->email,
-          'ip' => request()->ip(),
-        ]
-      );
-
-      return redirect()->back()->with('success', '🔄 Page restored successfully.');
-    } catch (\Exception $e) {
-      Log::error('Page restoration failed: ' . $e->getMessage(), ['page_id' => $id]);
-      return redirect()->back()->with('error', 'Failed to restore page.');
-    }
-  }
-
-  /**
-   * Force delete a page – with rate limiting.
-   */
-  public function forceDelete(int $id): RedirectResponse
-  {
-    $user = $this->getAuthUser();
-
-    if (!$user->hasPermission('pages.destroy')) {
-      return redirect()->back()->with('error', 'You do not have permission to permanently delete pages.');
+            return redirect()->back()->with('error', 'Failed to toggle page status.');
+        }
     }
 
-    $this->checkRateLimit('page_force_delete', $user->id);
+    /**
+     * Soft delete a page – with rate limiting.
+     */
+    public function destroy(int $id): RedirectResponse
+    {
+        $user = $this->getAuthUser();
 
-    try {
-      $page = Page::withTrashed()->findOrFail($id);
+        if (! $user->hasPermission('pages.destroy')) {
+            return redirect()->back()->with('error', 'You do not have permission to delete pages.');
+        }
 
-      if ($this->isProtected($page)) {
-        return back()->with('error', 'Cannot delete a protected page.');
-      }
+        $this->checkRateLimit('page_delete', $user->id);
 
-      DB::transaction(function () use ($page) {
-        CustomSectionData::withTrashed()
-          ->where('page_slug', $page->slug)
-          ->forceDelete();
+        try {
+            $page = Page::findOrFail($id);
 
-        SectionConfig::withTrashed()
-          ->where('page_slug', $page->slug)
-          ->forceDelete();
+            if ($this->isProtected($page)) {
+                return back()->with('error', 'Cannot delete a protected page.');
+            }
 
-        $page->forceDelete();
-      });
+            $page->delete();
 
-      $this->clearCache();
-      RateLimiter::clear($this->getThrottleKey('page_force_delete', $user->id));
+            $this->clearCache();
+            RateLimiter::clear($this->getThrottleKey('page_delete', $user->id));
 
-      SimpleLogger::cms(
-        "Page permanently deleted: {$page->name}",
-        [
-          'page_id' => $id,
-          'slug' => $page->slug,
-          'deleted_by' => $user->email,
-          'ip' => request()->ip(),
-        ]
-      );
+            SimpleLogger::cms(
+                "Page moved to trash: {$page->name}",
+                [
+                    'page_id' => $id,
+                    'slug' => $page->slug,
+                    'deleted_by' => $user->email,
+                    'ip' => request()->ip(),
+                ]
+            );
 
-      return redirect()->back()->with('success', '🗑️ Page permanently deleted.');
-    } catch (\Exception $e) {
-      Log::error('Page force deletion failed: ' . $e->getMessage(), ['page_id' => $id]);
-      return redirect()->back()->with('error', 'Failed to permanently delete page.');
+            return redirect()->back()->with('success', '🗑️ Page moved to trash successfully.');
+        } catch (\Exception $e) {
+            Log::error('Page deletion failed: '.$e->getMessage(), ['page_id' => $id]);
+
+            return redirect()->back()->with('error', 'Failed to delete page.');
+        }
     }
-  }
+
+    /**
+     * Restore a soft-deleted page – with rate limiting.
+     */
+    public function restore(int $id): RedirectResponse
+    {
+        $user = $this->getAuthUser();
+
+        if (! $user->hasPermission('pages.restore')) {
+            return redirect()->back()->with('error', 'You do not have permission to restore pages.');
+        }
+
+        $this->checkRateLimit('page_restore', $user->id);
+
+        try {
+            $page = Page::withTrashed()->findOrFail($id);
+            $page->restore();
+
+            $this->clearCache();
+            RateLimiter::clear($this->getThrottleKey('page_restore', $user->id));
+
+            SimpleLogger::cms(
+                "Page restored: {$page->name}",
+                [
+                    'page_id' => $id,
+                    'slug' => $page->slug,
+                    'restored_by' => $user->email,
+                    'ip' => request()->ip(),
+                ]
+            );
+
+            return redirect()->back()->with('success', '🔄 Page restored successfully.');
+        } catch (\Exception $e) {
+            Log::error('Page restoration failed: '.$e->getMessage(), ['page_id' => $id]);
+
+            return redirect()->back()->with('error', 'Failed to restore page.');
+        }
+    }
+
+    /**
+     * Force delete a page – with rate limiting.
+     */
+    public function forceDelete(int $id): RedirectResponse
+    {
+        $user = $this->getAuthUser();
+
+        if (! $user->hasPermission('pages.destroy')) {
+            return redirect()->back()->with('error', 'You do not have permission to permanently delete pages.');
+        }
+
+        $this->checkRateLimit('page_force_delete', $user->id);
+
+        try {
+            $page = Page::withTrashed()->findOrFail($id);
+
+            if ($this->isProtected($page)) {
+                return back()->with('error', 'Cannot delete a protected page.');
+            }
+
+            DB::transaction(function () use ($page) {
+                CustomSectionData::withTrashed()
+                    ->where('page_slug', $page->slug)
+                    ->forceDelete();
+
+                SectionConfig::withTrashed()
+                    ->where('page_slug', $page->slug)
+                    ->forceDelete();
+
+                $page->forceDelete();
+            });
+
+            $this->clearCache();
+            RateLimiter::clear($this->getThrottleKey('page_force_delete', $user->id));
+
+            SimpleLogger::cms(
+                "Page permanently deleted: {$page->name}",
+                [
+                    'page_id' => $id,
+                    'slug' => $page->slug,
+                    'deleted_by' => $user->email,
+                    'ip' => request()->ip(),
+                ]
+            );
+
+            return redirect()->back()->with('success', '🗑️ Page permanently deleted.');
+        } catch (\Exception $e) {
+            Log::error('Page force deletion failed: '.$e->getMessage(), ['page_id' => $id]);
+
+            return redirect()->back()->with('error', 'Failed to permanently delete page.');
+        }
+    }
 
     // ==========================================
     // PRIVATE HELPER METHODS
     // ==========================================
 
-  /**
-   * Get the authenticated user.
-   */
-  private function getAuthUser(): User
-  {
-    $user = Auth::user();
-    if (!$user instanceof User) {
-      abort(401, 'Unauthenticated');
+    /**
+     * Get the authenticated user.
+     */
+    private function getAuthUser(): User
+    {
+        $user = Auth::user();
+        if (! $user instanceof User) {
+            abort(401, 'Unauthenticated');
+        }
+
+        return $user;
     }
-    return $user;
-  }
 
-  /**
-   * Check rate limit for admin actions.
-   */
-  private function checkRateLimit(string $action, int $userId, int $maxAttempts = 10, int $decaySeconds = 3600): void
-  {
-    $key = $this->getThrottleKey($action, $userId);
-    if (RateLimiter::tooManyAttempts($key, $maxAttempts)) {
-      Log::warning("Rate limit exceeded for {$action}", ['user_id' => $userId]);
-      throw ValidationException::withMessages([
-        'rate_limit' => 'Too many attempts. Please wait a moment.',
-      ]);
+    /**
+     * Check rate limit for admin actions.
+     */
+    private function checkRateLimit(string $action, int $userId, int $maxAttempts = 10, int $decaySeconds = 3600): void
+    {
+        $key = $this->getThrottleKey($action, $userId);
+        if (RateLimiter::tooManyAttempts($key, $maxAttempts)) {
+            Log::warning("Rate limit exceeded for {$action}", ['user_id' => $userId]);
+            throw ValidationException::withMessages([
+                'rate_limit' => 'Too many attempts. Please wait a moment.',
+            ]);
+        }
+        RateLimiter::hit($key, $decaySeconds);
     }
-    RateLimiter::hit($key, $decaySeconds);
-  }
 
-  /**
-   * Get throttle key.
-   */
-  private function getThrottleKey(string $action, int $userId): string
-  {
-    return "page_{$action}|{$userId}";
-  }
+    /**
+     * Get throttle key.
+     */
+    private function getThrottleKey(string $action, int $userId): string
+    {
+        return "page_{$action}|{$userId}";
+    }
 
-  /**
-   * Clear the page cache.
-   */
-  private function clearCache(): void
-  {
-    Cache::forget('cms_page_list');
-    Cache::forget('frontend_page_list');
-    // Clear frontend content service cache
-    app(\App\Services\ContentService::class)->clearCache();
-  }
+    /**
+     * Clear the page cache.
+     */
+    private function clearCache(): void
+    {
+        Cache::forget('cms_page_list');
+        Cache::forget('frontend_page_list');
+        // Clear frontend content service cache
+        app(ContentService::class)->clearCache();
+    }
 }

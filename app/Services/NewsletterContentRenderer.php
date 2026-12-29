@@ -1,4 +1,5 @@
 <?php
+
 // app/Services/NewsletterContentRenderer.php
 
 namespace App\Services;
@@ -120,8 +121,8 @@ class NewsletterContentRenderer
         $replacements = [];
         foreach ($map as $key => $value) {
             // Both `{{name}}` and `{{ name }}` resolve to the same token.
-            $replacements['{{' . $key . '}}'] = $value;
-            $replacements['{{ ' . $key . ' }}'] = $value;
+            $replacements['{{'.$key.'}}'] = $value;
+            $replacements['{{ '.$key.' }}'] = $value;
         }
 
         return strtr($html, $replacements);
@@ -158,7 +159,6 @@ class NewsletterContentRenderer
             ['tag' => 'date', 'label' => "Today's date", 'hint' => 'e.g. 27 Sep 2026'],
         ];
     }
-
 
     /* ============================================================
      |  SANITISATION
@@ -202,13 +202,13 @@ class NewsletterContentRenderer
         // otherwise `<style>` would match the bare `style` branch and the
         // opening `<` would leak through into the output.
         $html = (string) preg_replace(
-            '#<(?:' . $tags . ')\b[^>]*>.*?</(?:' . $tags . ')\s*>#is',
+            '#<(?:'.$tags.')\b[^>]*>.*?</(?:'.$tags.')\s*>#is',
             '',
             $html
         );
 
         // Leftover opening / self-closing tags of the same names.
-        $html = (string) preg_replace('#</?(?:' . $tags . ')\b[^>]*>#i', '', $html);
+        $html = (string) preg_replace('#</?(?:'.$tags.')\b[^>]*>#i', '', $html);
 
         // HTML comments can hide conditional-comment payloads in Outlook.
         return (string) preg_replace('#<!--.*?-->#s', '', $html);
@@ -224,7 +224,6 @@ class NewsletterContentRenderer
             self::STRIP_WITH_CONTENT
         ));
     }
-
 
     /**
      * Turn `<br/>` into `<br>` so a single attribute parser can cope.
@@ -252,11 +251,11 @@ class NewsletterContentRenderer
 
                 // Closing tag – always safe, nothing to filter.
                 if ($closing === '/') {
-                    return in_array($tag, self::ALLOWED_TAGS, true) ? '</' . $tag . '>' : '';
+                    return in_array($tag, self::ALLOWED_TAGS, true) ? '</'.$tag.'>' : '';
                 }
 
                 // Unknown/non-whitelisted tag: drop the tag, keep its text.
-                if (!in_array($tag, self::ALLOWED_TAGS, true)) {
+                if (! in_array($tag, self::ALLOWED_TAGS, true)) {
                     return '';
                 }
 
@@ -265,7 +264,7 @@ class NewsletterContentRenderer
                     ? ''
                     : ($selfClosing === '/' ? ' /' : '');
 
-                return '<' . $tag . $attrs . $suffix . '>';
+                return '<'.$tag.$attrs.$suffix.'>';
             },
             $html
         );
@@ -302,12 +301,12 @@ class NewsletterContentRenderer
                 continue;
             }
 
-            if (!in_array($name, $allowed, true)) {
+            if (! in_array($name, $allowed, true)) {
                 continue;
             }
 
             // URL-bearing attributes must use an allowed scheme.
-            if (in_array($name, ['href', 'src', 'cite'], true) && !$this->isSafeUrl($value)) {
+            if (in_array($name, ['href', 'src', 'cite'], true) && ! $this->isSafeUrl($value)) {
                 continue;
             }
 
@@ -323,14 +322,15 @@ class NewsletterContentRenderer
             if ($tag === 'a' && $name === 'target' && strtolower($value) === '_blank') {
                 $out[] = 'target="_blank"';
                 $out[] = 'rel="noopener noreferrer"';
+
                 continue;
             }
 
-            $out[] = $name . '="' . htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"';
+            $out[] = $name.'="'.htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'"';
         }
 
         // De-duplicate while preserving order (target+rel above may repeat).
-        return $out === [] ? '' : ' ' . implode(' ', array_unique($out));
+        return $out === [] ? '' : ' '.implode(' ', array_unique($out));
     }
 
     /**
@@ -368,7 +368,7 @@ class NewsletterContentRenderer
             return true;
         }
 
-        if (!preg_match('#^([a-zA-Z][a-zA-Z0-9+.\-]*):#', $normalised, $m)) {
+        if (! preg_match('#^([a-zA-Z][a-zA-Z0-9+.\-]*):#', $normalised, $m)) {
             // No scheme at all – treated as a relative path.
             return true;
         }
@@ -418,7 +418,6 @@ class NewsletterContentRenderer
         return trim($decoded);
     }
 
-
     /**
      * Replace any merge tag the renderer does not know about with a visible
      * marker, so an unrecognised {{token}} is obvious in the live preview
@@ -430,9 +429,9 @@ class NewsletterContentRenderer
             '/\{\{\s*([a-zA-Z0-9_.]+)\s*\}\}/',
             static function (array $m): string {
                 return '<span style="background:#fff3cd;color:#7a5b00;padding:1px 4px;'
-                    . 'border-radius:3px;font-family:monospace;font-size:12px">'
-                    . '{{' . htmlspecialchars($m[1], ENT_QUOTES, 'UTF-8') . '}}'
-                    . '</span>';
+                    .'border-radius:3px;font-family:monospace;font-size:12px">'
+                    .'{{'.htmlspecialchars($m[1], ENT_QUOTES, 'UTF-8').'}}'
+                    .'</span>';
             },
             $html
         );
@@ -467,15 +466,15 @@ class NewsletterContentRenderer
         }
 
         // An unsubscribe link is a legal requirement for bulk mail.
-        if (!str_contains($html, '{{unsubscribe_url}}')
-            && !preg_match('/href=["\'][^"\']*unsubscribe/i', $html)) {
+        if (! str_contains($html, '{{unsubscribe_url}}')
+            && ! preg_match('/href=["\'][^"\']*unsubscribe/i', $html)) {
             $issues[] = 'No unsubscribe link found. Bulk mail without one violates CAN-SPAM/GDPR.';
         }
 
         // Images without alt text hurt accessibility and deliverability.
         preg_match_all('/<img\b[^>]*>/i', $html, $imgMatches);
         $images = $imgMatches[0] ?? [];
-        $withoutAlt = array_filter($images, static fn (string $tag): bool => !preg_match('/\balt\s*=/i', $tag));
+        $withoutAlt = array_filter($images, static fn (string $tag): bool => ! preg_match('/\balt\s*=/i', $tag));
 
         if ($images !== [] && count($withoutAlt) === count($images)) {
             $warnings[] = 'No image has alt text.';
@@ -510,5 +509,3 @@ class NewsletterContentRenderer
         return (int) max(0, min(100, 100 - (count($issues) * 30) - (count($warnings) * 8)));
     }
 }
-
-

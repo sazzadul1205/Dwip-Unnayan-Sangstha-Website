@@ -16,21 +16,21 @@ use Illuminate\Queue\SerializesModels;
  */
 class EmailTemplatePreview extends Mailable
 {
-  use Queueable, SerializesModels;
+    use Queueable, SerializesModels;
 
-  public function __construct(
-    public string $markup,
-    public string $subjectLine,
-    public string $recipient,
-  ) {}
+    public function __construct(
+        public string $markup,
+        public string $subjectLine,
+        public string $recipient,
+    ) {}
 
-  public function envelope(): Envelope
-  {
-    return new Envelope(subject: $this->subjectLine);
-  }
+    public function envelope(): Envelope
+    {
+        return new Envelope(subject: $this->subjectLine);
+    }
 
-  public function content(): Content
-  {
-    return new Content(html: $this->markup);
-  }
+    public function content(): Content
+    {
+        return new Content(html: $this->markup);
+    }
 }

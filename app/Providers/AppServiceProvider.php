@@ -76,7 +76,7 @@ class AppServiceProvider extends ServiceProvider
         });
 
         Event::listen(Failed::class, function (Failed $event) {
-            if (!config('audit.record_failed_logins', true)) {
+            if (! config('audit.record_failed_logins', true)) {
                 return;
             }
 

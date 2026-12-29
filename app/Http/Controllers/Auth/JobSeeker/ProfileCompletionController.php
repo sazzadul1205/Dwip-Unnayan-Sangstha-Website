@@ -37,7 +37,7 @@ class ProfileCompletionController extends Controller
     {
         $user = Auth::user();
 
-        if (!$user instanceof User) {
+        if (! $user instanceof User) {
             abort(401);
         }
 
@@ -106,7 +106,7 @@ class ProfileCompletionController extends Controller
                 'current_job_title' => $profile->current_job_title,
                 'photo_path' => $profile->photo_path ?? null,
                 'photo_url' => $profile->photo_path
-                    ? asset('storage/' . $profile->photo_path)
+                    ? asset('storage/'.$profile->photo_path)
                     : null,
                 'cvs' => $profile->cvs->map(function ($cv) {
                     return [
@@ -159,7 +159,7 @@ class ProfileCompletionController extends Controller
     {
         $user = Auth::user();
 
-        if (!$user instanceof User) {
+        if (! $user instanceof User) {
             abort(401);
         }
 
@@ -189,25 +189,25 @@ class ProfileCompletionController extends Controller
             'cvs.*.to_delete' => 'nullable|boolean',
 
             // Job History
-            'job_histories' => 'nullable|array|max:' . JobHistory::MAX_ENTRIES_PER_PROFILE,
+            'job_histories' => 'nullable|array|max:'.JobHistory::MAX_ENTRIES_PER_PROFILE,
             'job_histories.*.id' => 'nullable|integer',
             'job_histories.*.company_name' => 'required|string|max:255',
             'job_histories.*.position' => 'required|string|max:255',
-            'job_histories.*.starting_year' => 'required|integer|min:1900|max:' . (date('Y') + 1),
-            'job_histories.*.ending_year' => 'nullable|integer|min:1900|max:' . (date('Y') + 1),
+            'job_histories.*.starting_year' => 'required|integer|min:1900|max:'.(date('Y') + 1),
+            'job_histories.*.ending_year' => 'nullable|integer|min:1900|max:'.(date('Y') + 1),
             'job_histories.*.is_current' => 'nullable|boolean',
             'job_histories.*.to_delete' => 'nullable|boolean',
 
             // Education
-            'education_histories' => 'nullable|array|max:' . EducationHistory::MAX_ENTRIES_PER_PROFILE,
+            'education_histories' => 'nullable|array|max:'.EducationHistory::MAX_ENTRIES_PER_PROFILE,
             'education_histories.*.id' => 'nullable|integer',
             'education_histories.*.institution_name' => 'required|string|max:255',
             'education_histories.*.degree' => 'required|string|max:255',
-            'education_histories.*.passing_year' => 'required|integer|min:1900|max:' . (date('Y') + 1),
+            'education_histories.*.passing_year' => 'required|integer|min:1900|max:'.(date('Y') + 1),
             'education_histories.*.to_delete' => 'nullable|boolean',
 
             // Achievements
-            'achievements' => 'nullable|array|max:' . Achievement::MAX_ACHIEVEMENTS_PER_PROFILE,
+            'achievements' => 'nullable|array|max:'.Achievement::MAX_ACHIEVEMENTS_PER_PROFILE,
             'achievements.*.id' => 'nullable|integer',
             'achievements.*.achievement_name' => 'required|string|max:255',
             'achievements.*.achievement_details' => 'nullable|string',
@@ -249,19 +249,19 @@ class ProfileCompletionController extends Controller
                     $profile->save();
                 }
 
-                if (!empty($validated['cvs'])) {
+                if (! empty($validated['cvs'])) {
                     $this->handleCVs($profile->id, $validated['cvs']);
                 }
 
-                if (!empty($validated['job_histories'])) {
+                if (! empty($validated['job_histories'])) {
                     $this->handleJobHistories($profile->id, $validated['job_histories']);
                 }
 
-                if (!empty($validated['education_histories'])) {
+                if (! empty($validated['education_histories'])) {
                     $this->handleEducationHistories($profile->id, $validated['education_histories']);
                 }
 
-                if (!empty($validated['achievements'])) {
+                if (! empty($validated['achievements'])) {
                     $this->handleAchievements($profile->id, $validated['achievements']);
                 }
 
@@ -269,14 +269,14 @@ class ProfileCompletionController extends Controller
 
                 // Log profile completion
                 SimpleLogger::users(
-                    "✅ Profile completed: " . Auth::user()->email,
+                    '✅ Profile completed: '.Auth::user()->email,
                     [
                         'user_id' => Auth::id(),
                         'profile_id' => $profile->id,
                         'completion_percentage' => $profile->completionPercentage(),
                         'has_cv' => $profile->cvs()->count() > 0,
                         'has_job_history' => $profile->jobHistories()->count() > 0,
-                        'has_education' => $profile->educationHistories()->count() > 0
+                        'has_education' => $profile->educationHistories()->count() > 0,
                     ]
                 );
             });
@@ -288,11 +288,11 @@ class ProfileCompletionController extends Controller
             Log::error('Profile completion failed', [
                 'user_id' => $user->id,
                 'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString()
+                'trace' => $e->getTraceAsString(),
             ]);
 
             return back()->withErrors([
-                'error' => 'Failed to save profile. Please try again. ' . $e->getMessage()
+                'error' => 'Failed to save profile. Please try again. '.$e->getMessage(),
             ])->withInput();
         }
     }
@@ -305,9 +305,9 @@ class ProfileCompletionController extends Controller
         $datePrefix = date('Ymd');
         $uuid = Str::uuid();
         $extension = $photo->getClientOriginalExtension();
-        $filename = $datePrefix . '_' . $uuid . '.' . $extension;
+        $filename = $datePrefix.'_'.$uuid.'.'.$extension;
 
-        $path = 'profile_photos/' . $filename;
+        $path = 'profile_photos/'.$filename;
         Storage::disk('public')->put($path, file_get_contents($photo));
 
         return $path;
@@ -320,15 +320,16 @@ class ProfileCompletionController extends Controller
     {
         $user = Auth::user();
 
-        if (!$user instanceof User) {
+        if (! $user instanceof User) {
             abort(401);
         }
 
         $throttleKey = $this->getThrottleKey('photo', $user->id);
         if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
             Log::warning('Photo upload rate limit exceeded', ['user_id' => $user->id]);
+
             return response()->json([
-                'message' => 'Too many upload attempts. Please wait a moment.'
+                'message' => 'Too many upload attempts. Please wait a moment.',
             ], 429);
         }
 
@@ -348,9 +349,9 @@ class ProfileCompletionController extends Controller
         $datePrefix = date('Ymd');
         $uuid = Str::uuid();
         $extension = $request->file('photo')->getClientOriginalExtension();
-        $filename = $datePrefix . '_' . $uuid . '.' . $extension;
+        $filename = $datePrefix.'_'.$uuid.'.'.$extension;
 
-        $path = 'profile_photos/' . $filename;
+        $path = 'profile_photos/'.$filename;
         Storage::disk('public')->put($path, file_get_contents($request->file('photo')));
 
         $profile->photo_path = $path;
@@ -359,18 +360,18 @@ class ProfileCompletionController extends Controller
         RateLimiter::clear($throttleKey);
 
         SimpleLogger::users(
-            "📸 Profile photo uploaded: " . Auth::user()->email,
+            '📸 Profile photo uploaded: '.Auth::user()->email,
             [
                 'user_id' => Auth::id(),
-                'photo_path' => $path
+                'photo_path' => $path,
             ]
         );
 
         return response()->json([
             'success' => true,
-            'photo_url' => asset('storage/' . $path),
+            'photo_url' => asset('storage/'.$path),
             'photo_path' => $path,
-            'message' => 'Photo uploaded successfully'
+            'message' => 'Photo uploaded successfully',
         ]);
     }
 
@@ -381,7 +382,7 @@ class ProfileCompletionController extends Controller
     {
         $user = Auth::user();
 
-        if (!$user instanceof User) {
+        if (! $user instanceof User) {
             abort(401);
         }
 
@@ -395,21 +396,21 @@ class ProfileCompletionController extends Controller
             $profile->save();
 
             SimpleLogger::users(
-                "📸 Profile photo deleted: " . Auth::user()->email,
+                '📸 Profile photo deleted: '.Auth::user()->email,
                 [
-                    'user_id' => Auth::id()
+                    'user_id' => Auth::id(),
                 ]
             );
 
             return response()->json([
                 'success' => true,
-                'message' => 'Photo deleted successfully'
+                'message' => 'Photo deleted successfully',
             ]);
         }
 
         return response()->json([
             'success' => false,
-            'message' => 'No photo found to delete'
+            'message' => 'No photo found to delete',
         ], 404);
     }
 
@@ -424,7 +425,7 @@ class ProfileCompletionController extends Controller
 
         foreach ($cvs as $index => $cvData) {
             // Delete CV
-            if (!empty($cvData['to_delete']) && isset($cvData['id'])) {
+            if (! empty($cvData['to_delete']) && isset($cvData['id'])) {
                 $cv = ApplicantCv::where('id', $cvData['id'])
                     ->where('applicant_profile_id', $profileId)
                     ->first();
@@ -436,6 +437,7 @@ class ProfileCompletionController extends Controller
                     $cv->forceDelete();
                     $activeCount--;
                 }
+
                 continue;
             }
 
@@ -449,11 +451,12 @@ class ProfileCompletionController extends Controller
                     $updatePayload['order_position'] = $cvData['order_position'];
                 }
 
-                if (!empty($updatePayload)) {
+                if (! empty($updatePayload)) {
                     ApplicantCv::where('id', $cvData['id'])
                         ->where('applicant_profile_id', $profileId)
                         ->update($updatePayload);
                 }
+
                 continue;
             }
 
@@ -461,19 +464,19 @@ class ProfileCompletionController extends Controller
             if (isset($cvData['file']) && $cvData['file'] instanceof UploadedFile) {
                 if ($activeCount >= ApplicantCv::MAX_CVS_PER_PROFILE) {
                     throw ValidationException::withMessages([
-                        'cvs' => sprintf('Maximum %d active CVs allowed.', ApplicantCv::MAX_CVS_PER_PROFILE)
+                        'cvs' => sprintf('Maximum %d active CVs allowed.', ApplicantCv::MAX_CVS_PER_PROFILE),
                     ]);
                 }
 
                 $datePrefix = date('Ymd');
                 $uuid = Str::uuid();
                 $extension = $cvData['file']->getClientOriginalExtension();
-                $filename = $datePrefix . '_' . $uuid . '.' . $extension;
+                $filename = $datePrefix.'_'.$uuid.'.'.$extension;
 
-                $path = 'cvs/' . $profileId . '/' . $filename;
+                $path = 'cvs/'.$profileId.'/'.$filename;
                 Storage::disk('public')->put($path, file_get_contents($cvData['file']));
 
-                $isPrimary = !empty($cvData['is_primary']);
+                $isPrimary = ! empty($cvData['is_primary']);
 
                 $cv = ApplicantCv::create([
                     'applicant_profile_id' => $profileId,
@@ -503,15 +506,16 @@ class ProfileCompletionController extends Controller
     {
         $user = Auth::user();
 
-        if (!$user instanceof User) {
+        if (! $user instanceof User) {
             abort(401);
         }
 
         $throttleKey = $this->getThrottleKey('cv', $user->id);
         if (RateLimiter::tooManyAttempts($throttleKey, 3)) {
             Log::warning('CV upload rate limit exceeded', ['user_id' => $user->id]);
+
             return response()->json([
-                'message' => 'Too many CV upload attempts. Please wait a moment.'
+                'message' => 'Too many CV upload attempts. Please wait a moment.',
             ], 429);
         }
 
@@ -533,9 +537,9 @@ class ProfileCompletionController extends Controller
         $datePrefix = date('Ymd');
         $uuid = Str::uuid();
         $extension = $validated['cv']->getClientOriginalExtension();
-        $filename = $datePrefix . '_' . $uuid . '.' . $extension;
+        $filename = $datePrefix.'_'.$uuid.'.'.$extension;
 
-        $path = 'cvs/' . $profile->id . '/' . $filename;
+        $path = 'cvs/'.$profile->id.'/'.$filename;
         Storage::disk('public')->put($path, file_get_contents($validated['cv']));
 
         $maxPosition = ApplicantCv::where('applicant_profile_id', $profile->id)
@@ -554,12 +558,12 @@ class ProfileCompletionController extends Controller
         RateLimiter::clear($throttleKey);
 
         SimpleLogger::users(
-            "📄 CV uploaded: " . Auth::user()->email,
+            '📄 CV uploaded: '.Auth::user()->email,
             [
                 'user_id' => Auth::id(),
                 'cv_id' => $cv->id,
                 'original_name' => $cv->original_name,
-                'status' => 'pending'
+                'status' => 'pending',
             ]
         );
 
@@ -569,7 +573,7 @@ class ProfileCompletionController extends Controller
             'size' => $validated['cv']->getSize(),
             'type' => $validated['cv']->getMimeType(),
             'url' => Storage::disk('public')->exists($cv->cv_path)
-                ? asset('storage/' . $cv->cv_path)
+                ? asset('storage/'.$cv->cv_path)
                 : null,
             'is_primary' => $cv->is_primary,
             'status' => $cv->status,
@@ -585,7 +589,7 @@ class ProfileCompletionController extends Controller
     {
         $user = Auth::user();
 
-        if (!$user instanceof User) {
+        if (! $user instanceof User) {
             abort(401);
         }
 
@@ -598,11 +602,11 @@ class ProfileCompletionController extends Controller
         }
 
         SimpleLogger::users(
-            "📄 CV deleted: " . Auth::user()->email,
+            '📄 CV deleted: '.Auth::user()->email,
             [
                 'user_id' => Auth::id(),
                 'cv_id' => $cv->id,
-                'original_name' => $cv->original_name
+                'original_name' => $cv->original_name,
             ]
         );
 
@@ -619,7 +623,7 @@ class ProfileCompletionController extends Controller
     {
         $user = Auth::user();
 
-        if (!$user instanceof User) {
+        if (! $user instanceof User) {
             abort(401);
         }
 
@@ -660,7 +664,7 @@ class ProfileCompletionController extends Controller
             ApplicantCv::reorderCvs($profileId);
 
             $primary = ApplicantCv::getPrimaryCv($profileId);
-            if (!$primary) {
+            if (! $primary) {
                 $first = ApplicantCv::where('applicant_profile_id', $profileId)
                     ->where('status', 'active')
                     ->orderBy('order_position')
@@ -700,15 +704,16 @@ class ProfileCompletionController extends Controller
         $newCount = 0;
 
         foreach ($jobs as $job) {
-            if (!empty($job['to_delete']) && isset($job['id'])) {
+            if (! empty($job['to_delete']) && isset($job['id'])) {
                 JobHistory::where('id', $job['id'])
                     ->where('applicant_profile_id', $profileId)
                     ->delete();
                 $existingCount--;
+
                 continue;
             }
 
-            if (!empty($job['is_current'])) {
+            if (! empty($job['is_current'])) {
                 $job['ending_year'] = null;
             }
 
@@ -727,13 +732,14 @@ class ProfileCompletionController extends Controller
 
                 if ($existing) {
                     $existing->update($payload);
+
                     continue;
                 }
             }
 
             if (($existingCount + $newCount) >= JobHistory::MAX_ENTRIES_PER_PROFILE) {
                 throw ValidationException::withMessages([
-                    'job_histories' => sprintf('Maximum %d job history entries allowed.', JobHistory::MAX_ENTRIES_PER_PROFILE)
+                    'job_histories' => sprintf('Maximum %d job history entries allowed.', JobHistory::MAX_ENTRIES_PER_PROFILE),
                 ]);
             }
             $payload['applicant_profile_id'] = $profileId;
@@ -751,11 +757,12 @@ class ProfileCompletionController extends Controller
         $newCount = 0;
 
         foreach ($educations as $edu) {
-            if (!empty($edu['to_delete']) && isset($edu['id'])) {
+            if (! empty($edu['to_delete']) && isset($edu['id'])) {
                 EducationHistory::where('id', $edu['id'])
                     ->where('applicant_profile_id', $profileId)
                     ->delete();
                 $existingCount--;
+
                 continue;
             }
 
@@ -772,13 +779,14 @@ class ProfileCompletionController extends Controller
 
                 if ($existing) {
                     $existing->update($payload);
+
                     continue;
                 }
             }
 
             if (($existingCount + $newCount) >= EducationHistory::MAX_ENTRIES_PER_PROFILE) {
                 throw ValidationException::withMessages([
-                    'education_histories' => sprintf('Maximum %d education history entries allowed.', EducationHistory::MAX_ENTRIES_PER_PROFILE)
+                    'education_histories' => sprintf('Maximum %d education history entries allowed.', EducationHistory::MAX_ENTRIES_PER_PROFILE),
                 ]);
             }
             $payload['applicant_profile_id'] = $profileId;
@@ -796,11 +804,12 @@ class ProfileCompletionController extends Controller
         $newCount = 0;
 
         foreach ($achievements as $ach) {
-            if (!empty($ach['to_delete']) && isset($ach['id'])) {
+            if (! empty($ach['to_delete']) && isset($ach['id'])) {
                 Achievement::where('id', $ach['id'])
                     ->where('applicant_profile_id', $profileId)
                     ->delete();
                 $existingCount--;
+
                 continue;
             }
 
@@ -816,13 +825,14 @@ class ProfileCompletionController extends Controller
 
                 if ($existing) {
                     $existing->update($payload);
+
                     continue;
                 }
             }
 
             if (($existingCount + $newCount) >= Achievement::MAX_ACHIEVEMENTS_PER_PROFILE) {
                 throw ValidationException::withMessages([
-                    'achievements' => sprintf('Maximum %d achievements allowed.', Achievement::MAX_ACHIEVEMENTS_PER_PROFILE)
+                    'achievements' => sprintf('Maximum %d achievements allowed.', Achievement::MAX_ACHIEVEMENTS_PER_PROFILE),
                 ]);
             }
             $payload['applicant_profile_id'] = $profileId;
@@ -836,6 +846,6 @@ class ProfileCompletionController extends Controller
      */
     private function getThrottleKey(string $action, int $userId): string
     {
-        return 'upload_' . $action . '|' . $userId;
+        return 'upload_'.$action.'|'.$userId;
     }
 }

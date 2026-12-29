@@ -2,6 +2,8 @@
 
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schedule;
 
 // Existing inspire command
@@ -29,10 +31,10 @@ Schedule::command('frontend:clear-cache --all')
 Schedule::call(function () {
     try {
         // Warm up the home page cache
-        \Illuminate\Support\Facades\Http::timeout(5)->get(config('app.url') . '/');
-        \Illuminate\Support\Facades\Log::info('Cache warmup completed for home page');
-    } catch (\Exception $e) {
-        \Illuminate\Support\Facades\Log::warning('Cache warmup failed: ' . $e->getMessage());
+        Http::timeout(5)->get(config('app.url').'/');
+        Log::info('Cache warmup completed for home page');
+    } catch (Exception $e) {
+        Log::warning('Cache warmup failed: '.$e->getMessage());
     }
 })->dailyAt('02:05')->description('Warm up cache after clearing');
 
@@ -41,7 +43,7 @@ Schedule::call(function () {
     $memoryUsage = memory_get_usage(true) / 1024 / 1024; // MB
     if ($memoryUsage > 200) { // If memory usage > 200MB
         Artisan::call('frontend:clear-cache --all --quiet');
-        \Illuminate\Support\Facades\Log::info('Cache auto-cleared due to high memory usage: ' . round($memoryUsage, 2) . 'MB');
+        Log::info('Cache auto-cleared due to high memory usage: '.round($memoryUsage, 2).'MB');
     }
 })->everyThirtyMinutes();
 

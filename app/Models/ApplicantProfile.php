@@ -1,21 +1,19 @@
 <?php
+
 // app/Models/ApplicantProfile.php
 
 namespace App\Models;
 
 // Factories
-use Illuminate\Database\Eloquent\Factories\HasFactory;
-
-// Models
-use Illuminate\Database\Eloquent\Model;
-
-// Relations
-use Illuminate\Database\Eloquent\Relations\HasOne;
-use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
-
-// Eloquent
 use Illuminate\Database\Eloquent\Builder;
+// Models
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+// Relations
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+// Eloquent
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class ApplicantProfile extends Model
@@ -163,7 +161,7 @@ class ApplicantProfile extends Model
      */
     public function getFullNameAttribute(): string
     {
-        return trim($this->first_name . ' ' . $this->last_name);
+        return trim($this->first_name.' '.$this->last_name);
     }
 
     /* ==========================================
@@ -178,6 +176,7 @@ class ApplicantProfile extends Model
         foreach (self::REQUIRED_FIELDS as $field) {
             $query->whereNotNull($field);
         }
+
         return $query;
     }
 
@@ -195,6 +194,7 @@ class ApplicantProfile extends Model
                 return false;
             }
         }
+
         return true;
     }
 
@@ -215,7 +215,7 @@ class ApplicantProfile extends Model
 
         $filled = 0;
         foreach ($fields as $field) {
-            if (!empty($this->$field)) {
+            if (! empty($this->$field)) {
                 $filled++;
             }
         }

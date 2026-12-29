@@ -1,11 +1,11 @@
 <?php
+
 // database/seeders/pages/PagesTableSeeder.php
 
 namespace Database\Seeders\pages;
 
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
-use Carbon\Carbon;
 
 class PagesTableSeeder extends Seeder
 {

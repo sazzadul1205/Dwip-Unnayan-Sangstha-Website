@@ -10,30 +10,30 @@ use Illuminate\Queue\SerializesModels;
 
 class NewsletterTestEmail extends Mailable
 {
-  use Queueable, SerializesModels;
+    use Queueable, SerializesModels;
 
-  public string $subjectLine;
+    public string $subjectLine;
 
-  public function __construct(string $subjectLine = 'Newsletter Test Email')
-  {
-    $this->subjectLine = $subjectLine;
-  }
+    public function __construct(string $subjectLine = 'Newsletter Test Email')
+    {
+        $this->subjectLine = $subjectLine;
+    }
 
-  public function envelope(): Envelope
-  {
-    return new Envelope(
-      subject: $this->subjectLine,
-    );
-  }
+    public function envelope(): Envelope
+    {
+        return new Envelope(
+            subject: $this->subjectLine,
+        );
+    }
 
-  public function content(): Content
-  {
-    return new Content(
-      view: 'emails.newsletter-test',
-      with: [
-        'subject' => $this->subjectLine,
-        'year' => now()->year,
-      ],
-    );
-  }
+    public function content(): Content
+    {
+        return new Content(
+            view: 'emails.newsletter-test',
+            with: [
+                'subject' => $this->subjectLine,
+                'year' => now()->year,
+            ],
+        );
+    }
 }

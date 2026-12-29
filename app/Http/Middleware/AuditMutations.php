@@ -48,7 +48,7 @@ class AuditMutations
     {
         $response = $next($request);
 
-        if (!in_array($request->method(), self::MUTATING, true)) {
+        if (! in_array($request->method(), self::MUTATING, true)) {
             return $response;
         }
 

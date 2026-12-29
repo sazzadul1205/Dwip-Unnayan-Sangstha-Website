@@ -27,9 +27,7 @@ use Inertia\Response;
  */
 class AssetManagerController extends Controller
 {
-    public function __construct(private readonly AssetLibrary $library)
-    {
-    }
+    public function __construct(private readonly AssetLibrary $library) {}
 
     public function index(Request $request): Response|RedirectResponse
     {
@@ -104,7 +102,7 @@ class AssetManagerController extends Controller
 
         return response()->json([
             'asset' => $all,
-            'disk_path' => str_replace(base_path() . DIRECTORY_SEPARATOR, '', $resolved['absolute']),
+            'disk_path' => str_replace(base_path().DIRECTORY_SEPARATOR, '', $resolved['absolute']),
         ]);
     }
 
@@ -142,11 +140,13 @@ class AssetManagerController extends Controller
 
             if ($resolved === null) {
                 $failed[] = $id;
+
                 continue;
             }
 
             if (($byId[$id]['deletable'] ?? false) === false) {
                 $protected[] = $id;
+
                 continue;
             }
 
@@ -167,11 +167,13 @@ class AssetManagerController extends Controller
 
             if ($state === 'unknown') {
                 $unknown[] = $id;
+
                 continue;
             }
 
             if ($isReferenced && ! $force) {
                 $skipped[] = $id;
+
                 continue;
             }
 
@@ -187,24 +189,24 @@ class AssetManagerController extends Controller
         $parts = [];
 
         if ($deleted !== []) {
-            $parts[] = count($deleted) . ' file' . (count($deleted) === 1 ? '' : 's') . ' deleted';
+            $parts[] = count($deleted).' file'.(count($deleted) === 1 ? '' : 's').' deleted';
         }
         if ($skipped !== []) {
-            $parts[] = count($skipped) . ' still referenced — use force to remove';
+            $parts[] = count($skipped).' still referenced — use force to remove';
         }
         if ($protected !== []) {
-            $parts[] = count($protected) . ' protected file' . (count($protected) === 1 ? '' : 's') . ' skipped';
+            $parts[] = count($protected).' protected file'.(count($protected) === 1 ? '' : 's').' skipped';
         }
         if ($unknown !== []) {
-            $parts[] = count($unknown) . ' could not be checked for use — the reference scan was incomplete, so they were left alone';
+            $parts[] = count($unknown).' could not be checked for use — the reference scan was incomplete, so they were left alone';
         }
         if ($failed !== []) {
-            $parts[] = count($failed) . ' could not be removed';
+            $parts[] = count($failed).' could not be removed';
         }
 
         $message = $parts === []
             ? 'Nothing was deleted.'
-            : ucfirst(implode('. ', $parts)) . '.';
+            : ucfirst(implode('. ', $parts)).'.';
 
         return back()->with(
             $failed === [] && $skipped === [] && $protected === [] && $unknown === [] ? 'success' : 'error',

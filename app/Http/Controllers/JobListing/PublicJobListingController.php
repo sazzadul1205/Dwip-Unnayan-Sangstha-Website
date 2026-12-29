@@ -2,26 +2,27 @@
 
 namespace App\Http\Controllers\JobListing;
 
-use Inertia\Inertia;
+use App\Http\Controllers\Controller;
+use App\Models\JobCategory;
+use App\Models\JobListing;
+use App\Models\JobView;
+use App\Models\Location;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
-use App\Http\Controllers\Controller;
-use App\Models\JobView;
-use App\Models\Location;
-use App\Models\JobListing;
-use App\Models\JobCategory;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Collection;
-use Illuminate\Http\JsonResponse;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class PublicJobListingController extends Controller
 {
     /**
      * Display public job listings.
      */
-    public function index(Request $request): \Inertia\Response
+    public function index(Request $request): Response
     {
         $query = JobListing::where('is_active', true)
             ->whereNull('deleted_at')
@@ -35,19 +36,19 @@ class PublicJobListingController extends Controller
             $query->where(function ($q) use ($search) {
                 $q->where('title', 'like', "%{$search}%")
                     ->orWhere('description', 'like', "%{$search}%")
-                    ->orWhereHas('category', fn($cat) => $cat->where('name', 'like', "%{$search}%"))
-                    ->orWhereHas('locations', fn($loc) => $loc->where('name', 'like', "%{$search}%"));
+                    ->orWhereHas('category', fn ($cat) => $cat->where('name', 'like', "%{$search}%"))
+                    ->orWhereHas('locations', fn ($loc) => $loc->where('name', 'like', "%{$search}%"));
             });
         }
 
         // Category filter
         if ($request->filled('category')) {
-            $query->whereHas('category', fn($q) => $q->where('slug', $request->category));
+            $query->whereHas('category', fn ($q) => $q->where('slug', $request->category));
         }
 
         // Location filter
         if ($request->filled('location')) {
-            $query->whereHas('locations', fn($q) => $q->where('locations.id', $request->location));
+            $query->whereHas('locations', fn ($q) => $q->where('locations.id', $request->location));
         }
 
         // Job type filter
@@ -72,7 +73,7 @@ class PublicJobListingController extends Controller
         $sort = $request->input('sort', 'latest');
         $this->applyPublicSorting($query, $sort);
 
-        $jobListings = $query->paginate(12)->through(fn($job) => $this->formatPublicJobListing($job));
+        $jobListings = $query->paginate(12)->through(fn ($job) => $this->formatPublicJobListing($job));
 
         // Filter data
         $categories = $this->getCategoriesWithCounts();
@@ -97,7 +98,7 @@ class PublicJobListingController extends Controller
                 'experience_level',
                 'salary_min',
                 'salary_max',
-                'sort'
+                'sort',
             ]),
             'stats' => $stats,
         ]);
@@ -106,7 +107,7 @@ class PublicJobListingController extends Controller
     /**
      * Display a single job listing.
      */
-    public function show(string $slug): \Inertia\Response
+    public function show(string $slug): Response
     {
         $jobListing = JobListing::where('slug', $slug)
             ->where('is_active', true)
@@ -128,7 +129,7 @@ class PublicJobListingController extends Controller
             $existingApplication = $jobListing->applications()
                 ->where('user_id', Auth::id())
                 ->first();
-            $hasApplied = !is_null($existingApplication);
+            $hasApplied = ! is_null($existingApplication);
         }
 
         // Application stats
@@ -167,7 +168,7 @@ class PublicJobListingController extends Controller
                 ->get();
 
             return response()->json(
-                $popularJobs->map(fn(JobListing $job) => $this->formatPublicApiJob($job))->values()
+                $popularJobs->map(fn (JobListing $job) => $this->formatPublicApiJob($job))->values()
             );
         });
     }
@@ -189,7 +190,7 @@ class PublicJobListingController extends Controller
                 ->get();
 
             return response()->json(
-                $trendingJobs->map(fn(JobListing $job) => $this->formatPublicApiJob($job))->values()
+                $trendingJobs->map(fn (JobListing $job) => $this->formatPublicApiJob($job))->values()
             );
         });
     }
@@ -251,7 +252,7 @@ class PublicJobListingController extends Controller
             ->active()
             ->orderBy('name')
             ->get()
-            ->map(fn($category) => [
+            ->map(fn ($category) => [
                 'id' => $category->id,
                 'name' => $category->name,
                 'slug' => $category->slug,
@@ -277,7 +278,7 @@ class PublicJobListingController extends Controller
             ->active()
             ->orderBy('name')
             ->get()
-            ->map(fn($location) => [
+            ->map(fn ($location) => [
                 'id' => $location->id,
                 'name' => $location->name,
                 'job_listings_count' => $location->job_listings_count,
@@ -375,7 +376,7 @@ class PublicJobListingController extends Controller
     private function formatPublicJobListing(JobListing $jobListing): array
     {
         $description = strip_tags($jobListing->description);
-        $truncated = substr($description, 0, 150) . (strlen($description) > 150 ? '...' : '');
+        $truncated = substr($description, 0, 150).(strlen($description) > 150 ? '...' : '');
 
         return [
             'id' => $jobListing->id,
@@ -396,7 +397,7 @@ class PublicJobListingController extends Controller
                 'name' => $jobListing->category->name,
                 'slug' => $jobListing->category->slug,
             ] : null,
-            'locations' => $jobListing->locations->map(fn($location) => [
+            'locations' => $jobListing->locations->map(fn ($location) => [
                 'id' => $location->id,
                 'name' => $location->name,
             ]),
@@ -445,7 +446,7 @@ class PublicJobListingController extends Controller
                 'name' => $jobListing->category->name,
                 'slug' => $jobListing->category->slug,
             ] : null,
-            'locations' => $jobListing->locations->map(fn($location) => [
+            'locations' => $jobListing->locations->map(fn ($location) => [
                 'id' => $location->id,
                 'name' => $location->name,
             ]),
@@ -467,7 +468,7 @@ class PublicJobListingController extends Controller
             ->where('ip_address', $ipAddress)
             ->exists();
 
-        if (!$alreadyViewed) {
+        if (! $alreadyViewed) {
             JobView::recordView($jobListing->id, Auth::id(), $ipAddress);
             $jobListing->incrementViews();
             $jobListing->refresh();
@@ -531,7 +532,7 @@ class PublicJobListingController extends Controller
             ->get();
 
         return $relatedJobs
-            ->map(fn(JobListing $job) => $this->formatPublicJobListing($job))
+            ->map(fn (JobListing $job) => $this->formatPublicJobListing($job))
             ->toArray();
     }
 }

@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -56,14 +57,14 @@ class LogController extends Controller
      */
     public function index(Request $request): Response|RedirectResponse
     {
-        if (!$this->can('logs.view')) {
+        if (! $this->can('logs.view')) {
             return $this->deny('You do not have permission to view system logs.');
         }
 
         $type = $request->input('type', 'security');
         $limit = min((int) $request->input('limit', 200), 5000);
 
-        $cacheKey = 'log_viewer_' . $type . '_' . $limit;
+        $cacheKey = 'log_viewer_'.$type.'_'.$limit;
 
         $data = Cache::remember($cacheKey, $this->cacheDuration, function () use ($type, $limit) {
             return [
@@ -88,17 +89,17 @@ class LogController extends Controller
      */
     public function show(string $type, int $line): JsonResponse|RedirectResponse
     {
-        if (!$this->can('logs.view')) {
+        if (! $this->can('logs.view')) {
             return response()->json(['error' => 'Unauthorized'], 403);
         }
 
-        if (!array_key_exists($type, $this->logTypes)) {
+        if (! array_key_exists($type, $this->logTypes)) {
             return response()->json(['error' => 'Invalid log type'], 400);
         }
 
         $filePath = storage_path("logs/{$type}.log");
 
-        if (!file_exists($filePath)) {
+        if (! file_exists($filePath)) {
             return response()->json(['error' => 'Log file not found'], 404);
         }
 
@@ -118,7 +119,7 @@ class LogController extends Controller
 
         $parsed = $this->parseLogLine($rawLine);
 
-        if (!$parsed) {
+        if (! $parsed) {
             return response()->json([
                 'type' => $type,
                 'line' => $line,
@@ -141,7 +142,7 @@ class LogController extends Controller
      */
     public function export(Request $request): BinaryFileResponse|StreamedResponse|RedirectResponse
     {
-        if (!$this->can('logs.export')) {
+        if (! $this->can('logs.export')) {
             return $this->deny('You do not have permission to export logs.');
         }
 
@@ -149,13 +150,13 @@ class LogController extends Controller
         $exportLimit = (int) config('system-logs.export_limit', 5000);
         $limit = min((int) $request->input('limit', $exportLimit), 50000);
 
-        if (!array_key_exists($type, $this->logTypes)) {
+        if (! array_key_exists($type, $this->logTypes)) {
             return back()->with('error', 'Invalid log type.');
         }
 
         $logs = $this->readLogFile($type, $limit);
 
-        $filename = "{$type}_logs_" . now()->format('Y-m-d_H-i-s') . '.csv';
+        $filename = "{$type}_logs_".now()->format('Y-m-d_H-i-s').'.csv';
 
         $callback = function () use ($logs) {
             $handle = fopen('php://output', 'w');
@@ -190,7 +191,7 @@ class LogController extends Controller
 
         return response()->streamDownload($callback, $filename, [
             'Content-Type' => 'text/csv',
-            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
         ]);
     }
 
@@ -199,7 +200,7 @@ class LogController extends Controller
      */
     public function clear(Request $request): RedirectResponse
     {
-        if (!$this->can('logs.clear')) {
+        if (! $this->can('logs.clear')) {
             return redirect()->back()->with('error', 'You do not have permission to clear logs.');
         }
 
@@ -208,7 +209,7 @@ class LogController extends Controller
         $type = $request->input('type', 'security');
         $filePath = storage_path("logs/{$type}.log");
 
-        if (!array_key_exists($type, $this->logTypes)) {
+        if (! array_key_exists($type, $this->logTypes)) {
             return back()->with('error', 'Invalid log type.');
         }
 
@@ -236,7 +237,7 @@ class LogController extends Controller
      */
     public function stats(Request $request): JsonResponse
     {
-        if (!$this->can('logs.view')) {
+        if (! $this->can('logs.view')) {
             return response()->json(['error' => 'Unauthorized'], 403);
         }
 
@@ -304,7 +305,7 @@ class LogController extends Controller
         $key = $this->getThrottleKey($action, $userId);
 
         if (RateLimiter::tooManyAttempts($key, $this->rateLimitAttempts)) {
-            throw \Illuminate\Validation\ValidationException::withMessages([
+            throw ValidationException::withMessages([
                 'rate_limit' => 'Too many attempts. Please wait a moment.',
             ]);
         }
@@ -314,7 +315,7 @@ class LogController extends Controller
 
     private function getThrottleKey(string $action, ?int $userId = null): string
     {
-        return "log_{$action}|" . ($userId ?? 'system');
+        return "log_{$action}|".($userId ?? 'system');
     }
 
     /**
@@ -324,7 +325,7 @@ class LogController extends Controller
     {
         foreach (array_keys($this->logTypes) as $type) {
             for ($i = 0; $i <= 5000; $i += 200) {
-                Cache::forget('log_viewer_' . $type . '_' . $i);
+                Cache::forget('log_viewer_'.$type.'_'.$i);
             }
         }
         Cache::forget('log_stats');
@@ -360,7 +361,7 @@ class LogController extends Controller
     {
         $filePath = storage_path("logs/{$type}.log");
 
-        if (!file_exists($filePath)) {
+        if (! file_exists($filePath)) {
             return [];
         }
 
@@ -373,10 +374,10 @@ class LogController extends Controller
         $lineNumber = $start + 1;
         $logs = [];
 
-        while (!$file->eof()) {
+        while (! $file->eof()) {
             $line = trim($file->fgets());
 
-            if (!empty($line)) {
+            if (! empty($line)) {
                 $parsed = $this->parseLogLine($line);
                 if ($parsed) {
                     $parsed['line'] = $lineNumber;
@@ -416,7 +417,7 @@ class LogController extends Controller
             'email' => $matches[3] ?? 'system',
             'ip' => $matches[4] ?? '0.0.0.0',
             'message' => $message,
-            'context' => !empty($matches[6]) ? json_decode($matches[6], true) : null,
+            'context' => ! empty($matches[6]) ? json_decode($matches[6], true) : null,
             'is_highlighted' => $this->isHighlighted($message),
         ];
     }
@@ -449,7 +450,7 @@ class LogController extends Controller
     {
         $filePath = storage_path("logs/{$type}.log");
 
-        if (!file_exists($filePath)) {
+        if (! file_exists($filePath)) {
             return [
                 'exists' => false,
                 'size' => '0 B',
@@ -472,14 +473,15 @@ class LogController extends Controller
     private function formatBytes(int|float $bytes): string
     {
         if ($bytes >= 1073741824) {
-            return number_format($bytes / 1073741824, 2) . ' GB';
+            return number_format($bytes / 1073741824, 2).' GB';
         }
         if ($bytes >= 1048576) {
-            return number_format($bytes / 1048576, 2) . ' MB';
+            return number_format($bytes / 1048576, 2).' MB';
         }
         if ($bytes >= 1024) {
-            return number_format($bytes / 1024, 2) . ' KB';
+            return number_format($bytes / 1024, 2).' KB';
         }
-        return $bytes . ' B';
+
+        return $bytes.' B';
     }
 }

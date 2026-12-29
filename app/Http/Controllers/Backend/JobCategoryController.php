@@ -37,7 +37,7 @@ class JobCategoryController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('categories.view')) {
+        if (! $user->hasPermission('categories.view')) {
             return redirect()->route('unauthorized.access')
                 ->with('error', 'You do not have permission to view categories.');
         }
@@ -86,6 +86,7 @@ class JobCategoryController extends Controller
 
         return Inertia::render('Backend/JobCategories/Index', $data);
     }
+
     /**
      * Store a new category – with rate limiting.
      */
@@ -93,7 +94,7 @@ class JobCategoryController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('categories.create')) {
+        if (! $user->hasPermission('categories.create')) {
             return redirect()->back()->with('error', 'You do not have permission to create categories.');
         }
 
@@ -130,8 +131,9 @@ class JobCategoryController extends Controller
         } catch (ValidationException $e) {
             return back()->withErrors($e->errors())->withInput();
         } catch (\Exception $e) {
-            Log::error('Category creation failed: ' . $e->getMessage());
-            return back()->with('error', 'Failed to create category: ' . $e->getMessage())->withInput();
+            Log::error('Category creation failed: '.$e->getMessage());
+
+            return back()->with('error', 'Failed to create category: '.$e->getMessage())->withInput();
         }
     }
 
@@ -142,7 +144,7 @@ class JobCategoryController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('categories.edit')) {
+        if (! $user->hasPermission('categories.edit')) {
             return redirect()->back()->with('error', 'You do not have permission to edit categories.');
         }
 
@@ -152,7 +154,7 @@ class JobCategoryController extends Controller
             $jobCategory = JobCategory::findOrFail($category);
 
             $validated = $request->validate([
-                'name' => 'required|string|max:255|unique:job_categories,name,' . $jobCategory->id,
+                'name' => 'required|string|max:255|unique:job_categories,name,'.$jobCategory->id,
                 'is_active' => 'nullable|boolean',
             ]);
 
@@ -194,8 +196,9 @@ class JobCategoryController extends Controller
         } catch (ValidationException $e) {
             return back()->withErrors($e->errors())->withInput();
         } catch (\Exception $e) {
-            Log::error('Category update failed: ' . $e->getMessage());
-            return back()->with('error', 'Failed to update category: ' . $e->getMessage())->withInput();
+            Log::error('Category update failed: '.$e->getMessage());
+
+            return back()->with('error', 'Failed to update category: '.$e->getMessage())->withInput();
         }
     }
 
@@ -206,7 +209,7 @@ class JobCategoryController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('categories.toggle_active')) {
+        if (! $user->hasPermission('categories.toggle_active')) {
             return redirect()->back()->with('error', 'You do not have permission to change category status.');
         }
 
@@ -214,7 +217,7 @@ class JobCategoryController extends Controller
 
         try {
             $jobCategory = JobCategory::findOrFail($category);
-            $newStatus = !$jobCategory->is_active;
+            $newStatus = ! $jobCategory->is_active;
             $jobCategory->update(['is_active' => $newStatus]);
 
             // ✅ Clear ALL cache keys
@@ -234,9 +237,10 @@ class JobCategoryController extends Controller
                 ]
             );
 
-            return redirect()->back()->with('success', "Category has been " . $statusText . ".");
+            return redirect()->back()->with('success', 'Category has been '.$statusText.'.');
         } catch (\Exception $e) {
-            Log::error('Failed to toggle category status: ' . $e->getMessage());
+            Log::error('Failed to toggle category status: '.$e->getMessage());
+
             return redirect()->back()->with('error', 'Failed to update category status.');
         }
     }
@@ -248,7 +252,7 @@ class JobCategoryController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('categories.delete')) {
+        if (! $user->hasPermission('categories.delete')) {
             return redirect()->back()->with('error', 'You do not have permission to delete categories.');
         }
 
@@ -282,8 +286,9 @@ class JobCategoryController extends Controller
 
             return redirect()->back()->with('success', "Category '{$categoryName}' moved to trash.");
         } catch (\Exception $e) {
-            Log::error('Failed to delete category: ' . $e->getMessage());
-            return redirect()->back()->with('error', 'Failed to delete category: ' . $e->getMessage());
+            Log::error('Failed to delete category: '.$e->getMessage());
+
+            return redirect()->back()->with('error', 'Failed to delete category: '.$e->getMessage());
         }
     }
 
@@ -294,7 +299,7 @@ class JobCategoryController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('categories.restore')) {
+        if (! $user->hasPermission('categories.restore')) {
             return redirect()->back()->with('error', 'You do not have permission to restore categories.');
         }
 
@@ -330,8 +335,9 @@ class JobCategoryController extends Controller
 
             return redirect()->back()->with('success', "Category '{$categoryName}' restored successfully.");
         } catch (\Exception $e) {
-            Log::error('Failed to restore category: ' . $e->getMessage());
-            return redirect()->back()->with('error', 'Failed to restore category: ' . $e->getMessage());
+            Log::error('Failed to restore category: '.$e->getMessage());
+
+            return redirect()->back()->with('error', 'Failed to restore category: '.$e->getMessage());
         }
     }
 
@@ -342,7 +348,7 @@ class JobCategoryController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('categories.force_delete')) {
+        if (! $user->hasPermission('categories.force_delete')) {
             return redirect()->back()->with('error', 'You do not have permission to permanently delete categories.');
         }
 
@@ -375,8 +381,9 @@ class JobCategoryController extends Controller
 
             return redirect()->back()->with('success', "Category '{$categoryName}' has been permanently deleted.");
         } catch (\Exception $e) {
-            Log::error('Failed to force delete category: ' . $e->getMessage());
-            return redirect()->back()->with('error', 'Failed to permanently delete category: ' . $e->getMessage());
+            Log::error('Failed to force delete category: '.$e->getMessage());
+
+            return redirect()->back()->with('error', 'Failed to permanently delete category: '.$e->getMessage());
         }
     }
 
@@ -388,7 +395,7 @@ class JobCategoryController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('categories.bulk_delete')) {
+        if (! $user->hasPermission('categories.bulk_delete')) {
             return redirect()->back()->with('error', 'You do not have permission to bulk delete categories.');
         }
 
@@ -404,14 +411,16 @@ class JobCategoryController extends Controller
 
         foreach ($validated['category_ids'] as $categoryId) {
             $category = JobCategory::find($categoryId);
-            if (!$category) {
+            if (! $category) {
                 $failed[] = "Category ID {$categoryId} not found";
+
                 continue;
             }
 
             $jobCount = $category->jobListings()->count();
             if ($jobCount > 0) {
                 $failed[] = "{$category->name} (used in {$jobCount} job(s))";
+
                 continue;
             }
 
@@ -430,12 +439,12 @@ class JobCategoryController extends Controller
         RateLimiter::clear($this->getThrottleKey('category_bulk_delete', $user->id));
 
         $message = "{$deletedCount} category(ies) moved to trash successfully.";
-        if (!empty($failed)) {
-            $message .= " Failed: " . implode(', ', $failed);
+        if (! empty($failed)) {
+            $message .= ' Failed: '.implode(', ', $failed);
         }
 
         SimpleLogger::cms(
-            "Bulk delete categories",
+            'Bulk delete categories',
             [
                 'deleted_count' => $deletedCount,
                 'failed' => $failed,
@@ -451,7 +460,7 @@ class JobCategoryController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('categories.bulk_restore')) {
+        if (! $user->hasPermission('categories.bulk_restore')) {
             return redirect()->back()->with('error', 'You do not have permission to bulk restore categories.');
         }
 
@@ -472,7 +481,7 @@ class JobCategoryController extends Controller
         RateLimiter::clear($this->getThrottleKey('category_bulk_restore', $user->id));
 
         SimpleLogger::cms(
-            "Bulk restore categories",
+            'Bulk restore categories',
             [
                 'restored_count' => $restoredCount,
                 'category_ids' => $validated['category_ids'],
@@ -488,7 +497,7 @@ class JobCategoryController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('categories.bulk_force_delete')) {
+        if (! $user->hasPermission('categories.bulk_force_delete')) {
             return redirect()->back()->with('error', 'You do not have permission to permanently delete categories.');
         }
 
@@ -504,14 +513,16 @@ class JobCategoryController extends Controller
 
         foreach ($validated['category_ids'] as $categoryId) {
             $category = JobCategory::onlyTrashed()->find($categoryId);
-            if (!$category) {
+            if (! $category) {
                 $failed[] = "Category ID {$categoryId} not found or not in trash";
+
                 continue;
             }
 
             $jobCount = $category->jobListings()->count();
             if ($jobCount > 0) {
                 $failed[] = "{$category->name} (used in {$jobCount} job(s))";
+
                 continue;
             }
 
@@ -530,12 +541,12 @@ class JobCategoryController extends Controller
         RateLimiter::clear($this->getThrottleKey('category_bulk_force_delete', $user->id));
 
         $message = "{$deletedCount} category(ies) permanently deleted.";
-        if (!empty($failed)) {
-            $message .= " Failed: " . implode(', ', $failed);
+        if (! empty($failed)) {
+            $message .= ' Failed: '.implode(', ', $failed);
         }
 
         SimpleLogger::cms(
-            "Bulk force delete categories",
+            'Bulk force delete categories',
             [
                 'deleted_count' => $deletedCount,
                 'failed' => $failed,
@@ -551,7 +562,7 @@ class JobCategoryController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('categories.bulk_activate')) {
+        if (! $user->hasPermission('categories.bulk_activate')) {
             return redirect()->back()->with('error', 'You do not have permission to bulk activate categories.');
         }
 
@@ -572,7 +583,7 @@ class JobCategoryController extends Controller
         RateLimiter::clear($this->getThrottleKey('category_bulk_activate', $user->id));
 
         SimpleLogger::cms(
-            "Bulk activate categories",
+            'Bulk activate categories',
             [
                 'activated_count' => $updatedCount,
                 'category_ids' => $validated['category_ids'],
@@ -588,7 +599,7 @@ class JobCategoryController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('categories.bulk_deactivate')) {
+        if (! $user->hasPermission('categories.bulk_deactivate')) {
             return redirect()->back()->with('error', 'You do not have permission to bulk deactivate categories.');
         }
 
@@ -609,7 +620,7 @@ class JobCategoryController extends Controller
         RateLimiter::clear($this->getThrottleKey('category_bulk_deactivate', $user->id));
 
         SimpleLogger::cms(
-            "Bulk deactivate categories",
+            'Bulk deactivate categories',
             [
                 'deactivated_count' => $updatedCount,
                 'category_ids' => $validated['category_ids'],
@@ -628,7 +639,7 @@ class JobCategoryController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('categories.get_active')) {
+        if (! $user->hasPermission('categories.get_active')) {
             return response()->json(['error' => 'Unauthorized'], 403);
         }
 
@@ -649,9 +660,10 @@ class JobCategoryController extends Controller
     private function getAuthUser(): User
     {
         $user = Auth::user();
-        if (!$user instanceof User) {
+        if (! $user instanceof User) {
             abort(401, 'Unauthenticated');
         }
+
         return $user;
     }
 
@@ -692,14 +704,6 @@ class JobCategoryController extends Controller
     }
 
     /**
-     * Clear category cache keys (legacy method - kept for compatibility).
-     */
-    private function clearCache(): void
-    {
-        $this->clearAllCache();
-    }
-
-    /**
      * Generate a unique slug.
      */
     private function generateUniqueSlug(string $name, ?int $excludeId = null): string
@@ -709,10 +713,10 @@ class JobCategoryController extends Controller
         $counter = 1;
 
         while (JobCategory::where('slug', $slug)
-            ->when($excludeId, fn($q) => $q->where('id', '!=', $excludeId))
+            ->when($excludeId, fn ($q) => $q->where('id', '!=', $excludeId))
             ->exists()
         ) {
-            $slug = $originalSlug . '-' . $counter;
+            $slug = $originalSlug.'-'.$counter;
             $counter++;
         }
 

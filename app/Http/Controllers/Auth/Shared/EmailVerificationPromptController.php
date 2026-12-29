@@ -19,10 +19,11 @@ class EmailVerificationPromptController extends Controller
             // For job-seekers, check profile completion
             if ($user->hasRole('job-seeker')) {
                 $profile = ApplicantProfile::where('user_id', $user->id)->first();
-                if (!$profile || !$profile->isComplete()) {
+                if (! $profile || ! $profile->isComplete()) {
                     return redirect()->route('profile.complete');
                 }
             }
+
             return redirect()->route('backend.dashboard');
         }
 

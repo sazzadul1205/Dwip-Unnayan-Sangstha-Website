@@ -10,6 +10,7 @@ use App\Services\SimpleLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -53,51 +54,48 @@ class RoleController extends Controller
     }
 
     /**
-     * Get the maximum role level the current user can create/edit.
+     * Resolve the current user's effective privilege level (higher = more access).
      */
-    private function getMaxAllowedLevel(): int
+    private function resolveUserLevel(User $user): int
     {
-        $user = $this->getAuthUser();
-        return 100;
+        if ($user->hasRole('super-admin')) {
+            return 100;
+        }
+
+        return (int) ($user->getPrimaryRole()?->level ?? 0);
     }
 
     /**
      * Validate role level against privilege escalation.
+     * Higher numeric level means higher privilege (e.g. super-admin = 100, admin = 90, employer = 50, job-seeker = 20).
      */
     private function validateRoleLevel(int $level): void
     {
-        $user = $this->getAuthUser();
-        $userLevel = $user->role?->level ?? 100;
+        $userLevel = $this->resolveUserLevel($this->getAuthUser());
 
-        // Super admin (level 100) can create roles 1–99
-        if ($userLevel === 100) {
-            if ($level < 1) {
-                throw ValidationException::withMessages([
-                    'level' => 'Role level cannot be less than 1.',
-                ]);
-            }
+        if ($level < 1) {
+            throw ValidationException::withMessages([
+                'level' => 'Role level cannot be less than 1.',
+            ]);
+        }
+
+        if ($userLevel >= 100) {
             if ($level >= 100) {
                 throw ValidationException::withMessages([
                     'level' => 'You cannot create a role with level 100 or higher. Maximum role level for new roles is 99.',
                 ]);
             }
+
             return;
         }
 
-        // Non‑super‑admin users (levels 1–99) can only create roles with HIGHER numbers (LOWER access)
-        if ($level <= $userLevel) {
+        if ($level >= $userLevel) {
             throw ValidationException::withMessages([
                 'level' => sprintf(
-                    'You cannot create a role with level %d. You can only create roles with a higher level number (lower access) than your own level (%d).',
+                    'You cannot create a role with level %d. You can only assign a level lower than your own (%d).',
                     $level,
                     $userLevel
                 ),
-            ]);
-        }
-
-        if ($level > 100) {
-            throw ValidationException::withMessages([
-                'level' => 'Role level cannot exceed 100.',
             ]);
         }
     }
@@ -113,7 +111,7 @@ class RoleController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('roles.view')) {
+        if (! $user->hasPermission('roles.view')) {
             return redirect()->route('unauthorized.access')
                 ->with('error', 'You do not have permission to view roles.');
         }
@@ -201,22 +199,22 @@ class RoleController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('roles.create')) {
+        if (! $user->hasPermission('roles.create')) {
             return redirect()->route('unauthorized.access')
                 ->with('error', 'You do not have permission to create roles.');
         }
 
         $permissions = $this->getPermissionsGroupedByModule();
         $existingLevels = Role::select('level', 'name')->orderBy('level')->get();
-        $currentUserLevel = $user->role?->level ?? 100;
+        $currentUserLevel = $this->resolveUserLevel($user);
 
         return Inertia::render('Backend/Roles/Create', [
             'permissions' => $permissions,
             'existingLevels' => $existingLevels,
             'accessLevels' => $this->getAccessLevels(),
-            'maxAllowedLevel' => 100,
+            'maxAllowedLevel' => max(1, $currentUserLevel - 1),
             'currentUserLevel' => $currentUserLevel,
-            'minAllowedLevel' => $currentUserLevel + 1,
+            'minAllowedLevel' => 1,
         ]);
     }
 
@@ -227,7 +225,7 @@ class RoleController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('roles.store')) {
+        if (! $user->hasPermission('roles.store')) {
             return redirect()->back()->with('error', 'You do not have permission to store roles.');
         }
 
@@ -264,7 +262,7 @@ class RoleController extends Controller
             ]);
 
             // Sync permissions
-            if (!empty($validated['permissions'])) {
+            if (! empty($validated['permissions'])) {
                 $permissionsWithGranted = [];
                 foreach ($validated['permissions'] as $permissionId) {
                     $permissionsWithGranted[$permissionId] = ['granted' => true];
@@ -273,7 +271,7 @@ class RoleController extends Controller
             }
 
             // Set module access levels
-            if (!empty($validated['module_access'])) {
+            if (! empty($validated['module_access'])) {
                 foreach ($validated['module_access'] as $moduleAccess) {
                     $role->setModuleAccess($moduleAccess['module'], $moduleAccess['access_level']);
                 }
@@ -301,8 +299,9 @@ class RoleController extends Controller
             throw $e;
         } catch (\Exception $e) {
             DB::rollBack();
-            Log::error('Failed to create role: ' . $e->getMessage());
-            return back()->with('error', 'Failed to create role: ' . $e->getMessage())->withInput();
+            Log::error('Failed to create role: '.$e->getMessage());
+
+            return back()->with('error', 'Failed to create role: '.$e->getMessage())->withInput();
         }
     }
 
@@ -317,7 +316,7 @@ class RoleController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('roles.show')) {
+        if (! $user->hasPermission('roles.show')) {
             return redirect()->route('unauthorized.access')
                 ->with('error', 'You do not have permission to view role details.');
         }
@@ -329,11 +328,11 @@ class RoleController extends Controller
             ->with('applicantProfile')
             ->limit(10)
             ->get()
-            ->map(fn($user) => [
+            ->map(fn ($user) => [
                 'id' => $user->id,
                 'name' => $user->name,
                 'email' => $user->email,
-                'role' => $user->role,
+                'role' => $user->getPrimaryRole()?->name,
                 'profile_completed' => $user->applicantProfile ? true : false,
             ]);
 
@@ -344,9 +343,9 @@ class RoleController extends Controller
             ->orderBy('name')
             ->get()
             ->groupBy('module')
-            ->map(fn($perms, $module) => [
+            ->map(fn ($perms, $module) => [
                 'module' => $module,
-                'permissions' => $perms->map(fn($p) => [
+                'permissions' => $perms->map(fn ($p) => [
                     'id' => $p->id,
                     'name' => $p->name,
                     'slug' => $p->slug,
@@ -355,7 +354,7 @@ class RoleController extends Controller
                 ]),
             ])->values();
 
-        $moduleAccess = $role->moduleAccess()->get()->map(fn($access) => [
+        $moduleAccess = $role->moduleAccess()->get()->map(fn ($access) => [
             'module' => $access->module,
             'access_level' => $access->access_level,
         ]);
@@ -399,7 +398,7 @@ class RoleController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('roles.edit')) {
+        if (! $user->hasPermission('roles.edit')) {
             return redirect()->route('unauthorized.access')
                 ->with('error', 'You do not have permission to edit roles.');
         }
@@ -414,7 +413,7 @@ class RoleController extends Controller
         // No caching – always fresh
         $allPermissions = $this->getPermissionsGroupedByModule();
         $grantedPermissionIds = $role->grantedPermissions()->pluck('permissions.id')->toArray();
-        $moduleAccess = $role->moduleAccess()->get()->map(fn($access) => [
+        $moduleAccess = $role->moduleAccess()->get()->map(fn ($access) => [
             'module' => $access->module,
             'access_level' => $access->access_level,
         ]);
@@ -423,7 +422,7 @@ class RoleController extends Controller
             ->orderBy('level')
             ->get();
         $availableModules = Permission::select('module')->distinct()->pluck('module')->toArray();
-        $currentUserLevel = $user->role?->level ?? 100;
+        $currentUserLevel = $this->resolveUserLevel($user);
 
         $data = [
             'role' => [
@@ -441,9 +440,9 @@ class RoleController extends Controller
             'availableModules' => $availableModules,
             'existingLevels' => $existingLevels,
             'accessLevels' => $this->getAccessLevels(),
-            'maxAllowedLevel' => 100,
+            'maxAllowedLevel' => max(1, $currentUserLevel - 1),
             'currentUserLevel' => $currentUserLevel,
-            'minAllowedLevel' => $currentUserLevel + 1,
+            'minAllowedLevel' => 1,
         ];
 
         return Inertia::render('Backend/Roles/Edit', $data);
@@ -456,7 +455,7 @@ class RoleController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('roles.update')) {
+        if (! $user->hasPermission('roles.update')) {
             return redirect()->back()->with('error', 'You do not have permission to update roles.');
         }
 
@@ -499,7 +498,7 @@ class RoleController extends Controller
 
             // Sync permissions
             $permissionsWithGranted = [];
-            if (!empty($validated['permissions'])) {
+            if (! empty($validated['permissions'])) {
                 foreach ($validated['permissions'] as $permissionId) {
                     $permissionsWithGranted[$permissionId] = ['granted' => true];
                 }
@@ -508,7 +507,7 @@ class RoleController extends Controller
 
             // Sync module access
             $role->moduleAccess()->delete();
-            if (!empty($validated['module_access'])) {
+            if (! empty($validated['module_access'])) {
                 foreach ($validated['module_access'] as $moduleAccess) {
                     $role->setModuleAccess($moduleAccess['module'], $moduleAccess['access_level']);
                 }
@@ -536,8 +535,9 @@ class RoleController extends Controller
             throw $e;
         } catch (\Exception $e) {
             DB::rollBack();
-            Log::error('Failed to update role: ' . $e->getMessage());
-            return back()->with('error', 'Failed to update role: ' . $e->getMessage())->withInput();
+            Log::error('Failed to update role: '.$e->getMessage());
+
+            return back()->with('error', 'Failed to update role: '.$e->getMessage())->withInput();
         }
     }
 
@@ -552,7 +552,7 @@ class RoleController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('roles.destroy')) {
+        if (! $user->hasPermission('roles.destroy')) {
             return redirect()->back()->with('error', 'You do not have permission to delete roles.');
         }
 
@@ -563,6 +563,7 @@ class RoleController extends Controller
         // Protect system roles
         if ($this->roleIsNonDeletable($role)) {
             $message = "The '{$role->name}' role cannot be deleted.";
+
             return back()->with('error', $message);
         }
 
@@ -590,8 +591,9 @@ class RoleController extends Controller
                 ->with('success', "Role '{$role->name}' deleted successfully.");
         } catch (\Exception $e) {
             DB::rollBack();
-            Log::error('Failed to delete role: ' . $e->getMessage());
-            return back()->with('error', 'Failed to delete role: ' . $e->getMessage());
+            Log::error('Failed to delete role: '.$e->getMessage());
+
+            return back()->with('error', 'Failed to delete role: '.$e->getMessage());
         }
     }
 
@@ -602,7 +604,7 @@ class RoleController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('roles.restore')) {
+        if (! $user->hasPermission('roles.restore')) {
             return redirect()->back()->with('error', 'You do not have permission to restore roles.');
         }
 
@@ -629,8 +631,9 @@ class RoleController extends Controller
             return redirect()->route('backend.roles.show', $role->id)
                 ->with('success', "Role '{$role->name}' restored successfully.");
         } catch (\Exception $e) {
-            Log::error('Failed to restore role: ' . $e->getMessage());
-            return back()->with('error', 'Failed to restore role: ' . $e->getMessage());
+            Log::error('Failed to restore role: '.$e->getMessage());
+
+            return back()->with('error', 'Failed to restore role: '.$e->getMessage());
         }
     }
 
@@ -641,7 +644,7 @@ class RoleController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('roles.trashed')) {
+        if (! $user->hasPermission('roles.trashed')) {
             return redirect()->route('unauthorized.access')
                 ->with('error', 'You do not have permission to view trashed roles.');
         }
@@ -658,7 +661,7 @@ class RoleController extends Controller
 
         $roles = $query->orderBy('deleted_at', 'desc')->paginate(20)->withQueryString();
 
-        $roles->getCollection()->transform(fn($role) => [
+        $roles->getCollection()->transform(fn ($role) => [
             'id' => $role->id,
             'name' => $role->name,
             'slug' => $role->slug,
@@ -683,7 +686,7 @@ class RoleController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('roles.force_delete')) {
+        if (! $user->hasPermission('roles.force_delete')) {
             return redirect()->back()->with('error', 'You do not have permission to permanently delete roles.');
         }
 
@@ -693,6 +696,7 @@ class RoleController extends Controller
 
         if ($this->roleIsNonDeletable($role)) {
             $message = "The '{$role->name}' role cannot be permanently deleted.";
+
             return back()->with('error', $message);
         }
 
@@ -713,8 +717,9 @@ class RoleController extends Controller
             return redirect()->route('backend.roles.index')
                 ->with('success', "Role '{$roleName}' has been permanently deleted.");
         } catch (\Exception $e) {
-            Log::error('Failed to force delete role: ' . $e->getMessage());
-            return back()->with('error', 'Failed to permanently delete role: ' . $e->getMessage());
+            Log::error('Failed to force delete role: '.$e->getMessage());
+
+            return back()->with('error', 'Failed to permanently delete role: '.$e->getMessage());
         }
     }
 
@@ -726,7 +731,7 @@ class RoleController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('roles.bulk_delete')) {
+        if (! $user->hasPermission('roles.bulk_delete')) {
             return redirect()->back()->with('error', 'You do not have permission to bulk delete roles.');
         }
 
@@ -742,6 +747,7 @@ class RoleController extends Controller
             $role = Role::find($roleId);
             if ($role && $this->roleIsNonDeletable($role)) {
                 $message = "The '{$role->name}' role is protected and cannot be deleted.";
+
                 return back()->with('error', $message);
             }
         }
@@ -751,13 +757,15 @@ class RoleController extends Controller
 
         foreach ($validated['role_ids'] as $roleId) {
             $role = Role::find($roleId);
-            if (!$role) {
+            if (! $role) {
                 $failed[] = $roleId;
+
                 continue;
             }
 
             if ($role->users()->count() > 0) {
-                $failed[] = $role->name . ' (has users)';
+                $failed[] = $role->name.' (has users)';
+
                 continue;
             }
 
@@ -776,12 +784,12 @@ class RoleController extends Controller
         RateLimiter::clear($this->getThrottleKey('role_bulk_delete', $user->id));
 
         $message = "{$deletedCount} role(s) deleted successfully.";
-        if (!empty($failed)) {
-            $message .= " Failed: " . implode(', ', $failed);
+        if (! empty($failed)) {
+            $message .= ' Failed: '.implode(', ', $failed);
         }
 
         SimpleLogger::security(
-            "Bulk delete roles",
+            'Bulk delete roles',
             ['deleted_count' => $deletedCount, 'failed' => $failed, 'performed_by' => $user->email, 'ip' => $request->ip()]
         );
 
@@ -792,7 +800,7 @@ class RoleController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('roles.bulk_restore')) {
+        if (! $user->hasPermission('roles.bulk_restore')) {
             return redirect()->back()->with('error', 'You do not have permission to bulk restore roles.');
         }
 
@@ -811,7 +819,7 @@ class RoleController extends Controller
         RateLimiter::clear($this->getThrottleKey('role_bulk_restore', $user->id));
 
         SimpleLogger::security(
-            "Bulk restore roles",
+            'Bulk restore roles',
             [
                 'restored_count' => $restoredCount,
                 'role_ids' => $validated['role_ids'],
@@ -830,10 +838,11 @@ class RoleController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('roles.toggle_status')) {
+        if (! $user->hasPermission('roles.toggle_status')) {
             if (request()->wantsJson()) {
                 return response()->json(['error' => 'Unauthorized'], 403);
             }
+
             return redirect()->back()->with('error', 'You do not have permission to change role status.');
         }
 
@@ -843,10 +852,11 @@ class RoleController extends Controller
 
         if ($this->roleIsNonDeletable($role)) {
             $message = "The '{$role->name}' role cannot be activated/deactivated.";
+
             return response()->json(['success' => false, 'message' => $message], 422);
         }
 
-        $newStatus = !$role->is_active;
+        $newStatus = ! $role->is_active;
         $role->update(['is_active' => $newStatus, 'updated_by' => $user->id]);
 
         $this->clearCache();
@@ -867,11 +877,11 @@ class RoleController extends Controller
             return response()->json([
                 'success' => true,
                 'is_active' => $newStatus,
-                'message' => "Role '{$role->name}' has been " . ($newStatus ? 'activated' : 'deactivated') . ".",
+                'message' => "Role '{$role->name}' has been ".($newStatus ? 'activated' : 'deactivated').'.',
             ]);
         }
 
-        return back()->with('success', "Role '{$role->name}' has been " . ($newStatus ? 'activated' : 'deactivated') . ".");
+        return back()->with('success', "Role '{$role->name}' has been ".($newStatus ? 'activated' : 'deactivated').'.');
     }
 
     /**
@@ -881,7 +891,7 @@ class RoleController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('roles.clone')) {
+        if (! $user->hasPermission('roles.clone')) {
             return redirect()->back()->with('error', 'You do not have permission to clone roles.');
         }
 
@@ -893,13 +903,13 @@ class RoleController extends Controller
             return back()->with('error', "The '{$originalRole->name}' role cannot be cloned.");
         }
 
-        $newSlug = $originalRole->slug . '-copy';
+        $newSlug = $originalRole->slug.'-copy';
         $counter = 1;
         while (Role::where('slug', $newSlug)->exists()) {
-            $newSlug = $originalRole->slug . '-copy-' . $counter;
+            $newSlug = $originalRole->slug.'-copy-'.$counter;
             $counter++;
         }
-        $newName = $originalRole->name . ' (Copy)';
+        $newName = $originalRole->name.' (Copy)';
 
         try {
             DB::beginTransaction();
@@ -907,7 +917,7 @@ class RoleController extends Controller
             $newRole = Role::create([
                 'name' => $newName,
                 'slug' => $newSlug,
-                'description' => $originalRole->description . ' (Cloned from ' . $originalRole->name . ')',
+                'description' => $originalRole->description.' (Cloned from '.$originalRole->name.')',
                 'level' => $originalRole->level,
                 'is_default' => false,
                 'is_active' => false,
@@ -919,7 +929,7 @@ class RoleController extends Controller
             foreach ($originalRole->grantedPermissions as $permission) {
                 $permissionsWithGranted[$permission->id] = ['granted' => true];
             }
-            if (!empty($permissionsWithGranted)) {
+            if (! empty($permissionsWithGranted)) {
                 $newRole->permissions()->attach($permissionsWithGranted);
             }
 
@@ -943,11 +953,12 @@ class RoleController extends Controller
             );
 
             return redirect()->route('backend.roles.edit', $newRole->id)
-                ->with('success', "Role cloned successfully. You can now edit the copy.");
+                ->with('success', 'Role cloned successfully. You can now edit the copy.');
         } catch (\Exception $e) {
             DB::rollBack();
-            Log::error('Failed to clone role: ' . $e->getMessage());
-            return back()->with('error', 'Failed to clone role: ' . $e->getMessage());
+            Log::error('Failed to clone role: '.$e->getMessage());
+
+            return back()->with('error', 'Failed to clone role: '.$e->getMessage());
         }
     }
 
@@ -958,7 +969,7 @@ class RoleController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('roles.export')) {
+        if (! $user->hasPermission('roles.export')) {
             return redirect()->back()->with('error', 'You do not have permission to export roles.');
         }
 
@@ -978,13 +989,13 @@ class RoleController extends Controller
             });
         }
 
-        /** @var \Illuminate\Support\Collection<int, Role> $roles */
+        /** @var Collection<int, Role> $roles */
         $roles = $query->orderBy('level')->get();
 
-        $filename = 'roles_export_' . date('Y-m-d_His') . '.csv';
+        $filename = 'roles_export_'.date('Y-m-d_His').'.csv';
 
         $output = fopen('php://temp', 'w');
-        fprintf($output, chr(0xEF) . chr(0xBB) . chr(0xBF));
+        fprintf($output, chr(0xEF).chr(0xBB).chr(0xBF));
 
         fputcsv($output, [
             'ID',
@@ -1042,9 +1053,10 @@ class RoleController extends Controller
     private function getAuthUser(): User
     {
         $user = Auth::user();
-        if (!$user instanceof User) {
+        if (! $user instanceof User) {
             abort(401, 'Unauthenticated');
         }
+
         return $user;
     }
 
@@ -1086,7 +1098,7 @@ class RoleController extends Controller
     /**
      * Get permissions grouped by module.
      */
-    private function getPermissionsGroupedByModule(): \Illuminate\Support\Collection
+    private function getPermissionsGroupedByModule(): Collection
     {
         return Permission::active()
             ->orderBy('module')
@@ -1096,7 +1108,7 @@ class RoleController extends Controller
             ->map(function ($permissions, $module) {
                 return [
                     'module' => $module,
-                    'permissions' => $permissions->map(fn($p) => [
+                    'permissions' => $permissions->map(fn ($p) => [
                         'id' => $p->id,
                         'name' => $p->name,
                         'slug' => $p->slug,

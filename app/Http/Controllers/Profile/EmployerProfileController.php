@@ -24,7 +24,7 @@ class EmployerProfileController extends Controller
     {
         $user = $this->getAuthenticatedUser();
 
-        if (!$user->hasPermission('employer_profile.edit')) {
+        if (! $user->hasPermission('employer_profile.edit')) {
             return redirect()->route('unauthorized.access')
                 ->with('error', 'You do not have permission to edit employer profile.');
         }
@@ -48,7 +48,7 @@ class EmployerProfileController extends Controller
     {
         $user = $this->getAuthenticatedUser();
 
-        if (!$user->hasPermission('employer_profile.update')) {
+        if (! $user->hasPermission('employer_profile.update')) {
             return redirect()->route('unauthorized.access')
                 ->with('error', 'You do not have permission to update employer profile.');
         }
@@ -84,7 +84,7 @@ class EmployerProfileController extends Controller
     {
         $user = $this->getAuthenticatedUser();
 
-        if (!$user->hasPermission('employer_profile.update_password')) {
+        if (! $user->hasPermission('employer_profile.update_password')) {
             return redirect()->route('unauthorized.access')
                 ->with('error', 'You do not have permission to update password.');
         }
@@ -95,7 +95,7 @@ class EmployerProfileController extends Controller
         ]);
 
         // Rate limiting: 5 password change attempts per minute
-        $throttleKey = 'employer_password_change|' . $user->id;
+        $throttleKey = 'employer_password_change|'.$user->id;
         if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
             SimpleLogger::security(
                 "Password change rate limit exceeded for employer {$user->email}",
@@ -131,9 +131,10 @@ class EmployerProfileController extends Controller
     private function getAuthenticatedUser(): User
     {
         $user = Auth::user();
-        if (!$user instanceof User) {
+        if (! $user instanceof User) {
             abort(401, 'Unauthenticated');
         }
+
         return $user;
     }
 }

@@ -53,7 +53,7 @@ class CachePipelineBenchmark extends Command
 
         $this->section('Environment');
         $this->line('  Cache store  : frontend (file)');
-        $this->line('  Database     : ' . $this->databaseLabel());
+        $this->line('  Database     : '.$this->databaseLabel());
 
         $this->section('Content cache readers (backend -> SQL or cache)');
         $this->benchmarkReaders($services);
@@ -157,7 +157,7 @@ class CachePipelineBenchmark extends Command
                 (string) $cold['sql'],
                 number_format($warm['ms'], 2),
                 (string) $warm['sql'],
-                $warm['hits'] . ' / ' . $warm['misses'],
+                $warm['hits'].' / '.$warm['misses'],
                 $this->kilobytes($warm['bytes']),
             ];
 
@@ -184,11 +184,12 @@ class CachePipelineBenchmark extends Command
         $this->line('  SQL still executed on a warm request (these code paths ignore the cache):');
         foreach ($warmQueries as $uri => $queries) {
             if ($queries === []) {
-                $this->line('    ' . str_pad($uri, 26) . 'none');
+                $this->line('    '.str_pad($uri, 26).'none');
+
                 continue;
             }
             foreach ($queries as $sql) {
-                $this->line('    ' . str_pad($uri, 26) . '[' . $this->classifyQuery($sql) . '] ' . $this->shorten($sql));
+                $this->line('    '.str_pad($uri, 26).'['.$this->classifyQuery($sql).'] '.$this->shorten($sql));
             }
         }
     }
@@ -215,7 +216,7 @@ class CachePipelineBenchmark extends Command
         }
 
         if ($warmSql > 0) {
-            $this->warn('  ' . $warmSql . ' SQL statement(s) still run on every warm request - see the list above.');
+            $this->warn('  '.$warmSql.' SQL statement(s) still run on every warm request - see the list above.');
         }
 
         $warmQueries = array_merge(...array_values(array_column($this->report['requests'], 'warm_queries')) ?: [[]]);
@@ -323,20 +324,20 @@ class CachePipelineBenchmark extends Command
     private function section(string $title): void
     {
         $this->newLine();
-        $this->line('== ' . $title . ' ' . str_repeat('=', max(0, 78 - strlen($title))));
+        $this->line('== '.$title.' '.str_repeat('=', max(0, 78 - strlen($title))));
     }
 
     private function databaseLabel(): string
     {
         $connection = config('database.default');
 
-        return $connection . ' @ ' . config("database.connections.{$connection}.host", 'n/a')
-            . '/' . config("database.connections.{$connection}.database", 'n/a');
+        return $connection.' @ '.config("database.connections.{$connection}.host", 'n/a')
+            .'/'.config("database.connections.{$connection}.database", 'n/a');
     }
 
     private function kilobytes(int $bytes): string
     {
-        return $bytes < 1024 ? $bytes . ' B' : round($bytes / 1024, 1) . ' KB';
+        return $bytes < 1024 ? $bytes.' B' : round($bytes / 1024, 1).' KB';
     }
 
     /**

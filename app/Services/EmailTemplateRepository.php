@@ -1,4 +1,5 @@
 <?php
+
 // app/Services/EmailTemplateRepository.php
 
 namespace App\Services;
@@ -123,7 +124,7 @@ class EmailTemplateRepository
      */
     public function find(string $slug): ?array
     {
-        if (!isset(self::REGISTRY[$slug])) {
+        if (! isset(self::REGISTRY[$slug])) {
             return null;
         }
 
@@ -142,7 +143,7 @@ class EmailTemplateRepository
     {
         $this->guard($slug);
 
-        return resource_path('views/' . self::VIEW_DIRECTORY . '/' . $slug . '.blade.php');
+        return resource_path('views/'.self::VIEW_DIRECTORY.'/'.$slug.'.blade.php');
     }
 
     /**
@@ -152,7 +153,7 @@ class EmailTemplateRepository
     {
         $path = $this->path($slug);
 
-        if (!File::exists($path)) {
+        if (! File::exists($path)) {
             return '';
         }
 
@@ -172,7 +173,7 @@ class EmailTemplateRepository
     {
         $path = $this->path($slug);
 
-        if (!File::exists($path)) {
+        if (! File::exists($path)) {
             throw new RuntimeException("Template [{$slug}] does not exist on disk.");
         }
 
@@ -180,8 +181,8 @@ class EmailTemplateRepository
 
         // Write to a sibling temp file first so a failed write can never
         // leave a half-written template behind.
-        File::put($path . '.tmp', $source);
-        File::move($path . '.tmp', $path);
+        File::put($path.'.tmp', $source);
+        File::move($path.'.tmp', $path);
 
         $this->clearCompiledViews();
 
@@ -204,9 +205,9 @@ class EmailTemplateRepository
         $directory = $this->backupDirectory($slug);
         File::ensureDirectoryExists($directory);
 
-        $filename = Carbon::now()->format('Ymd-His') . '-' . substr(sha1($slug . Carbon::now()->timestamp), 0, 6) . '.blade.php';
+        $filename = Carbon::now()->format('Ymd-His').'-'.substr(sha1($slug.Carbon::now()->timestamp), 0, 6).'.blade.php';
 
-        File::put($directory . '/' . $filename, $source);
+        File::put($directory.'/'.$filename, $source);
 
         $this->pruneBackups($slug);
 
@@ -224,7 +225,7 @@ class EmailTemplateRepository
 
         $directory = $this->backupDirectory($slug);
 
-        if (!File::isDirectory($directory)) {
+        if (! File::isDirectory($directory)) {
             return [];
         }
 
@@ -274,14 +275,14 @@ class EmailTemplateRepository
     {
         $this->guard($slug);
 
-        if (!preg_match('/^[A-Za-z0-9._-]+$/', $filename) || str_contains($filename, '..')) {
+        if (! preg_match('/^[A-Za-z0-9._-]+$/', $filename) || str_contains($filename, '..')) {
             throw new RuntimeException('Invalid revision filename.');
         }
 
         $directory = $this->backupDirectory($slug);
-        $path = $directory . '/' . $filename;
+        $path = $directory.'/'.$filename;
 
-        if (!File::exists($path)) {
+        if (! File::exists($path)) {
             throw new RuntimeException('That revision no longer exists.');
         }
 
@@ -319,9 +320,9 @@ class EmailTemplateRepository
             'jobTitle' => 'Community Programme Coordinator',
             'companyName' => $appName,
             'applicationId' => 'APP-2026-0148',
-            'unsubscribeUrl' => $appUrl . '/newsletter/unsubscribe/preview-token',
-            'verificationUrl' => $appUrl . '/email/verify/preview-token?expires=preview',
-            'resetUrl' => $appUrl . '/reset-password/preview-token?email=preview@example.test',
+            'unsubscribeUrl' => $appUrl.'/newsletter/unsubscribe/preview-token',
+            'verificationUrl' => $appUrl.'/email/verify/preview-token?expires=preview',
+            'resetUrl' => $appUrl.'/reset-password/preview-token?email=preview@example.test',
             'customMessage' => "We were impressed by your background and would like to meet you.\n\nThe interview is scheduled for Tuesday at 10:00 AM.",
         ];
 
@@ -348,7 +349,7 @@ class EmailTemplateRepository
      */
     private function guard(string $slug): void
     {
-        if (!isset(self::REGISTRY[$slug]) || !preg_match('/^[a-z0-9-]+$/', $slug)) {
+        if (! isset(self::REGISTRY[$slug]) || ! preg_match('/^[a-z0-9-]+$/', $slug)) {
             throw new RuntimeException('Unknown email template.');
         }
     }
@@ -369,7 +370,7 @@ class EmailTemplateRepository
             'description' => $meta['description'],
             'used_by' => $meta['used_by'],
             'variables' => $meta['variables'],
-            'file' => 'resources/views/' . self::VIEW_DIRECTORY . '/' . $slug . '.blade.php',
+            'file' => 'resources/views/'.self::VIEW_DIRECTORY.'/'.$slug.'.blade.php',
             'exists' => $exists,
             'size' => $exists ? File::size($path) : 0,
             'lines' => $exists ? substr_count(File::get($path), "\n") + 1 : 0,
@@ -380,7 +381,7 @@ class EmailTemplateRepository
 
     private function backupDirectory(string $slug): string
     {
-        return storage_path('app/' . self::BACKUP_DIRECTORY . '/' . $slug);
+        return storage_path('app/'.self::BACKUP_DIRECTORY.'/'.$slug);
     }
 
     /**
@@ -391,7 +392,7 @@ class EmailTemplateRepository
         $files = $this->backups($slug);
 
         foreach (array_slice($files, self::BACKUP_LIMIT) as $file) {
-            File::delete($this->backupDirectory($slug) . '/' . $file['filename']);
+            File::delete($this->backupDirectory($slug).'/'.$file['filename']);
         }
     }
 

@@ -1,4 +1,5 @@
 <?php
+
 // database/seeders/JobCategorySeeder.php
 
 namespace Database\Seeders;

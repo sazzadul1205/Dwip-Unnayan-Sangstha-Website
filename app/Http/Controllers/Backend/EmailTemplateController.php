@@ -1,4 +1,5 @@
 <?php
+
 // app/Http/Controllers/Backend/EmailTemplateController.php
 
 namespace App\Http\Controllers\Backend;
@@ -47,14 +48,14 @@ class EmailTemplateController extends Controller
      */
     public function index(): Response|RedirectResponse
     {
-        if (!$this->can('email_templates.view')) {
+        if (! $this->can('email_templates.view')) {
             return $this->deny('You do not have permission to view email templates.');
         }
 
         return Inertia::render('Backend/EmailTemplates/Index', [
             'templates' => $this->templates->templates(),
-            'backupPath' => 'storage/app/' . EmailTemplateRepository::BACKUP_DIRECTORY,
-            'viewPath' => 'resources/views/' . EmailTemplateRepository::VIEW_DIRECTORY,
+            'backupPath' => 'storage/app/'.EmailTemplateRepository::BACKUP_DIRECTORY,
+            'viewPath' => 'resources/views/'.EmailTemplateRepository::VIEW_DIRECTORY,
             'can' => [
                 'update' => $this->can('email_templates.update'),
                 'send' => $this->can('email_templates.send'),
@@ -71,13 +72,13 @@ class EmailTemplateController extends Controller
      */
     public function edit(string $slug): Response|RedirectResponse
     {
-        if (!$this->can('email_templates.view')) {
+        if (! $this->can('email_templates.view')) {
             return $this->deny('You do not have permission to view email templates.');
         }
 
         $template = $this->templates->find($slug);
 
-        if (!$template) {
+        if (! $template) {
             return redirect()->route('backend.email-templates.index')->with('error', 'That email template does not exist.');
         }
 
@@ -99,11 +100,11 @@ class EmailTemplateController extends Controller
      */
     public function update(Request $request, string $slug): RedirectResponse
     {
-        if (!$this->can('email_templates.update')) {
+        if (! $this->can('email_templates.update')) {
             return $this->deny('You do not have permission to edit email templates.');
         }
 
-        if (!$this->templates->find($slug)) {
+        if (! $this->templates->find($slug)) {
             return redirect()->route('backend.email-templates.index')->with('error', 'That email template does not exist.');
         }
 
@@ -123,7 +124,7 @@ class EmailTemplateController extends Controller
 
         // Never persist markup that cannot be compiled.
         if ($error = $this->compileError($slug, $source)) {
-            return back()->with('error', 'Blade could not compile this template: ' . $error);
+            return back()->with('error', 'Blade could not compile this template: '.$error);
         }
 
         try {
@@ -140,7 +141,7 @@ class EmailTemplateController extends Controller
 
         return back()->with('success', sprintf(
             'Template saved (%s). A snapshot of the previous version is available under revisions.',
-            number_format($result['bytes'] / 1024, 1) . ' KB'
+            number_format($result['bytes'] / 1024, 1).' KB'
         ));
     }
 
@@ -154,11 +155,11 @@ class EmailTemplateController extends Controller
      */
     public function preview(Request $request, string $slug): JsonResponse
     {
-        if (!$this->can('email_templates.view')) {
+        if (! $this->can('email_templates.view')) {
             return response()->json(['error' => 'Unauthorized'], 403);
         }
 
-        if (!$this->templates->find($slug)) {
+        if (! $this->templates->find($slug)) {
             return response()->json(['error' => 'Unknown template.'], 404);
         }
 
@@ -194,7 +195,7 @@ class EmailTemplateController extends Controller
      */
     public function revert(Request $request, string $slug, string $file): RedirectResponse
     {
-        if (!$this->can('email_templates.update')) {
+        if (! $this->can('email_templates.update')) {
             return $this->deny('You do not have permission to edit email templates.');
         }
 
@@ -210,7 +211,7 @@ class EmailTemplateController extends Controller
             'revision' => $file,
         ]);
 
-        return back()->with('success', 'Restored revision ' . $file . '. The version it replaced was snapshotted.');
+        return back()->with('success', 'Restored revision '.$file.'. The version it replaced was snapshotted.');
     }
 
     /**
@@ -218,19 +219,19 @@ class EmailTemplateController extends Controller
      */
     public function download(string $slug): SymfonyResponse
     {
-        if (!$this->can('email_templates.view')) {
+        if (! $this->can('email_templates.view')) {
             abort(403);
         }
 
         $template = $this->templates->find($slug);
 
-        if (!$template) {
+        if (! $template) {
             abort(404);
         }
 
         return response($this->templates->read($slug), 200, [
             'Content-Type' => 'text/plain; charset=UTF-8',
-            'Content-Disposition' => 'attachment; filename="' . $slug . '.blade.php"',
+            'Content-Disposition' => 'attachment; filename="'.$slug.'.blade.php"',
         ]);
     }
 
@@ -244,11 +245,11 @@ class EmailTemplateController extends Controller
      */
     public function sendTest(Request $request, string $slug): JsonResponse
     {
-        if (!$this->can('email_templates.send')) {
+        if (! $this->can('email_templates.send')) {
             return response()->json(['error' => 'Unauthorized'], 403);
         }
 
-        if (!$this->templates->find($slug)) {
+        if (! $this->templates->find($slug)) {
             return response()->json(['error' => 'Unknown template.'], 404);
         }
 
@@ -262,7 +263,7 @@ class EmailTemplateController extends Controller
         }
 
         $user = Auth::user();
-        $throttleKey = 'email_template_test|' . ($user?->getKey() ?? 'guest');
+        $throttleKey = 'email_template_test|'.($user?->getKey() ?? 'guest');
 
         if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
             return response()->json(['error' => 'Too many test emails. Please wait a moment.'], 429);
@@ -277,7 +278,7 @@ class EmailTemplateController extends Controller
 
         Mail::to($request->input('email'))->send(new EmailTemplatePreview(
             markup: $html,
-            subjectLine: '[' . config('app.name') . '] Preview: ' . str_replace('-', ' ', $slug),
+            subjectLine: '['.config('app.name').'] Preview: '.str_replace('-', ' ', $slug),
             recipient: (string) $request->input('email'),
         ));
 
@@ -289,7 +290,7 @@ class EmailTemplateController extends Controller
             'to' => $request->input('email'),
         ]);
 
-        return response()->json(['success' => true, 'message' => 'Preview sent to ' . $request->input('email') . '.']);
+        return response()->json(['success' => true, 'message' => 'Preview sent to '.$request->input('email').'.']);
     }
 
     /* ==========================================================

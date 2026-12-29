@@ -1,19 +1,18 @@
 <?php
+
 // app/Models/ApplicantCv.php
 
 namespace App\Models;
 
 // Eloquent
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Model;
-
-// Factories
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-
+// Factories
+use Illuminate\Database\Eloquent\Model;
 // Facades
 use Illuminate\Support\Facades\DB;
-
 // Validation
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 class ApplicantCv extends Model
@@ -161,8 +160,8 @@ class ApplicantCv extends Model
      */
     public function getUrlAttribute(): ?string
     {
-        return $this->cv_path && \Illuminate\Support\Facades\Storage::disk('public')->exists($this->cv_path)
-            ? asset('storage/' . $this->cv_path)
+        return $this->cv_path && Storage::disk('public')->exists($this->cv_path)
+            ? asset('storage/'.$this->cv_path)
             : null;
     }
 

@@ -1,4 +1,5 @@
 <?php
+
 // database/seeders/PagesTableSeeder.php
 // Convenience wrapper so `php artisan db:seed --class=PagesTableSeeder` works.
 // The actual implementation lives in Database\Seeders\pages\PagesTableSeeder.
@@ -11,6 +12,6 @@ class PagesTableSeeder extends Seeder
 {
     public function run(): void
     {
-        $this->call(\Database\Seeders\pages\PagesTableSeeder::class);
+        $this->call(pages\PagesTableSeeder::class);
     }
 }

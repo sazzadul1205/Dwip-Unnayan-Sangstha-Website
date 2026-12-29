@@ -3,12 +3,12 @@
 namespace App\Http\Controllers\Auth\Shared;
 
 use App\Http\Controllers\Controller;
+use App\Services\SimpleLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
-use App\Services\SimpleLogger;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -22,7 +22,7 @@ class ConfirmablePasswordController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $user = $request->user();
-        $throttleKey = 'password_confirm|' . $user->id;
+        $throttleKey = 'password_confirm|'.$user->id;
 
         if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
             SimpleLogger::security(
@@ -56,6 +56,6 @@ class ConfirmablePasswordController extends Controller
             ['user_id' => $user->id]
         );
 
-        return redirect()->intended(route('dashboard', absolute: false));
+        return redirect()->intended(route('backend.dashboard', absolute: false));
     }
 }

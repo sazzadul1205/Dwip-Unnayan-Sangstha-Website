@@ -1,4 +1,5 @@
 <?php
+
 // database/seeders/JobHistorySeeder.php
 
 namespace Database\Seeders;
@@ -22,7 +23,7 @@ class JobHistorySeeder extends Seeder
             'Data Systems',
             'Cloud Networks',
             'Web Solutions BD',
-            'App Developers'
+            'App Developers',
         ];
 
         $positions = [
@@ -33,7 +34,7 @@ class JobHistorySeeder extends Seeder
             'Project Coordinator',
             'System Analyst',
             'Technical Support',
-            'QA Engineer'
+            'QA Engineer',
         ];
 
         $profiles = DB::table('applicant_profiles')->get();

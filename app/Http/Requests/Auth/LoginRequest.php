@@ -2,13 +2,14 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Services\SimpleLogger;
 use Illuminate\Auth\Events\Lockout;
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
-use App\Services\SimpleLogger;
 
 class LoginRequest extends FormRequest
 {
@@ -23,7 +24,7 @@ class LoginRequest extends FormRequest
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
@@ -36,7 +37,7 @@ class LoginRequest extends FormRequest
     /**
      * Attempt to authenticate the request's credentials.
      *
-     * @throws \Illuminate\Validation\ValidationException
+     * @throws ValidationException
      */
     public function authenticate(): void
     {
@@ -44,15 +45,15 @@ class LoginRequest extends FormRequest
 
         $email = $this->input('email');
 
-        if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
+        if (! Auth::attempt($this->only(['email', 'password']), $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey());
 
             SimpleLogger::security(
                 "❌ Failed login attempt for: {$email}",
                 [
-                    'email'      => $email,
-                    'attempts'   => RateLimiter::attempts($this->throttleKey()),
-                    'ip'         => $this->ip(),
+                    'email' => $email,
+                    'attempts' => RateLimiter::attempts($this->throttleKey()),
+                    'ip' => $this->ip(),
                     'user_agent' => $this->userAgent(),
                 ]
             );
@@ -65,12 +66,12 @@ class LoginRequest extends FormRequest
         RateLimiter::clear($this->throttleKey());
 
         SimpleLogger::security(
-            "✅ User logged in: " . Auth::user()->email,
+            '✅ User logged in: '.Auth::user()->email,
             [
-                'user_id'    => Auth::id(),
-                'email'      => Auth::user()->email,
-                'roles'      => Auth::user()->roles->pluck('name')->implode(', '),
-                'ip'         => $this->ip(),
+                'user_id' => Auth::id(),
+                'email' => Auth::user()->email,
+                'roles' => Auth::user()->roles->pluck('name')->implode(', '),
+                'ip' => $this->ip(),
                 'user_agent' => $this->userAgent(),
             ]
         );
@@ -79,7 +80,7 @@ class LoginRequest extends FormRequest
     /**
      * Ensure the login request is not rate limited.
      *
-     * @throws \Illuminate\Validation\ValidationException
+     * @throws ValidationException
      */
     public function ensureIsNotRateLimited(): void
     {
@@ -104,6 +105,6 @@ class LoginRequest extends FormRequest
      */
     public function throttleKey(): string
     {
-        return Str::transliterate(Str::lower($this->input('email')) . '|' . $this->ip());
+        return Str::transliterate(Str::lower($this->input('email')).'|'.$this->ip());
     }
 }

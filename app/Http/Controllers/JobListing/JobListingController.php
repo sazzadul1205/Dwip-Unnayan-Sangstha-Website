@@ -2,28 +2,29 @@
 
 namespace App\Http\Controllers\JobListing;
 
-use Carbon\Carbon;
-use Inertia\Inertia;
-use Illuminate\Support\Str;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Validation\ValidationException;
 use App\Http\Controllers\Controller;
-use App\Models\User;
-use App\Models\JobView;
-use App\Models\Location;
-use App\Models\JobListing;
 use App\Models\Application;
 use App\Models\JobCategory;
+use App\Models\JobListing;
+use App\Models\JobView;
+use App\Models\Location;
+use App\Models\User;
 use App\Services\SimpleLogger;
+use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class JobListingController extends Controller
 {
@@ -31,7 +32,7 @@ class JobListingController extends Controller
     // PUBLIC METHODS (Read‑only)
     // ==========================================
 
-    public function index(Request $request): \Inertia\Response
+    public function index(Request $request): Response
     {
         $query = JobListing::where('is_active', true)
             ->whereNull('deleted_at')
@@ -42,10 +43,10 @@ class JobListingController extends Controller
         $this->applyPublicFilters($query, $request);
         $this->applyPublicSorting($query, $request);
 
-        $jobListings = $query->paginate(12)->through(fn($job) => $this->formatPublicJobListing($job));
+        $jobListings = $query->paginate(12)->through(fn ($job) => $this->formatPublicJobListing($job));
 
-        $filterData = cache()->remember('public_job_filters', 300, fn() => $this->getPublicFilterData());
-        $stats = cache()->remember('public_job_stats', 300, fn() => $this->getPublicStats());
+        $filterData = cache()->remember('public_job_filters', 300, fn () => $this->getPublicFilterData());
+        $stats = cache()->remember('public_job_stats', 300, fn () => $this->getPublicStats());
 
         return Inertia::render('Backend/PublicJobListing/Index', [
             'jobListings' => $jobListings,
@@ -62,13 +63,13 @@ class JobListingController extends Controller
                 'experience_level',
                 'salary_min',
                 'salary_max',
-                'sort'
+                'sort',
             ]),
             'stats' => $stats,
         ]);
     }
 
-    public function show(string $slug): \Inertia\Response
+    public function show(string $slug): Response
     {
         $jobListing = JobListing::where('slug', $slug)
             ->where('is_active', true)
@@ -88,7 +89,7 @@ class JobListingController extends Controller
             $existingApplication = $jobListing->applications()
                 ->where('user_id', Auth::id())
                 ->first();
-            $hasApplied = !is_null($existingApplication);
+            $hasApplied = ! is_null($existingApplication);
         }
 
         $applications = $jobListing->applications()->get();
@@ -117,7 +118,7 @@ class JobListingController extends Controller
             ->orderBy('views_count', 'desc')
             ->limit(10)
             ->get()
-            ->map(fn(JobListing $job) => $this->formatPublicApiJob($job));
+            ->map(fn (JobListing $job) => $this->formatPublicApiJob($job));
 
         return response()->json($popularJobs);
     }
@@ -132,7 +133,7 @@ class JobListingController extends Controller
             ->orderBy('applications_count', 'desc')
             ->limit(10)
             ->get()
-            ->map(fn(JobListing $job) => $this->formatPublicApiJob($job));
+            ->map(fn (JobListing $job) => $this->formatPublicApiJob($job));
 
         return response()->json($trendingJobs);
     }
@@ -141,25 +142,25 @@ class JobListingController extends Controller
     // ADMIN METHODS (Write operations with rate limiting)
     // ==========================================
 
-    public function adminIndex(Request $request): \Inertia\Response|RedirectResponse
+    public function adminIndex(Request $request): Response|RedirectResponse
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('job_listings.view')) {
+        if (! $user->hasPermission('job_listings.view')) {
             return redirect()->route('unauthorized.access')
                 ->with('error', 'You do not have permission to view job listings.');
         }
 
         $query = JobListing::withTrashed()
             ->with(['category', 'locations', 'employer'])
-            ->withCount(['applications' => fn($q) => $q->withTrashed(), 'views']);
+            ->withCount(['applications' => fn ($q) => $q->withTrashed(), 'views']);
 
         $this->applyAdminFilters($query, $request);
         $this->applyAdminSorting($query, $request);
 
         $perPage = $request->input('per_page', 7);
         $jobListings = $query->paginate($perPage)
-            ->through(fn($job) => $this->formatAdminJobListing($job))
+            ->through(fn ($job) => $this->formatAdminJobListing($job))
             ->withQueryString();
 
         $filterOptions = $this->getAdminFilterOptions();
@@ -193,17 +194,17 @@ class JobListingController extends Controller
                 'expired',
                 'published',
                 'salary_min_filter',
-                'salary_max_filter'
+                'salary_max_filter',
             ]),
             'filterOptions' => $filterOptions,
         ]);
     }
 
-    public function adminCreate(): \Inertia\Response|RedirectResponse
+    public function adminCreate(): Response|RedirectResponse
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('job_listings.create')) {
+        if (! $user->hasPermission('job_listings.create')) {
             return redirect()->route('unauthorized.access')
                 ->with('error', 'You do not have permission to create job listings.');
         }
@@ -218,7 +219,7 @@ class JobListingController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('job_listings.store')) {
+        if (! $user->hasPermission('job_listings.store')) {
             return redirect()->route('unauthorized.access')
                 ->with('error', 'You do not have permission to create job listings.');
         }
@@ -261,11 +262,11 @@ class JobListingController extends Controller
             ->with('success', 'Job listing created successfully');
     }
 
-    public function adminShow(JobListing $jobListing): \Inertia\Response|RedirectResponse
+    public function adminShow(JobListing $jobListing): Response|RedirectResponse
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('job_listings.show')) {
+        if (! $user->hasPermission('job_listings.show')) {
             return redirect()->route('unauthorized.access')
                 ->with('error', 'You do not have permission to view job details.');
         }
@@ -290,7 +291,7 @@ class JobListingController extends Controller
             ->latest()
             ->limit(10)
             ->get()
-            ->map(fn($app) => $this->formatRecentApplication($app));
+            ->map(fn ($app) => $this->formatRecentApplication($app));
 
         return Inertia::render('Backend/JobListings/Show', [
             'jobListing' => $this->formatAdminJobDetail($jobListing, $totalViews),
@@ -301,11 +302,11 @@ class JobListingController extends Controller
         ]);
     }
 
-    public function adminEdit(JobListing $jobListing): \Inertia\Response|RedirectResponse
+    public function adminEdit(JobListing $jobListing): Response|RedirectResponse
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('job_listings.edit')) {
+        if (! $user->hasPermission('job_listings.edit')) {
             return redirect()->route('unauthorized.access')
                 ->with('error', 'You do not have permission to edit job listings.');
         }
@@ -324,7 +325,7 @@ class JobListingController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('job_listings.update')) {
+        if (! $user->hasPermission('job_listings.update')) {
             return redirect()->route('unauthorized.access')
                 ->with('error', 'You do not have permission to update job listings.');
         }
@@ -341,7 +342,7 @@ class JobListingController extends Controller
             $data['slug'] = $this->generateUniqueSlug($data['title'], $jobListing->id);
         }
 
-        if (!isset($validated['is_active'])) {
+        if (! isset($validated['is_active'])) {
             $data['is_active'] = $this->determineStatusFromDates($data, $jobListing);
         }
 
@@ -386,7 +387,7 @@ class JobListingController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('job_listings.destroy')) {
+        if (! $user->hasPermission('job_listings.destroy')) {
             return redirect()->route('unauthorized.access')
                 ->with('error', 'You do not have permission to delete job listings.');
         }
@@ -425,8 +426,9 @@ class JobListingController extends Controller
         } catch (\Exception $e) {
             DB::rollBack();
             Log::error('Failed to delete job listing', ['job_id' => $jobListing->id, 'error' => $e->getMessage()]);
+
             return redirect()->route('backend.listing.index')
-                ->with('error', 'Failed to delete job listing: ' . $e->getMessage());
+                ->with('error', 'Failed to delete job listing: '.$e->getMessage());
         }
     }
 
@@ -434,14 +436,14 @@ class JobListingController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('job_listings.toggle_active')) {
+        if (! $user->hasPermission('job_listings.toggle_active')) {
             return redirect()->route('unauthorized.access')
                 ->with('error', 'You do not have permission to change job status.');
         }
 
         $this->checkRateLimit('job_toggle', $user->id, 10, 3600);
 
-        $newStatus = !$jobListing->is_active;
+        $newStatus = ! $jobListing->is_active;
         $jobListing->update(['is_active' => $newStatus]);
         $status = $newStatus ? 'activated' : 'deactivated';
 
@@ -467,11 +469,11 @@ class JobListingController extends Controller
         return back()->with('success', "Job listing {$status} successfully");
     }
 
-    public function applications(JobListing $jobListing): \Inertia\Response|RedirectResponse
+    public function applications(JobListing $jobListing): Response|RedirectResponse
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('job_listings.applications')) {
+        if (! $user->hasPermission('job_listings.applications')) {
             return redirect()->route('unauthorized.access')
                 ->with('error', 'You do not have permission to view applications.');
         }
@@ -501,7 +503,7 @@ class JobListingController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('job_listings.update_statuses')) {
+        if (! $user->hasPermission('job_listings.update_statuses')) {
             return response()->json(['error' => 'Unauthorized'], 403);
         }
 
@@ -526,7 +528,7 @@ class JobListingController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('job_listings.restore')) {
+        if (! $user->hasPermission('job_listings.restore')) {
             return redirect()->route('unauthorized.access')
                 ->with('error', 'You do not have permission to restore job listings.');
         }
@@ -535,7 +537,7 @@ class JobListingController extends Controller
 
         $jobListing = JobListing::withTrashed()->findOrFail($id);
 
-        if (!$jobListing->trashed()) {
+        if (! $jobListing->trashed()) {
             return redirect()->route('backend.listing.index')
                 ->with('error', 'This job listing is not in trash.');
         }
@@ -568,8 +570,9 @@ class JobListingController extends Controller
         } catch (\Exception $e) {
             DB::rollBack();
             Log::error('Failed to restore job listing', ['job_id' => $jobListing->id, 'error' => $e->getMessage()]);
+
             return redirect()->route('backend.listing.index')
-                ->with('error', 'Failed to restore job listing: ' . $e->getMessage());
+                ->with('error', 'Failed to restore job listing: '.$e->getMessage());
         }
     }
 
@@ -577,7 +580,7 @@ class JobListingController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('job_listings.force_delete')) {
+        if (! $user->hasPermission('job_listings.force_delete')) {
             return redirect()->route('unauthorized.access')
                 ->with('error', 'You do not have permission to permanently delete job listings.');
         }
@@ -586,7 +589,7 @@ class JobListingController extends Controller
 
         $jobListing = JobListing::withTrashed()->findOrFail($id);
 
-        if (!$jobListing->trashed()) {
+        if (! $jobListing->trashed()) {
             return redirect()->route('backend.listing.index')
                 ->with('error', 'Only trashed job listings can be permanently deleted.');
         }
@@ -631,8 +634,9 @@ class JobListingController extends Controller
         } catch (\Exception $e) {
             DB::rollBack();
             Log::error('Failed to force delete job listing', ['job_id' => $jobListing->id, 'error' => $e->getMessage()]);
+
             return redirect()->route('backend.listing.index')
-                ->with('error', 'Failed to permanently delete job listing: ' . $e->getMessage());
+                ->with('error', 'Failed to permanently delete job listing: '.$e->getMessage());
         }
     }
 
@@ -640,7 +644,7 @@ class JobListingController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('job_listings.bulk_activate')) {
+        if (! $user->hasPermission('job_listings.bulk_activate')) {
             return redirect()->back()->with('error', 'You do not have permission to bulk activate jobs.');
         }
 
@@ -648,7 +652,7 @@ class JobListingController extends Controller
 
         $validated = $request->validate([
             'job_ids' => 'required|array',
-            'job_ids.*' => 'exists:job_listings,id'
+            'job_ids.*' => 'exists:job_listings,id',
         ]);
 
         $count = JobListing::whereIn('id', $validated['job_ids'])
@@ -674,7 +678,7 @@ class JobListingController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('job_listings.bulk_deactivate')) {
+        if (! $user->hasPermission('job_listings.bulk_deactivate')) {
             return redirect()->back()->with('error', 'You do not have permission to bulk deactivate jobs.');
         }
 
@@ -682,7 +686,7 @@ class JobListingController extends Controller
 
         $validated = $request->validate([
             'job_ids' => 'required|array',
-            'job_ids.*' => 'exists:job_listings,id'
+            'job_ids.*' => 'exists:job_listings,id',
         ]);
 
         $count = JobListing::whereIn('id', $validated['job_ids'])
@@ -708,7 +712,7 @@ class JobListingController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('job_listings.bulk_delete')) {
+        if (! $user->hasPermission('job_listings.bulk_delete')) {
             return redirect()->back()->with('error', 'You do not have permission to bulk delete jobs.');
         }
 
@@ -716,7 +720,7 @@ class JobListingController extends Controller
 
         $validated = $request->validate([
             'job_ids' => 'required|array',
-            'job_ids.*' => 'exists:job_listings,id'
+            'job_ids.*' => 'exists:job_listings,id',
         ]);
 
         $jobsWithApplications = JobListing::whereIn('id', $validated['job_ids'])
@@ -764,11 +768,11 @@ class JobListingController extends Controller
             : sprintf('%s(%s)', $part, $column);
     }
 
-    public function statistics(Request $request): \Inertia\Response|RedirectResponse
+    public function statistics(Request $request): Response|RedirectResponse
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('job_listings.statistics')) {
+        if (! $user->hasPermission('job_listings.statistics')) {
             return redirect()->route('unauthorized.access')
                 ->with('error', 'You do not have permission to view statistics.');
         }
@@ -790,7 +794,7 @@ class JobListingController extends Controller
                 return [
                     'name' => ucfirst(str_replace('-', ' ', $item->job_type)),
                     'value' => $item->total,
-                    'color' => $this->getColorForJobType($item->job_type)
+                    'color' => $this->getColorForJobType($item->job_type),
                 ];
             });
 
@@ -802,7 +806,7 @@ class JobListingController extends Controller
                 return [
                     'name' => ucfirst(str_replace('-', ' ', $item->experience_level)),
                     'value' => $item->total,
-                    'color' => $this->getColorForExperienceLevel($item->experience_level)
+                    'color' => $this->getColorForExperienceLevel($item->experience_level),
                 ];
             });
 
@@ -816,7 +820,7 @@ class JobListingController extends Controller
                 return [
                     'name' => $category->name,
                     'value' => $category->job_listings_count,
-                    'color' => $this->getRandomColor($category->id)
+                    'color' => $this->getRandomColor($category->id),
                 ];
             });
 
@@ -830,13 +834,13 @@ class JobListingController extends Controller
                 return [
                     'name' => $location->name,
                     'value' => $location->job_listings_count,
-                    'color' => $this->getRandomColor($location->id)
+                    'color' => $this->getRandomColor($location->id),
                 ];
             });
 
         $monthlyJobs = JobListing::select(
-            DB::raw($this->datePart('YEAR', 'created_at') . ' as year'),
-            DB::raw($this->datePart('MONTH', 'created_at') . ' as month'),
+            DB::raw($this->datePart('YEAR', 'created_at').' as year'),
+            DB::raw($this->datePart('MONTH', 'created_at').' as month'),
             DB::raw('count(*) as total')
         )
             ->whereNull('deleted_at')
@@ -847,9 +851,10 @@ class JobListingController extends Controller
             ->get()
             ->map(function ($item) {
                 $date = Carbon::createFromDate($item->year, $item->month, 1);
+
                 return [
                     'month' => $date->format('M Y'),
-                    'total' => $item->total
+                    'total' => $item->total,
                 ];
             });
 
@@ -877,12 +882,12 @@ class JobListingController extends Controller
             ['name' => 'Pending', 'value' => $pendingApplicationsQuery->count(), 'color' => '#f59e0b'],
             ['name' => 'Shortlisted', 'value' => $shortlistedApplicationsQuery->count(), 'color' => '#3b82f6'],
             ['name' => 'Rejected', 'value' => $rejectedApplicationsQuery->count(), 'color' => '#ef4444'],
-            ['name' => 'Hired', 'value' => $hiredApplicationsQuery->count(), 'color' => '#10b981']
+            ['name' => 'Hired', 'value' => $hiredApplicationsQuery->count(), 'color' => '#10b981'],
         ];
 
         $monthlyApplications = Application::select(
-            DB::raw($this->datePart('YEAR', 'created_at') . ' as year'),
-            DB::raw($this->datePart('MONTH', 'created_at') . ' as month'),
+            DB::raw($this->datePart('YEAR', 'created_at').' as year'),
+            DB::raw($this->datePart('MONTH', 'created_at').' as month'),
             DB::raw('count(*) as total')
         )
             ->where('created_at', '>=', now()->subMonths(12))
@@ -892,9 +897,10 @@ class JobListingController extends Controller
             ->get()
             ->map(function ($item) {
                 $date = Carbon::createFromDate($item->year, $item->month, 1);
+
                 return [
                     'month' => $date->format('M Y'),
-                    'total' => $item->total
+                    'total' => $item->total,
                 ];
             });
 
@@ -906,7 +912,7 @@ class JobListingController extends Controller
                 return [
                     'title' => Str::limit($job->title, 30),
                     'count' => $job->applications_count,
-                    'color' => $this->getRandomColor($job->id)
+                    'color' => $this->getRandomColor($job->id),
                 ];
             });
 
@@ -919,7 +925,7 @@ class JobListingController extends Controller
             ->map(function ($item) {
                 return [
                     'type' => ucfirst(str_replace('-', ' ', $item->job_type)),
-                    'score' => round($item->avg_score ?? 0, 2)
+                    'score' => round($item->avg_score ?? 0, 2),
                 ];
             });
 
@@ -938,7 +944,7 @@ class JobListingController extends Controller
                 return [
                     'name' => $employer->name,
                     'job_count' => $employer->job_listings_count,
-                    'avatar' => $employer->google_avatar ?? null
+                    'avatar' => $employer->google_avatar ?? null,
                 ];
             });
 
@@ -952,9 +958,10 @@ class JobListingController extends Controller
             ->get()
             ->map(function ($employer) {
                 $applicationCount = $employer->jobListings->sum('applications_count');
+
                 return [
                     'name' => $employer->name,
-                    'application_count' => $applicationCount
+                    'application_count' => $applicationCount,
                 ];
             })
             ->sortByDesc('application_count')
@@ -1010,9 +1017,10 @@ class JobListingController extends Controller
     private function getAuthUser(): User
     {
         $user = Auth::user();
-        if (!$user instanceof User) {
+        if (! $user instanceof User) {
             abort(401, 'Unauthenticated');
         }
+
         return $user;
     }
 
@@ -1043,17 +1051,17 @@ class JobListingController extends Controller
             $query->where(function ($q) use ($search) {
                 $q->where('title', 'like', "%{$search}%")
                     ->orWhere('description', 'like', "%{$search}%")
-                    ->orWhereHas('category', fn($cat) => $cat->where('name', 'like', "%{$search}%"))
-                    ->orWhereHas('locations', fn($loc) => $loc->where('name', 'like', "%{$search}%"));
+                    ->orWhereHas('category', fn ($cat) => $cat->where('name', 'like', "%{$search}%"))
+                    ->orWhereHas('locations', fn ($loc) => $loc->where('name', 'like', "%{$search}%"));
             });
         }
 
         if ($request->filled('category')) {
-            $query->whereHas('category', fn($q) => $q->where('slug', $request->category));
+            $query->whereHas('category', fn ($q) => $q->where('slug', $request->category));
         }
 
         if ($request->filled('location')) {
-            $query->whereHas('locations', fn($q) => $q->where('locations.id', $request->location));
+            $query->whereHas('locations', fn ($q) => $q->where('locations.id', $request->location));
         }
 
         if ($request->filled('job_type')) {
@@ -1145,7 +1153,7 @@ class JobListingController extends Controller
         }
 
         if ($request->filled('location_id')) {
-            $query->whereHas('locations', fn($q) => $q->where('locations.id', $request->location_id));
+            $query->whereHas('locations', fn ($q) => $q->where('locations.id', $request->location_id));
         }
 
         if ($request->filled('employer_id')) {
@@ -1252,13 +1260,13 @@ class JobListingController extends Controller
                 ->whereNull('deleted_at')
                 ->where('application_deadline', '>=', now());
         })
-            ->withCount(['jobListings' => fn($q) => $q->where('is_active', true)
+            ->withCount(['jobListings' => fn ($q) => $q->where('is_active', true)
                 ->whereNull('deleted_at')
                 ->where('application_deadline', '>=', now())])
             ->active()
             ->orderBy('name')
             ->get()
-            ->map(fn($category) => [
+            ->map(fn ($category) => [
                 'id' => $category->id,
                 'name' => $category->name,
                 'slug' => $category->slug,
@@ -1270,13 +1278,13 @@ class JobListingController extends Controller
                 ->whereNull('deleted_at')
                 ->where('application_deadline', '>=', now());
         })
-            ->withCount(['jobListings' => fn($q) => $q->where('is_active', true)
+            ->withCount(['jobListings' => fn ($q) => $q->where('is_active', true)
                 ->whereNull('deleted_at')
                 ->where('application_deadline', '>=', now())])
             ->active()
             ->orderBy('name')
             ->get()
-            ->map(fn($location) => [
+            ->map(fn ($location) => [
                 'id' => $location->id,
                 'name' => $location->name,
                 'job_listings_count' => $location->job_listings_count,
@@ -1295,8 +1303,8 @@ class JobListingController extends Controller
             'jobTypes' => $jobTypes,
             'experienceLevels' => $experienceLevels,
             'salaryRange' => [
-                'min' => (int)($salaryStats->min_salary ?? 0),
-                'max' => (int)($salaryStats->max_salary ?? 1000000),
+                'min' => (int) ($salaryStats->min_salary ?? 0),
+                'max' => (int) ($salaryStats->max_salary ?? 1000000),
             ],
         ];
     }
@@ -1335,7 +1343,7 @@ class JobListingController extends Controller
             'experience_levels' => JobListing::$experienceLevels,
             'locations' => Location::active()->orderBy('name')->get(['id', 'name']),
             'employers' => User::query()
-                ->whereHas('roles', fn($q) => $q->whereIn('slug', ['employer-admin', 'hr-manager', 'recruiter']))
+                ->whereHas('roles', fn ($q) => $q->whereIn('slug', ['employer-admin', 'hr-manager', 'recruiter']))
                 ->orderBy('name')
                 ->get(['id', 'name']),
         ];
@@ -1351,8 +1359,8 @@ class JobListingController extends Controller
             'category_id' => 'required|exists:job_categories,id',
             'location_ids' => 'required|array|min:1',
             'location_ids.*' => 'exists:locations,id',
-            'job_type' => 'required|string|in:' . implode(',', JobListing::$jobTypes),
-            'experience_level' => 'required|string|in:' . implode(',', JobListing::$experienceLevels),
+            'job_type' => 'required|string|in:'.implode(',', JobListing::$jobTypes),
+            'experience_level' => 'required|string|in:'.implode(',', JobListing::$experienceLevels),
             'salary_min' => 'nullable|numeric|min:0',
             'salary_max' => 'nullable|numeric|min:0|gte:salary_min',
             'is_salary_negotiable' => 'boolean',
@@ -1429,7 +1437,7 @@ class JobListingController extends Controller
     private function formatPublicJobListing(JobListing $jobListing): array
     {
         $description = strip_tags($jobListing->description);
-        $truncated = substr($description, 0, 150) . (strlen($description) > 150 ? '...' : '');
+        $truncated = substr($description, 0, 150).(strlen($description) > 150 ? '...' : '');
 
         return [
             'id' => $jobListing->id,
@@ -1450,7 +1458,7 @@ class JobListingController extends Controller
                 'name' => $jobListing->category->name,
                 'slug' => $jobListing->category->slug,
             ] : null,
-            'locations' => $jobListing->locations->map(fn($location) => [
+            'locations' => $jobListing->locations->map(fn ($location) => [
                 'id' => $location->id,
                 'name' => $location->name,
             ]),
@@ -1499,7 +1507,7 @@ class JobListingController extends Controller
                 'name' => $jobListing->category->name,
                 'slug' => $jobListing->category->slug,
             ] : null,
-            'locations' => $jobListing->locations->map(fn($location) => [
+            'locations' => $jobListing->locations->map(fn ($location) => [
                 'id' => $location->id,
                 'name' => $location->name,
             ]),
@@ -1583,9 +1591,8 @@ class JobListingController extends Controller
 
     /**
      * Format job for editing
-     * @param JobListing $jobListing
-     * @param array<int, int> $locationIds
-     * @return array
+     *
+     * @param  array<int, int>  $locationIds
      */
     private function formatJobForEdit(JobListing $jobListing, array $locationIds): array
     {
@@ -1669,11 +1676,12 @@ class JobListingController extends Controller
 
     /**
      * Get related jobs
+     *
      * @return array<int, array>
      */
     private function getRelatedJobs(JobListing $jobListing): array
     {
-        /** @var \Illuminate\Support\Collection<int, JobListing> $relatedJobs */
+        /** @var Collection<int, JobListing> $relatedJobs */
         $relatedJobs = JobListing::where('category_id', $jobListing->category_id)
             ->where('id', '!=', $jobListing->id)
             ->where('is_active', true)
@@ -1685,7 +1693,7 @@ class JobListingController extends Controller
             ->get();
 
         return $relatedJobs
-            ->map(fn(JobListing $job) => $this->formatPublicJobListing($job))
+            ->map(fn (JobListing $job) => $this->formatPublicJobListing($job))
             ->toArray();
     }
 
@@ -1699,7 +1707,7 @@ class JobListingController extends Controller
             ->where('ip_address', $ipAddress)
             ->exists();
 
-        if (!$alreadyViewed) {
+        if (! $alreadyViewed) {
             JobView::recordView($jobListing->id, Auth::id(), $ipAddress);
             $jobListing->incrementViews();
             $jobListing->refresh();
@@ -1716,7 +1724,7 @@ class JobListingController extends Controller
             ->where('ip_address', $ipAddress)
             ->exists();
 
-        if (!$alreadyViewed) {
+        if (! $alreadyViewed) {
             $jobListing->incrementViews();
             JobView::recordView($jobListing->id, Auth::id(), $ipAddress);
         }
@@ -1738,7 +1746,7 @@ class JobListingController extends Controller
         }
 
         while ($query->exists()) {
-            $slug = $originalSlug . '-' . $counter;
+            $slug = $originalSlug.'-'.$counter;
             $query = JobListing::where('slug', $slug);
             if ($excludeId) {
                 $query->where('id', '!=', $excludeId);
@@ -1846,7 +1854,7 @@ class JobListingController extends Controller
      */
     private function getPreviousPeriodStats(?Carbon $previousStartDate, string $dateRange): array
     {
-        if (!$previousStartDate) {
+        if (! $previousStartDate) {
             return [
                 'total_jobs' => 0,
                 'total_applications' => 0,
@@ -1875,6 +1883,7 @@ class JobListingController extends Controller
         if ($totalApplications == 0) {
             return 0;
         }
+
         return round(($hiredApplications / $totalApplications) * 100, 2);
     }
 
@@ -1886,6 +1895,7 @@ class JobListingController extends Controller
         if ($previous == 0) {
             return $current > 0 ? 100 : 0;
         }
+
         return round((($current - $previous) / $previous) * 100, 2);
     }
 
@@ -1943,7 +1953,7 @@ class JobListingController extends Controller
             '#0ea5e9',
             '#eab308',
             '#22c55e',
-            '#a855f7'
+            '#a855f7',
         ];
 
         return $colors[$id % count($colors)];

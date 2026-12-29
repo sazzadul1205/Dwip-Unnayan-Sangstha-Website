@@ -1,4 +1,5 @@
 <?php
+
 // app/Enums/SectionDataTable.php
 
 namespace App\Enums;

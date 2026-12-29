@@ -37,7 +37,7 @@ class UserController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('users.view')) {
+        if (! $user->hasPermission('users.view')) {
             return redirect()->route('unauthorized.access')
                 ->with('error', 'You do not have permission to view users.');
         }
@@ -111,7 +111,7 @@ class UserController extends Controller
                     ];
                 }),
                 'email_verified_at' => $user->email_verified_at,
-                'is_verified' => !is_null($user->email_verified_at),
+                'is_verified' => ! is_null($user->email_verified_at),
                 'created_at' => $user->created_at,
                 'updated_at' => $user->updated_at,
                 'deleted_at' => $user->deleted_at,
@@ -119,7 +119,7 @@ class UserController extends Controller
         });
 
         // ✅ Stats exclude job seekers too
-        $excludeJobSeekers = fn($q) => $q->whereDoesntHave('roles', function ($r) {
+        $excludeJobSeekers = fn ($q) => $q->whereDoesntHave('roles', function ($r) {
             $r->where('slug', 'job-seeker');
         });
 
@@ -154,7 +154,7 @@ class UserController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('users.view')) {
+        if (! $user->hasPermission('users.view')) {
             return redirect()->route('unauthorized.access')
                 ->with('error', 'You do not have permission to view users.');
         }
@@ -222,7 +222,7 @@ class UserController extends Controller
                     ];
                 }),
                 'email_verified_at' => $user->email_verified_at,
-                'is_verified' => !is_null($user->email_verified_at),
+                'is_verified' => ! is_null($user->email_verified_at),
                 'created_at' => $user->created_at,
                 'updated_at' => $user->updated_at,
                 'deleted_at' => $user->deleted_at,
@@ -269,7 +269,7 @@ class UserController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('users.create')) {
+        if (! $user->hasPermission('users.create')) {
             return redirect()->back()->with('error', 'You do not have permission to create users.');
         }
 
@@ -328,7 +328,8 @@ class UserController extends Controller
                 'error' => $e->getMessage(),
                 'data' => $validated,
             ]);
-            return back()->with('error', 'Failed to create user: ' . $e->getMessage())->withInput();
+
+            return back()->with('error', 'Failed to create user: '.$e->getMessage())->withInput();
         }
     }
 
@@ -339,7 +340,7 @@ class UserController extends Controller
     {
         $authUser = $this->getAuthUser();
 
-        if (!$authUser->hasPermission('users.update')) {
+        if (! $authUser->hasPermission('users.update')) {
             return redirect()->back()->with('error', 'You do not have permission to update users.');
         }
 
@@ -349,7 +350,7 @@ class UserController extends Controller
 
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'email' => 'required|string|email|max:255|unique:users,email,' . $user->id,
+            'email' => 'required|string|email|max:255|unique:users,email,'.$user->id,
             'role_slug' => 'required|string|exists:roles,slug',
             'password' => 'nullable|string|min:8',
         ]);
@@ -364,7 +365,7 @@ class UserController extends Controller
                 'email' => $validated['email'],
             ];
 
-            if (!empty($validated['password'])) {
+            if (! empty($validated['password'])) {
                 $updateData['password'] = Hash::make($validated['password']);
             }
 
@@ -387,7 +388,7 @@ class UserController extends Controller
                 $changes['role'] = ['old' => $oldRole, 'new' => $validated['role_slug']];
             }
 
-            if (!empty($changes)) {
+            if (! empty($changes)) {
                 SimpleLogger::users(
                     "User updated: {$user->name} ({$user->email})",
                     [
@@ -414,7 +415,8 @@ class UserController extends Controller
                 'user_id' => $user->id,
                 'error' => $e->getMessage(),
             ]);
-            return back()->with('error', 'Failed to update user: ' . $e->getMessage())->withInput();
+
+            return back()->with('error', 'Failed to update user: '.$e->getMessage())->withInput();
         }
     }
 
@@ -425,7 +427,7 @@ class UserController extends Controller
     {
         $authUser = $this->getAuthUser();
 
-        if (!$authUser->hasPermission('users.verify')) {
+        if (! $authUser->hasPermission('users.verify')) {
             return redirect()->back()->with('error', 'You do not have permission to verify users.');
         }
 
@@ -471,7 +473,7 @@ class UserController extends Controller
     {
         $authUser = $this->getAuthUser();
 
-        if (!$authUser->hasPermission('users.destroy')) {
+        if (! $authUser->hasPermission('users.destroy')) {
             return redirect()->back()->with('error', 'You do not have permission to delete users.');
         }
 
@@ -523,7 +525,8 @@ class UserController extends Controller
                 'user_id' => $user->id,
                 'error' => $e->getMessage(),
             ]);
-            return redirect()->back()->with('error', 'Failed to delete user: ' . $e->getMessage());
+
+            return redirect()->back()->with('error', 'Failed to delete user: '.$e->getMessage());
         }
     }
 
@@ -534,7 +537,7 @@ class UserController extends Controller
     {
         $authUser = $this->getAuthUser();
 
-        if (!$authUser->hasPermission('users.restore')) {
+        if (! $authUser->hasPermission('users.restore')) {
             return redirect()->back()->with('error', 'You do not have permission to restore users.');
         }
 
@@ -573,7 +576,8 @@ class UserController extends Controller
                 'user_id' => $id,
                 'error' => $e->getMessage(),
             ]);
-            return redirect()->back()->with('error', 'Failed to restore user: ' . $e->getMessage());
+
+            return redirect()->back()->with('error', 'Failed to restore user: '.$e->getMessage());
         }
     }
 
@@ -584,7 +588,7 @@ class UserController extends Controller
     {
         $authUser = $this->getAuthUser();
 
-        if (!$authUser->hasPermission('users.force_delete')) {
+        if (! $authUser->hasPermission('users.force_delete')) {
             return redirect()->back()->with('error', 'You do not have permission to permanently delete users.');
         }
 
@@ -625,7 +629,8 @@ class UserController extends Controller
                 'user_id' => $id,
                 'error' => $e->getMessage(),
             ]);
-            return redirect()->back()->with('error', 'Failed to permanently delete user: ' . $e->getMessage());
+
+            return redirect()->back()->with('error', 'Failed to permanently delete user: '.$e->getMessage());
         }
     }
 
@@ -637,7 +642,7 @@ class UserController extends Controller
     {
         $authUser = $this->getAuthUser();
 
-        if (!$authUser->hasPermission('users.bulk_delete')) {
+        if (! $authUser->hasPermission('users.bulk_delete')) {
             return redirect()->back()->with('error', 'You do not have permission to bulk delete users.');
         }
 
@@ -654,13 +659,15 @@ class UserController extends Controller
         foreach ($validated['user_ids'] as $userId) {
             $user = User::find($userId);
 
-            if (!$user) {
+            if (! $user) {
                 $failed[] = "User ID {$userId} not found";
+
                 continue;
             }
 
             if ($user->id === $authUser->id) {
                 $failed[] = "{$user->name} (cannot delete yourself)";
+
                 continue;
             }
 
@@ -669,6 +676,7 @@ class UserController extends Controller
 
             if ($hasApplications || $hasJobListings) {
                 $failed[] = "{$user->name} (has associated data)";
+
                 continue;
             }
 
@@ -690,12 +698,12 @@ class UserController extends Controller
         RateLimiter::clear($this->getThrottleKey('user_bulk_delete', $authUser->id));
 
         $message = "{$deletedCount} user(s) moved to trash successfully.";
-        if (!empty($failed)) {
-            $message .= " Failed: " . implode(', ', $failed);
+        if (! empty($failed)) {
+            $message .= ' Failed: '.implode(', ', $failed);
         }
 
         SimpleLogger::users(
-            "Bulk delete users",
+            'Bulk delete users',
             [
                 'deleted_count' => $deletedCount,
                 'failed' => $failed,
@@ -711,7 +719,7 @@ class UserController extends Controller
     {
         $authUser = $this->getAuthUser();
 
-        if (!$authUser->hasPermission('users.bulk_restore')) {
+        if (! $authUser->hasPermission('users.bulk_restore')) {
             return redirect()->back()->with('error', 'You do not have permission to bulk restore users.');
         }
 
@@ -732,7 +740,7 @@ class UserController extends Controller
         RateLimiter::clear($this->getThrottleKey('user_bulk_restore', $authUser->id));
 
         SimpleLogger::users(
-            "Bulk restore users",
+            'Bulk restore users',
             [
                 'restored_count' => $restoredCount,
                 'user_ids' => $validated['user_ids'],
@@ -760,9 +768,10 @@ class UserController extends Controller
     private function getAuthUser(): User
     {
         $user = Auth::user();
-        if (!$user instanceof User) {
+        if (! $user instanceof User) {
             abort(401, 'Unauthenticated');
         }
+
         return $user;
     }
 
@@ -801,13 +810,5 @@ class UserController extends Controller
 
         // Log cache clearing
         Log::info('User cache cleared', ['action' => 'all']);
-    }
-
-    /**
-     * Clear user cache keys (legacy method - kept for compatibility).
-     */
-    private function clearCache(): void
-    {
-        $this->clearAllCache();
     }
 }

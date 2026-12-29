@@ -1,4 +1,5 @@
 <?php
+
 // app/Models/JobView.php
 
 namespace App\Models;

@@ -1,4 +1,5 @@
 <?php
+
 // app/Models/StatusTimeline.php
 
 namespace App\Models;

@@ -1,4 +1,5 @@
 <?php
+
 // routes/admin/assets.php
 
 use App\Http\Controllers\Backend\AssetManagerController;

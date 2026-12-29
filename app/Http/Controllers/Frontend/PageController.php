@@ -9,6 +9,7 @@ use App\Services\ContentService;
 use App\Services\PageMapService;
 use App\Services\SectionPayloadNormalizer;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Cache;
@@ -26,30 +27,30 @@ class PageController extends Controller
      * Map data_table values to fetch methods.
      */
     private const DATA_TABLE_MAP = [
-        'shared_data'       => 'fetchSharedData',
-        'programs'          => 'fetchPrograms',
-        'blog'              => 'fetchBlogs',
-        'blogs'             => 'fetchBlogs',
-        'about_content'     => 'fetchAboutContent',
-        'jobs'              => 'fetchJobs',
-        'job_details'       => 'fetchJobDetails',
-        'publications'      => 'fetchPublications',
+        'shared_data' => 'fetchSharedData',
+        'programs' => 'fetchPrograms',
+        'blog' => 'fetchBlogs',
+        'blogs' => 'fetchBlogs',
+        'about_content' => 'fetchAboutContent',
+        'jobs' => 'fetchJobs',
+        'job_details' => 'fetchJobDetails',
+        'publications' => 'fetchPublications',
         'custom_section_data' => 'fetchCustomSectionData',
-        'pages'             => 'fetchPages',
+        'pages' => 'fetchPages',
     ];
 
     /**
      * Map data_key to SharedData type.
      */
     private const SHARED_DATA_MAP = [
-        'bannerData'          => 'banner',
-        'faqData'             => 'faq',
-        'upcomingEventsData'  => 'upcoming-events',
-        'topbarData'          => 'topbar',
-        'navbarData'          => 'navbar',
-        'footerData'          => 'footer',
-        'publicationsData'    => 'publications',
-        'storiesData'         => 'stories',
+        'bannerData' => 'banner',
+        'faqData' => 'faq',
+        'upcomingEventsData' => 'upcoming-events',
+        'topbarData' => 'topbar',
+        'navbarData' => 'navbar',
+        'footerData' => 'footer',
+        'publicationsData' => 'publications',
+        'storiesData' => 'stories',
     ];
 
     /**
@@ -93,7 +94,7 @@ class PageController extends Controller
         try {
             $page = $this->getPageBySlug($pageSlug);
 
-            if (!$page) {
+            if (! $page) {
                 return $this->renderNotFound($pageSlug, $detailSlug);
             }
 
@@ -104,7 +105,7 @@ class PageController extends Controller
             $sectionConfigs = Cache::store('frontend')->remember(
                 "page_sections_{$configSlug}",
                 300,
-                fn() => $this->contentService->getPageSections($configSlug)
+                fn () => $this->contentService->getPageSections($configSlug)
             );
 
             if ($sectionConfigs->isEmpty()) {
@@ -146,36 +147,37 @@ class PageController extends Controller
                     : (is_array($detail) ? ($detail['title'] ?? null) : null);
 
                 if (is_string($detailTitle) && trim($detailTitle) !== '') {
-                    $pageTitle = trim($detailTitle) . ' - DUS';
+                    $pageTitle = trim($detailTitle).' - DUS';
                 } elseif ($page->title) {
-                    $pageTitle = $page->title . ' - DUS';
+                    $pageTitle = $page->title.' - DUS';
                 }
             }
 
             $props = array_merge(
                 $shared,
                 [
-                    'storageUrl'        => config('app.storage_url', ''),
-                    'sectionConfig'     => $sectionConfig,
-                    'pageData'          => $pageData,
-                    'pageName'          => $page->name,
-                    'pageTitle'         => $pageTitle,
-                    'pageSlug'          => $page->slug,
-                    'pageDescription'   => $page->description ?? '',
-                    'notFound'          => false,
+                    'storageUrl' => config('app.storage_url', ''),
+                    'sectionConfig' => $sectionConfig,
+                    'pageData' => $pageData,
+                    'pageName' => $page->name,
+                    'pageTitle' => $pageTitle,
+                    'pageSlug' => $page->slug,
+                    'pageDescription' => $page->description ?? '',
+                    'notFound' => false,
                 ]
             );
 
             return Inertia::render($component, $props)
                 ->toResponse(request())
                 ->setStatusCode(SymfonyResponse::HTTP_OK);
-        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
+        } catch (ModelNotFoundException $e) {
             return $this->renderNotFound($pageSlug, $detailSlug, 'Content not found');
         } catch (\Exception $e) {
-            Log::error('PageController error: ' . $e->getMessage(), [
-                'pageSlug'   => $pageSlug,
+            Log::error('PageController error: '.$e->getMessage(), [
+                'pageSlug' => $pageSlug,
                 'detailSlug' => $detailSlug,
             ]);
+
             return $this->renderNotFound($pageSlug, $detailSlug, 'An error occurred');
         }
     }
@@ -189,21 +191,21 @@ class PageController extends Controller
         $component = $this->resolveNotFoundComponent($pageSlug, $detailSlug);
         $contentType = $this->getContentType($pageSlug, $detailSlug);
         $title = $detailSlug
-            ? ucfirst($contentType) . ' Not Found | DUS'
+            ? ucfirst($contentType).' Not Found | DUS'
             : 'Page Not Found | DUS';
 
         $props = array_merge(
             $shared,
             [
-                'storageUrl'       => config('app.storage_url', ''),
-                'notFound'         => true,
-                'notFoundMessage'  => $message,
-                'contentType'      => $contentType,
-                'pageSlug'         => $pageSlug,
-                'detailSlug'       => $detailSlug,
-                'pageTitle'        => $title,
-                'pageName'         => ucfirst($contentType) . ' Not Found',
-                'isNotFound'       => true,
+                'storageUrl' => config('app.storage_url', ''),
+                'notFound' => true,
+                'notFoundMessage' => $message,
+                'contentType' => $contentType,
+                'pageSlug' => $pageSlug,
+                'detailSlug' => $detailSlug,
+                'pageTitle' => $title,
+                'pageName' => ucfirst($contentType).' Not Found',
+                'isNotFound' => true,
             ]
         );
 
@@ -235,7 +237,7 @@ class PageController extends Controller
     {
         $normalized = $pageSlug === 'blogs' ? 'blog' : $pageSlug;
 
-        return $detailSlug ? $normalized . '-details' : $normalized;
+        return $detailSlug ? $normalized.'-details' : $normalized;
     }
 
     /**
@@ -245,12 +247,12 @@ class PageController extends Controller
     {
         if ($detailSlug) {
             $detailPages = [
-                'about'              => 'Frontend/AboutDetails/AboutDetails',
-                'blog'               => 'Frontend/BlogDetails/BlogDetails',
-                'blogs'              => 'Frontend/BlogDetails/BlogDetails',
-                'projects-programs'  => 'Frontend/ProjectsAndProgramsDetails/ProjectsAndProgramsDetails',
-                'publications'       => 'Frontend/PublicationDetails/PublicationDetails',
-                'jobs'               => 'Frontend/GenericPage',
+                'about' => 'Frontend/AboutDetails/AboutDetails',
+                'blog' => 'Frontend/BlogDetails/BlogDetails',
+                'blogs' => 'Frontend/BlogDetails/BlogDetails',
+                'projects-programs' => 'Frontend/ProjectsAndProgramsDetails/ProjectsAndProgramsDetails',
+                'publications' => 'Frontend/PublicationDetails/PublicationDetails',
+                'jobs' => 'Frontend/GenericPage',
             ];
 
             return $detailPages[$pageSlug] ?? 'Frontend/GenericPage';
@@ -266,12 +268,12 @@ class PageController extends Controller
     {
         if ($detailSlug) {
             $detailPages = [
-                'about'              => 'Frontend/AboutDetails/AboutDetails',
-                'blog'               => 'Frontend/BlogDetails/BlogDetails',
-                'blogs'              => 'Frontend/BlogDetails/BlogDetails',
-                'projects-programs'  => 'Frontend/ProjectsAndProgramsDetails/ProjectsAndProgramsDetails',
-                'publications'       => 'Frontend/PublicationDetails/PublicationDetails',
-                'jobs'               => 'Frontend/NotFound',
+                'about' => 'Frontend/AboutDetails/AboutDetails',
+                'blog' => 'Frontend/BlogDetails/BlogDetails',
+                'blogs' => 'Frontend/BlogDetails/BlogDetails',
+                'projects-programs' => 'Frontend/ProjectsAndProgramsDetails/ProjectsAndProgramsDetails',
+                'publications' => 'Frontend/PublicationDetails/PublicationDetails',
+                'jobs' => 'Frontend/NotFound',
             ];
 
             return $detailPages[$pageSlug] ?? 'Frontend/NotFound';
@@ -286,21 +288,21 @@ class PageController extends Controller
     private function getContentType(string $pageSlug, ?string $detailSlug): string
     {
         $detailMap = [
-            'about'             => 'Page',
-            'blog'              => 'Blog Post',
-            'blogs'             => 'Blog Post',
+            'about' => 'Page',
+            'blog' => 'Blog Post',
+            'blogs' => 'Blog Post',
             'projects-programs' => 'Program',
-            'publications'      => 'Publication',
-            'jobs'              => 'Job',
+            'publications' => 'Publication',
+            'jobs' => 'Job',
         ];
 
         $listingMap = [
-            'about'             => 'About Page',
-            'blog'              => 'Blog',
-            'blogs'             => 'Blog',
+            'about' => 'About Page',
+            'blog' => 'Blog',
+            'blogs' => 'Blog',
             'projects-programs' => 'Programs',
-            'publications'      => 'Publications',
-            'jobs'              => 'Jobs',
+            'publications' => 'Publications',
+            'jobs' => 'Jobs',
         ];
 
         return $detailSlug
@@ -313,21 +315,21 @@ class PageController extends Controller
      */
     private function isDetailNotFound(array $fetchedData, string $pageSlug): bool
     {
-        if (!isset($fetchedData['detail']) || empty($fetchedData['detail'])) {
+        if (! isset($fetchedData['detail']) || empty($fetchedData['detail'])) {
             return true;
         }
 
         $detail = $fetchedData['detail'];
 
         if ($detail instanceof Model) {
-            return !$detail->exists;
+            return ! $detail->exists;
         }
 
         if (is_array($detail)) {
             return empty($detail);
         }
 
-        return ($detail === null || $detail === false);
+        return $detail === null || $detail === false;
     }
 
     /**
@@ -345,6 +347,7 @@ class PageController extends Controller
                 if ($type) {
                     $needs['shared_data'][] = $type;
                 }
+
                 continue;
             }
 
@@ -385,23 +388,23 @@ class PageController extends Controller
         string $configSlug,
         ?string $detailSlug,
         array $shared = []
-    ): array
-    {
+    ): array {
         $data = [];
-        $asset = fn(string $path): string => asset(ltrim($path, '/'));
+        $asset = fn (string $path): string => asset(ltrim($path, '/'));
 
         // Shared data (reuse chrome keys already fetched by SharedDataTrait to avoid duplicate reads)
-        if (!empty($needs['shared_data'])) {
+        if (! empty($needs['shared_data'])) {
             $chromeKeyMap = [
-                'topbar'  => 'topbarData',
-                'navbar'  => 'navbarData',
-                'footer'  => 'footerData',
+                'topbar' => 'topbarData',
+                'navbar' => 'navbarData',
+                'footer' => 'footerData',
                 'stories' => 'storiesData',
             ];
 
             foreach (array_unique($needs['shared_data']) as $type) {
                 if (isset($chromeKeyMap[$type]) && array_key_exists($chromeKeyMap[$type], $shared) && $shared[$chromeKeyMap[$type]] !== []) {
                     $data['shared'][$type] = SectionPayloadNormalizer::unwrap($shared[$chromeKeyMap[$type]]);
+
                     continue;
                 }
 
@@ -414,42 +417,42 @@ class PageController extends Controller
         }
 
         // Programs
-        if (!empty($needs['programs'])) {
+        if (! empty($needs['programs'])) {
             $data['programs'] = $this->contentService->getPrograms();
         }
 
         // Blogs
-        if (!empty($needs['blogs'])) {
+        if (! empty($needs['blogs'])) {
             $data['blogs'] = $this->contentService->getBlogs();
         }
 
         // About content
-        if (!empty($needs['about_content'])) {
+        if (! empty($needs['about_content'])) {
             $data['about_content'] = $this->contentService->getAboutDetails();
         }
 
         // Jobs (listing)
-        if (!empty($needs['jobs'])) {
+        if (! empty($needs['jobs'])) {
             $data['jobs'] = $this->contentService->getJobs(5);
         }
 
         // Job details
-        if (!empty($needs['job_details']) && $detailSlug) {
+        if (! empty($needs['job_details']) && $detailSlug) {
             $data['job_details'] = $this->contentService->getJobListing($detailSlug);
         }
 
         // Publications
-        if (!empty($needs['publications'])) {
+        if (! empty($needs['publications'])) {
             $data['publications'] = $this->contentService->getPublications();
         }
 
         // Pages (navigation)
-        if (!empty($needs['pages'])) {
+        if (! empty($needs['pages'])) {
             $data['pages'] = $this->contentService->getPages();
         }
 
         // Custom section data (single batched query for all uncached keys)
-        if (!empty($needs['custom'])) {
+        if (! empty($needs['custom'])) {
             $customBatch = $this->contentService->getCustomSectionDataBatch($configSlug, $needs['custom']);
             foreach ($customBatch as $sectionKey => $customData) {
                 if ($customData) {
@@ -465,12 +468,12 @@ class PageController extends Controller
             $baseSlug = ($pageSlug === 'blogs') ? 'blog' : $pageSlug;
 
             $detail = match ($baseSlug) {
-                'about'             => $this->contentService->getAboutContent($detailSlug),
-                'blog'              => $this->contentService->getBlog($detailSlug),
+                'about' => $this->contentService->getAboutContent($detailSlug),
+                'blog' => $this->contentService->getBlog($detailSlug),
                 'projects-programs' => $this->contentService->getProgram($detailSlug),
-                'publications'      => $this->contentService->getPublication($detailSlug),
-                'jobs'              => $data['job_details'] ?? $this->contentService->getJobListing($detailSlug),
-                default             => $this->contentService->getSectionData($pageSlug, $detailSlug),
+                'publications' => $this->contentService->getPublication($detailSlug),
+                'jobs' => $data['job_details'] ?? $this->contentService->getJobListing($detailSlug),
+                default => $this->contentService->getSectionData($pageSlug, $detailSlug),
             };
 
             $data['detail'] = $detail;
@@ -487,20 +490,20 @@ class PageController extends Controller
         $pageData = [];
 
         foreach ($sectionConfigs as $config) {
-            $table  = $config->data_table;
-            $key    = $config->data_key;
+            $table = $config->data_table;
+            $key = $config->data_key;
 
             $value = match ($table) {
                 'shared_data' => $this->resolveSharedData($key, $fetchedData),
-                'programs'    => $fetchedData['programs'] ?? null,
+                'programs' => $fetchedData['programs'] ?? null,
                 'blog', 'blogs' => $this->resolveBlogs($key, $fetchedData, $pageSlug, $detailSlug),
                 'about_content' => $fetchedData['about_content'] ?? null,
-                'jobs'        => $fetchedData['jobs'] ?? null,
+                'jobs' => $fetchedData['jobs'] ?? null,
                 'job_details' => $fetchedData['job_details'] ?? null,
                 'publications' => $this->resolvePublications($key, $fetchedData, $pageSlug, $detailSlug),
-                'pages'       => $fetchedData['pages'] ?? null,
+                'pages' => $fetchedData['pages'] ?? null,
                 'custom_section_data' => $this->resolveCustomData($config->section_key, $fetchedData),
-                default       => $fetchedData[$table] ?? null,
+                default => $fetchedData[$table] ?? null,
             };
 
             if ($value !== null) {
@@ -509,7 +512,7 @@ class PageController extends Controller
         }
 
         // Detail page handling
-        if ($detailSlug && isset($fetchedData['detail']) && !empty($fetchedData['detail'])) {
+        if ($detailSlug && isset($fetchedData['detail']) && ! empty($fetchedData['detail'])) {
             $this->assignDetailData($pageData, $pageSlug, $fetchedData['detail']);
         } elseif ($detailSlug) {
             $pageData['detailNotFound'] = true;
@@ -524,6 +527,7 @@ class PageController extends Controller
     private function resolveSharedData(string $key, array $fetchedData): mixed
     {
         $type = $this->mapDataKeyToSharedType($key);
+
         return ($type && isset($fetchedData['shared'][$type]))
             ? $fetchedData['shared'][$type]
             : null;
@@ -534,7 +538,7 @@ class PageController extends Controller
      */
     private function resolveBlogs(string $key, array $fetchedData, string $pageSlug, ?string $detailSlug): mixed
     {
-        if (!isset($fetchedData['blogs'])) {
+        if (! isset($fetchedData['blogs'])) {
             return null;
         }
 
@@ -550,7 +554,7 @@ class PageController extends Controller
      */
     private function resolvePublications(string $key, array $fetchedData, string $pageSlug, ?string $detailSlug): mixed
     {
-        if (!isset($fetchedData['publications'])) {
+        if (! isset($fetchedData['publications'])) {
             return null;
         }
 
@@ -577,12 +581,12 @@ class PageController extends Controller
         $baseSlug = ($pageSlug === 'blogs') ? 'blog' : $pageSlug;
 
         match ($baseSlug) {
-            'about'             => $pageData['contentSectionData'] = $detail,
-            'blog'              => $pageData['blogData'] = $this->normalizeBlogDetail($detail),
+            'about' => $pageData['contentSectionData'] = $detail,
+            'blog' => $pageData['blogData'] = $this->normalizeBlogDetail($detail),
             'projects-programs' => $pageData['programContentData'] = $detail,
-            'publications'      => $pageData['publicationData'] = $this->normalizePublicationDetail($detail),
-            'jobs'              => $pageData['jobData'] = $this->normalizeJobDetail($detail),
-            default             => $pageData['detailData'] = $detail,
+            'publications' => $pageData['publicationData'] = $this->normalizePublicationDetail($detail),
+            'jobs' => $pageData['jobData'] = $this->normalizeJobDetail($detail),
+            default => $pageData['detailData'] = $detail,
         };
     }
 
@@ -591,11 +595,11 @@ class PageController extends Controller
      */
     private function parseIfJsonString(mixed $value, string $dataKey): mixed
     {
-        if (!in_array($dataKey, self::JSON_KEYS, true)) {
+        if (! in_array($dataKey, self::JSON_KEYS, true)) {
             return $value;
         }
 
-        if (!is_string($value)) {
+        if (! is_string($value)) {
             return $value;
         }
 
@@ -634,7 +638,8 @@ class PageController extends Controller
                 if ($slug !== null && $currentSlug !== null && $slug === $currentSlug) {
                     return false;
                 }
-                return !$featured;
+
+                return ! $featured;
             })
             ->values()
             ->take(3)
@@ -667,7 +672,8 @@ class PageController extends Controller
                 if ($slug !== null && $currentSlug !== null && $slug === $currentSlug) {
                     return false;
                 }
-                return !$featured;
+
+                return ! $featured;
             })
             ->values()
             ->take(3)
@@ -681,18 +687,18 @@ class PageController extends Controller
     {
         if ($detail instanceof Model) {
             return [
-                'id'            => $detail->id,
-                'slug'          => $detail->slug,
-                'title'         => $detail->title,
-                'excerpt'       => $detail->excerpt,
-                'fullContent'   => $detail->full_content,
-                'image'         => $detail->image,
-                'date'          => $detail->date,
-                'createdBy'     => $detail->author,
-                'timerRead'     => $detail->read_time,
-                'tags'          => $detail->tags ?? [],
-                'isFeatured'    => (bool) ($detail->is_featured ?? false),
-                'isActive'      => (bool) ($detail->is_active ?? false),
+                'id' => $detail->id,
+                'slug' => $detail->slug,
+                'title' => $detail->title,
+                'excerpt' => $detail->excerpt,
+                'fullContent' => $detail->full_content,
+                'image' => $detail->image,
+                'date' => $detail->date,
+                'createdBy' => $detail->author,
+                'timerRead' => $detail->read_time,
+                'tags' => $detail->tags ?? [],
+                'isFeatured' => (bool) ($detail->is_featured ?? false),
+                'isActive' => (bool) ($detail->is_active ?? false),
             ];
         }
 
@@ -706,21 +712,21 @@ class PageController extends Controller
     {
         if ($detail instanceof Model) {
             return [
-                'id'            => $detail->id,
-                'slug'          => $detail->slug,
-                'title'         => $detail->title,
-                'excerpt'       => $detail->excerpt,
-                'fullContent'   => $detail->full_content,
-                'image'         => $detail->image,
-                'pdf_url'       => $detail->pdf_url,
-                'date'          => $detail->date,
-                'author'        => $detail->author,
-                'read_time'     => $detail->read_time,
-                'tags'          => $detail->tags ?? [],
-                'category'      => $detail->category,
-                'views'         => $detail->views ?? 0,
-                'isFeatured'    => (bool) ($detail->is_featured ?? false),
-                'isActive'      => (bool) ($detail->is_active ?? false),
+                'id' => $detail->id,
+                'slug' => $detail->slug,
+                'title' => $detail->title,
+                'excerpt' => $detail->excerpt,
+                'fullContent' => $detail->full_content,
+                'image' => $detail->image,
+                'pdf_url' => $detail->pdf_url,
+                'date' => $detail->date,
+                'author' => $detail->author,
+                'read_time' => $detail->read_time,
+                'tags' => $detail->tags ?? [],
+                'category' => $detail->category,
+                'views' => $detail->views ?? 0,
+                'isFeatured' => (bool) ($detail->is_featured ?? false),
+                'isActive' => (bool) ($detail->is_active ?? false),
             ];
         }
 
@@ -734,36 +740,36 @@ class PageController extends Controller
     {
         if ($detail instanceof Model) {
             // Ensure we have the necessary relationships loaded
-            if (!$detail->relationLoaded('locations') && $detail->locations) {
+            if (! $detail->relationLoaded('locations') && $detail->locations) {
                 $detail->load('locations');
             }
 
             return [
-                'id'                     => $detail->id,
-                'slug'                   => $detail->slug,
-                'title'                  => $detail->title,
-                'description'            => $detail->description,
-                'requirements'           => $detail->requirements,
-                'responsibilities'       => $detail->responsibilities,
-                'benefits'               => $detail->benefits,
-                'skills'                 => $detail->skills,
-                'salary_range'           => $detail->salary_range,
-                'job_type'               => $detail->job_type,
-                'job_type_label'         => $detail->job_type_label,
-                'experience_level'       => $detail->experience_level,
+                'id' => $detail->id,
+                'slug' => $detail->slug,
+                'title' => $detail->title,
+                'description' => $detail->description,
+                'requirements' => $detail->requirements,
+                'responsibilities' => $detail->responsibilities,
+                'benefits' => $detail->benefits,
+                'skills' => $detail->skills,
+                'salary_range' => $detail->salary_range,
+                'job_type' => $detail->job_type,
+                'job_type_label' => $detail->job_type_label,
+                'experience_level' => $detail->experience_level,
                 'experience_level_label' => $detail->experience_level_label,
-                'application_deadline'   => $detail->application_deadline,
-                'how_to_apply'           => $detail->how_to_apply ?? '',
-                'apply_link'             => $detail->apply_link ?? '',
-                'is_remote'              => $detail->is_remote ?? false,
-                'education_requirement'  => $detail->education_requirement,
-                'views_count'            => $detail->views_count ?? 0,
-                'is_active'              => $detail->is_active,
-                'image'                  => $detail->image ?? null,
-                'employer'               => $detail->employer?->name,
-                'category'               => $detail->category?->name,
-                'locations'              => $detail->locations?->map(fn($loc) => ['name' => $loc->name]) ?? [],
-                'isExpired'              => $detail->isExpired(),
+                'application_deadline' => $detail->application_deadline,
+                'how_to_apply' => $detail->how_to_apply ?? '',
+                'apply_link' => $detail->apply_link ?? '',
+                'is_remote' => $detail->is_remote ?? false,
+                'education_requirement' => $detail->education_requirement,
+                'views_count' => $detail->views_count ?? 0,
+                'is_active' => $detail->is_active,
+                'image' => $detail->image ?? null,
+                'employer' => $detail->employer?->name,
+                'category' => $detail->category?->name,
+                'locations' => $detail->locations?->map(fn ($loc) => ['name' => $loc->name]) ?? [],
+                'isExpired' => $detail->isExpired(),
             ];
         }
 
@@ -777,19 +783,18 @@ class PageController extends Controller
     {
         return $sectionConfigs->map(function ($config) {
             return [
-                'id'                 => $config->id,
-                'component'          => $config->component,
-                'enabled'            => (bool) $config->is_enabled,
-                'propName'           => $config->prop_name,
-                'dataKey'            => $config->data_key,
-                'order'              => $config->display_order,
-                'custom_props'       => $config->custom_props ?? [],
-                'isFixedSection'     => (bool) $config->is_fixed_section,
+                'id' => $config->id,
+                'component' => $config->component,
+                'enabled' => (bool) $config->is_enabled,
+                'propName' => $config->prop_name,
+                'dataKey' => $config->data_key,
+                'order' => $config->display_order,
+                'custom_props' => $config->custom_props ?? [],
+                'isFixedSection' => (bool) $config->is_fixed_section,
                 'isSpecialComponent' => (bool) $config->is_special_component,
             ];
         })->toArray();
     }
-
 
     /**
      * Clear cache for a specific page.

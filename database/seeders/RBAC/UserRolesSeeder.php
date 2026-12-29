@@ -1,4 +1,5 @@
 <?php
+
 // database/seeders/RBAC/UserRolesSeeder.php
 
 namespace Database\Seeders\RBAC;

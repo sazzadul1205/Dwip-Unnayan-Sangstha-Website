@@ -120,7 +120,7 @@ class AuditLogger
      */
     public function record(string $event, string $description, array $attributes = []): ?AuditLog
     {
-        if (!$this->available() || $this->writesThisRequest >= self::MAX_WRITES_PER_REQUEST) {
+        if (! $this->available() || $this->writesThisRequest >= self::MAX_WRITES_PER_REQUEST) {
             return null;
         }
 
@@ -237,7 +237,7 @@ class AuditLogger
                 '%s %s %s',
                 ucfirst(str_replace('_', ' ', $event)),
                 $label,
-                $subject?->getKey() ? '#' . $subject->getKey() : ''
+                $subject?->getKey() ? '#'.$subject->getKey() : ''
             ),
             [
                 'route_name' => $routeName,
@@ -471,6 +471,6 @@ class AuditLogger
             return null;
         }
 
-        return mb_strlen($value) > $length ? mb_substr($value, 0, $length - 1) . '…' : $value;
+        return mb_strlen($value) > $length ? mb_substr($value, 0, $length - 1).'…' : $value;
     }
 }

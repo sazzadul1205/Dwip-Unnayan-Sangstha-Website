@@ -1,17 +1,15 @@
 <?php
+
 // app/Models/Application.php
 
 namespace App\Models;
 
 // Models
-use App\Models\User;
 
 // Notifications
 use App\Notifications\ApplicationStatusUpdated;
-
 // ATS
 use App\Services\ATSService;
-
 // Eloquent
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -19,7 +17,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
-
 // Facades
 use Illuminate\Support\Facades\Log;
 
@@ -74,8 +71,11 @@ class Application extends Model
      |========================================== */
 
     public const STATUS_PENDING = 'pending';
+
     public const STATUS_SHORTLISTED = 'shortlisted';
+
     public const STATUS_REJECTED = 'rejected';
+
     public const STATUS_HIRED = 'hired';
 
     public static array $statuses = [
@@ -90,8 +90,11 @@ class Application extends Model
      |========================================== */
 
     public const ATS_PENDING = 'pending';
+
     public const ATS_PROCESSING = 'processing';
+
     public const ATS_COMPLETED = 'completed';
+
     public const ATS_FAILED = 'failed';
 
     public static array $atsStatuses = [
@@ -212,7 +215,7 @@ class Application extends Model
             'employer_notes' => $notes,
         ]);
 
-        if (!$updated) {
+        if (! $updated) {
             return false;
         }
 
@@ -235,7 +238,7 @@ class Application extends Model
      */
     public function getActualResumePath(): ?string
     {
-        if (!empty($this->resume_path)) {
+        if (! empty($this->resume_path)) {
             return $this->resume_path;
         }
 
@@ -263,7 +266,7 @@ class Application extends Model
      */
     public function isAtsCalculationStuck(int $minutes = 30): bool
     {
-        if (!in_array($this->ats_calculation_status, [self::ATS_PENDING, self::ATS_PROCESSING])) {
+        if (! in_array($this->ats_calculation_status, [self::ATS_PENDING, self::ATS_PROCESSING])) {
             return false;
         }
 
@@ -283,7 +286,7 @@ class Application extends Model
     {
         try {
             // Check if ATSService exists
-            if (!class_exists(ATSService::class)) {
+            if (! class_exists(ATSService::class)) {
                 // Mark as failed but don't throw - allow graceful degradation
                 $this->update([
                     'ats_calculation_status' => self::ATS_FAILED,
@@ -304,7 +307,7 @@ class Application extends Model
 
             $this->loadMissing(['jobListing', 'applicantProfile']);
 
-            if (!$this->jobListing) {
+            if (! $this->jobListing) {
                 throw new \Exception('Job listing not found for ATS calculation');
             }
 
@@ -366,7 +369,7 @@ class Application extends Model
      */
     public function canBeUpdated(): bool
     {
-        return !in_array($this->status, [self::STATUS_HIRED, self::STATUS_REJECTED]);
+        return ! in_array($this->status, [self::STATUS_HIRED, self::STATUS_REJECTED]);
     }
 
     /* ==========================================
@@ -378,7 +381,7 @@ class Application extends Model
      */
     public function getResumeUrlAttribute(): ?string
     {
-        return $this->resume_path ? asset('storage/' . $this->resume_path) : null;
+        return $this->resume_path ? asset('storage/'.$this->resume_path) : null;
     }
 
     /**
@@ -386,7 +389,7 @@ class Application extends Model
      */
     public function getAtsScorePercentageAttribute(): int|float|null
     {
-        if (!$this->ats_score) {
+        if (! $this->ats_score) {
             return null;
         }
 

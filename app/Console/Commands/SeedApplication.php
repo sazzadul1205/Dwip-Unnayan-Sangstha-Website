@@ -37,7 +37,7 @@ class SeedApplication extends Command
     {
         $this->warnAboutProduction();
 
-        if (!$this->confirmDestructiveAction()) {
+        if (! $this->confirmDestructiveAction()) {
             $this->components->info('Cancelled. Nothing was changed.');
 
             return self::SUCCESS;
@@ -65,7 +65,7 @@ class SeedApplication extends Command
     private function runSeeders(bool $withCms): int
     {
         $this->newLine();
-        $this->components->info('Seeding ' . DB::connection()->getDatabaseName());
+        $this->components->info('Seeding '.DB::connection()->getDatabaseName());
         $this->newLine();
 
         if ($this->option('fresh')) {

@@ -33,9 +33,11 @@ class UpdateJobStatuses extends Command
             $controller->updateJobStatuses();
 
             $this->info('Job statuses updated successfully!');
+
             return Command::SUCCESS;
         } catch (\Exception $e) {
-            $this->error('Error updating job statuses: ' . $e->getMessage());
+            $this->error('Error updating job statuses: '.$e->getMessage());
+
             return Command::FAILURE;
         }
     }

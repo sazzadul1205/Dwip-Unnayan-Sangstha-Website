@@ -1,4 +1,5 @@
 <?php
+
 // database/seeders/JobViewSeeder.php
 
 namespace Database\Seeders;
@@ -24,7 +25,7 @@ class JobViewSeeder extends Seeder
             '203.112.78.4',
             '114.130.64.1',
             '114.130.64.2',
-            '114.130.64.3'
+            '114.130.64.3',
         ];
 
         $jobViews = [];
@@ -38,7 +39,7 @@ class JobViewSeeder extends Seeder
                 $user = rand(0, 1) ? $users->random() : null;
                 $ipAddress = $ipAddresses[array_rand($ipAddresses)];
 
-                $combinationKey = $job->id . '_' . ($user->id ?? 'null') . '_' . $ipAddress;
+                $combinationKey = $job->id.'_'.($user->id ?? 'null').'_'.$ipAddress;
 
                 if (in_array($combinationKey, $usedCombinations) && rand(0, 3) > 0) {
                     continue;

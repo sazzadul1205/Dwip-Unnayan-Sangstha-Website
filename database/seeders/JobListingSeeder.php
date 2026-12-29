@@ -1,4 +1,5 @@
 <?php
+
 // database/seeders/JobListingSeeder.php
 
 namespace Database\Seeders;
@@ -35,7 +36,7 @@ class JobListingSeeder extends Seeder
             'Frontend Developer',
             'Backend Developer (Laravel)',
             'Database Administrator',
-            'Network Engineer'
+            'Network Engineer',
         ];
 
         $jobTypes = ['full-time', 'part-time', 'contract', 'internship', 'remote', 'hybrid'];
@@ -53,7 +54,7 @@ class JobListingSeeder extends Seeder
             'Transport facility',
             'Salary review yearly',
             'Professional development',
-            'Flexible work hours'
+            'Flexible work hours',
         ];
 
         $skillsList = [
@@ -64,7 +65,7 @@ class JobListingSeeder extends Seeder
             ['Flutter', 'Dart', 'Firebase'],
             ['WordPress', 'Elementor', 'WooCommerce'],
             ['SEO', 'Google Analytics', 'SEMrush'],
-            ['Photoshop', 'Illustrator', 'Figma']
+            ['Photoshop', 'Illustrator', 'Figma'],
         ];
 
         // Get employer users via RBAC user_roles table
@@ -106,7 +107,7 @@ class JobListingSeeder extends Seeder
                 'Write clean, scalable code',
                 'Participate in code reviews',
                 'Troubleshoot and debug applications',
-                'Document technical specifications'
+                'Document technical specifications',
             ];
 
             $keywords = explode(' ', $title);
@@ -115,9 +116,9 @@ class JobListingSeeder extends Seeder
 
             $jobs[] = [
                 'title' => $title,
-                'slug' => Str::slug($title . '-' . $i . '-' . Str::random(8)),
-                'description' => 'We are looking for a dedicated ' . $title . ' to join our team. The ideal candidate will have experience in the field and a passion for excellence. You will be responsible for delivering high-quality work and contributing to team success.',
-                'requirements' => 'Bachelor\'s degree in relevant field. ' . rand(1, 5) . '+ years of experience. Strong communication skills. Ability to work in a team environment. Problem-solving mindset.',
+                'slug' => Str::slug($title.'-'.$i.'-'.Str::random(8)),
+                'description' => 'We are looking for a dedicated '.$title.' to join our team. The ideal candidate will have experience in the field and a passion for excellence. You will be responsible for delivering high-quality work and contributing to team success.',
+                'requirements' => 'Bachelor\'s degree in relevant field. '.rand(1, 5).'+ years of experience. Strong communication skills. Ability to work in a team environment. Problem-solving mindset.',
                 'job_type' => $jobTypes[array_rand($jobTypes)],
                 'salary_min' => $salaryMin,
                 'salary_max' => $salaryMax,
@@ -126,7 +127,7 @@ class JobListingSeeder extends Seeder
                 'category_id' => $categories->random()->id,
                 'experience_level' => $experienceLevels[array_rand($experienceLevels)],
                 'education_requirement' => $educations[array_rand($educations)],
-                'education_details' => 'Minimum ' . $educations[array_rand($educations)] . ' degree from recognized institution',
+                'education_details' => 'Minimum '.$educations[array_rand($educations)].' degree from recognized institution',
                 'benefits' => json_encode($benefits),
                 'skills' => json_encode($skills),
                 'responsibilities' => json_encode(array_slice($responsibilities, 0, rand(3, 5))),

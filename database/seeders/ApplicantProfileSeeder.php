@@ -1,4 +1,5 @@
 <?php
+
 // database/seeders/ApplicantProfileSeeder.php
 
 namespace Database\Seeders;
@@ -24,7 +25,7 @@ class ApplicantProfileSeeder extends Seeder
             'Sales Executive',
             'Customer Support',
             'Data Analyst',
-            'Network Administrator'
+            'Network Administrator',
         ];
 
         // Get all job seeker user IDs via RBAC user_roles table
@@ -51,20 +52,20 @@ class ApplicantProfileSeeder extends Seeder
                 'birth_date' => now()->subYears(rand(22, 40))->subDays(rand(0, 365)),
                 'gender' => $genders[array_rand($genders)],
                 'blood_type' => $bloodTypes[array_rand($bloodTypes)],
-                'phone' => '01' . rand(1, 9) . rand(10000000, 99999999),
-                'address' => 'House ' . rand(1, 100) . ', Road ' . rand(1, 20) . ', Dhaka',
+                'phone' => '01'.rand(1, 9).rand(10000000, 99999999),
+                'address' => 'House '.rand(1, 100).', Road '.rand(1, 20).', Dhaka',
                 'experience_years' => rand(0, 15),
                 'current_job_title' => $jobTitles[array_rand($jobTitles)],
                 'social_links' => json_encode([
-                    'github' => 'https://github.com/user' . $index,
-                    'portfolio' => 'https://portfolio.user' . $index . '.com'
+                    'github' => 'https://github.com/user'.$index,
+                    'portfolio' => 'https://portfolio.user'.$index.'.com',
                 ]),
                 'created_at' => now(),
                 'updated_at' => now(),
             ];
         }
 
-        if (!empty($profiles)) {
+        if (! empty($profiles)) {
             DB::table('applicant_profiles')->insert($profiles);
         }
     }

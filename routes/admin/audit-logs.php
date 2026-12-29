@@ -1,4 +1,5 @@
 <?php
+
 // routes/admin/audit-logs.php
 
 use App\Http\Controllers\Backend\AuditLogController;

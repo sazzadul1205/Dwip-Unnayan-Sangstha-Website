@@ -1,4 +1,5 @@
 <?php
+
 // database/seeders/DatabaseSeeder.php
 
 namespace Database\Seeders;
@@ -6,8 +7,8 @@ namespace Database\Seeders;
 use App\Models\User;
 use App\Services\CurrentDatabaseTables;
 use Database\Seeders\RBAC\RBACSeeder;
-use Illuminate\Database\Seeder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;

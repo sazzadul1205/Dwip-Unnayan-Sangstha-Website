@@ -1,4 +1,5 @@
 <?php
+
 // app/Models/JobListing.php
 
 namespace App\Models;
@@ -78,7 +79,7 @@ class JobListing extends Model
         'contract',
         'internship',
         'remote',
-        'hybrid'
+        'hybrid',
     ];
 
     /**
@@ -90,7 +91,7 @@ class JobListing extends Model
         'mid-level',
         'senior',
         'lead',
-        'executive'
+        'executive',
     ];
 
     /**
@@ -106,7 +107,7 @@ class JobListing extends Model
 
                 // First try clean slug
                 while (self::where('slug', $slug)->exists()) {
-                    $slug = $baseSlug . '-' . $counter++;
+                    $slug = $baseSlug.'-'.$counter++;
                 }
 
                 $job->slug = $slug;
@@ -115,13 +116,13 @@ class JobListing extends Model
 
         static::updating(function (JobListing $job): void {
             // If title changed and slug is auto-generated, update slug
-            if ($job->isDirty('title') && !$job->isDirty('slug')) {
+            if ($job->isDirty('title') && ! $job->isDirty('slug')) {
                 $baseSlug = Str::slug($job->title);
                 $slug = $baseSlug;
                 $counter = 1;
 
                 while (self::where('slug', $slug)->where('id', '!=', $job->id)->exists()) {
-                    $slug = $baseSlug . '-' . $counter++;
+                    $slug = $baseSlug.'-'.$counter++;
                 }
 
                 $job->slug = $slug;
@@ -262,12 +263,12 @@ class JobListing extends Model
         }
 
         if ($this->salary_min && $this->salary_max) {
-            return number_format($this->salary_min) . ' - ' .
-                number_format($this->salary_max) . ' BDT';
+            return number_format($this->salary_min).' - '.
+                number_format($this->salary_max).' BDT';
         }
 
         if ($this->salary_min) {
-            return 'From ' . number_format($this->salary_min) . ' BDT';
+            return 'From '.number_format($this->salary_min).' BDT';
         }
 
         return 'Not specified';
@@ -294,7 +295,7 @@ class JobListing extends Model
      */
     public function canApply(): bool
     {
-        return $this->is_active && !$this->isExpired();
+        return $this->is_active && ! $this->isExpired();
     }
 
     /**

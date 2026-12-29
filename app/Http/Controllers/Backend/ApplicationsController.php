@@ -10,6 +10,7 @@ use App\Models\JobListing;
 use App\Models\Location;
 use App\Models\User;
 use App\Services\SimpleLogger;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,11 +26,11 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use setasign\Fpdi\Fpdi;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use ZipArchive;
 
 class ApplicationsController extends Controller
 {
-
     /**
      * Rate limit max attempts per hour.
      */
@@ -43,14 +44,14 @@ class ApplicationsController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('applications.view')) {
+        if (! $user->hasPermission('applications.view')) {
             return redirect()->route('unauthorized.access')
                 ->with('error', 'You do not have permission to view applications.');
         }
 
         // ✅ Disable caching - remove Cache::remember entirely
         $query = Application::with([
-            'jobListing' => fn($q) => $q->with(['category', 'locations']),
+            'jobListing' => fn ($q) => $q->with(['category', 'locations']),
             'applicantProfile.user',
             'statusTimelines',
         ]);
@@ -150,7 +151,7 @@ class ApplicationsController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('applications.job_applications')) {
+        if (! $user->hasPermission('applications.job_applications')) {
             return redirect()->route('unauthorized.access')
                 ->with('error', 'You do not have permission to view job applications.');
         }
@@ -160,7 +161,7 @@ class ApplicationsController extends Controller
         // ✅ If job is soft-deleted, redirect with error
         if ($job->trashed()) {
             return redirect()->route('backend.listing.index')
-                ->with('error', "This job listing has been deleted. You cannot view its applications.");
+                ->with('error', 'This job listing has been deleted. You cannot view its applications.');
         }
 
         // ✅ Remove withTrashed() – only show non-deleted applications
@@ -240,21 +241,21 @@ class ApplicationsController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('applications.show')) {
+        if (! $user->hasPermission('applications.show')) {
             return redirect()->route('unauthorized.access')
                 ->with('error', 'You do not have permission to view application details.');
         }
 
         $application = Application::with([
-            'jobListing' => fn($q) => $q->with(['employer', 'category', 'locations']),
-            'applicantProfile' => fn($q) => $q->with([
+            'jobListing' => fn ($q) => $q->with(['employer', 'category', 'locations']),
+            'applicantProfile' => fn ($q) => $q->with([
                 'user',
-                'jobHistories' => fn($q) => $q->orderBy('starting_year', 'desc'),
-                'educationHistories' => fn($q) => $q->orderBy('passing_year', 'desc'),
+                'jobHistories' => fn ($q) => $q->orderBy('starting_year', 'desc'),
+                'educationHistories' => fn ($q) => $q->orderBy('passing_year', 'desc'),
                 'achievements',
-                'cvs' => fn($q) => $q->orderBy('order_position'),
+                'cvs' => fn ($q) => $q->orderBy('order_position'),
             ]),
-            'statusTimelines' => fn($q) => $q->orderBy('created_at', 'desc'),
+            'statusTimelines' => fn ($q) => $q->orderBy('created_at', 'desc'),
         ])->withTrashed()->findOrFail($id);
 
         $atsAnalysis = null;
@@ -275,7 +276,7 @@ class ApplicationsController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('applications.status.update')) {
+        if (! $user->hasPermission('applications.status.update')) {
             return redirect()->back()->with('error', 'You do not have permission to update application status.');
         }
 
@@ -292,7 +293,6 @@ class ApplicationsController extends Controller
         $application->updateStatus($validated['status'], $validated['notes']);
 
         RateLimiter::clear($this->getThrottleKey('application_status_update', $user->id));
-
 
         SimpleLogger::applications(
             "Application #{$application->id} status changed: {$oldStatus} → {$validated['status']}",
@@ -319,7 +319,7 @@ class ApplicationsController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('applications.bulk_status.update')) {
+        if (! $user->hasPermission('applications.bulk_status.update')) {
             return redirect()->back()->with('error', 'You do not have permission to bulk update application status.');
         }
 
@@ -342,7 +342,6 @@ class ApplicationsController extends Controller
 
         RateLimiter::clear($this->getThrottleKey('application_bulk_status_update', $user->id));
 
-
         SimpleLogger::applications(
             "Bulk status update: {$applications->count()} applications → {$validated['status']}",
             [
@@ -355,7 +354,7 @@ class ApplicationsController extends Controller
             ]
         );
 
-        return back()->with('success', count($applications) . ' applications updated successfully.');
+        return back()->with('success', count($applications).' applications updated successfully.');
     }
 
     /**
@@ -365,7 +364,7 @@ class ApplicationsController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('applications.destroy')) {
+        if (! $user->hasPermission('applications.destroy')) {
             return redirect()->back()->with('error', 'You do not have permission to delete applications.');
         }
 
@@ -390,7 +389,6 @@ class ApplicationsController extends Controller
 
         RateLimiter::clear($this->getThrottleKey('application_delete', $user->id));
 
-
         return back()->with('success', 'Application deleted successfully.');
     }
 
@@ -401,7 +399,7 @@ class ApplicationsController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('applications.bulk_delete')) {
+        if (! $user->hasPermission('applications.bulk_delete')) {
             return redirect()->back()->with('error', 'You do not have permission to bulk delete applications.');
         }
 
@@ -416,7 +414,6 @@ class ApplicationsController extends Controller
 
         RateLimiter::clear($this->getThrottleKey('application_bulk_delete', $user->id));
 
-
         SimpleLogger::applications(
             "Bulk deleted {$deleted} applications",
             [
@@ -427,7 +424,7 @@ class ApplicationsController extends Controller
             ]
         );
 
-        return back()->with('success', $deleted . ' applications deleted successfully.');
+        return back()->with('success', $deleted.' applications deleted successfully.');
     }
 
     /**
@@ -437,7 +434,7 @@ class ApplicationsController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('applications.restore')) {
+        if (! $user->hasPermission('applications.restore')) {
             return redirect()->back()->with('error', 'You do not have permission to restore applications.');
         }
 
@@ -461,7 +458,6 @@ class ApplicationsController extends Controller
 
         RateLimiter::clear($this->getThrottleKey('application_restore', $user->id));
 
-
         return back()->with('success', 'Application restored successfully.');
     }
 
@@ -472,7 +468,7 @@ class ApplicationsController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('applications.bulk_restore')) {
+        if (! $user->hasPermission('applications.bulk_restore')) {
             return redirect()->back()->with('error', 'You do not have permission to bulk restore applications.');
         }
 
@@ -489,8 +485,7 @@ class ApplicationsController extends Controller
 
         RateLimiter::clear($this->getThrottleKey('application_bulk_restore', $user->id));
 
-
-        return back()->with('success', $restored . ' applications restored successfully.');
+        return back()->with('success', $restored.' applications restored successfully.');
     }
 
     /**
@@ -500,7 +495,7 @@ class ApplicationsController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('applications.force_delete')) {
+        if (! $user->hasPermission('applications.force_delete')) {
             return redirect()->back()->with('error', 'You do not have permission to permanently delete applications.');
         }
 
@@ -530,45 +525,45 @@ class ApplicationsController extends Controller
 
         RateLimiter::clear($this->getThrottleKey('application_force_delete', $user->id));
 
-
         return back()->with('success', 'Application permanently deleted.');
     }
 
     /**
      * Download single application resume/CV.
      */
-    public function downloadResume(int $id): \Symfony\Component\HttpFoundation\BinaryFileResponse|RedirectResponse
+    public function downloadResume(int $id): BinaryFileResponse|RedirectResponse
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('applications.download_resume')) {
+        if (! $user->hasPermission('applications.download_resume')) {
             return redirect()->back()->with('error', 'You do not have permission to download resumes.');
         }
 
         $application = Application::findOrFail($id);
         $resumePath = $this->normalizeResumePath($application->getActualResumePath());
 
-        if (!$resumePath || !Storage::disk('public')->exists($resumePath)) {
+        if (! $resumePath || ! Storage::disk('public')->exists($resumePath)) {
             return back()->with('error', 'Resume file not found.');
         }
 
         $extension = pathinfo($resumePath, PATHINFO_EXTENSION);
         $applicantName = preg_replace('/[^a-zA-Z0-9\s_-]/', '', $application->name);
         $applicantName = str_replace(' ', '_', trim($applicantName));
-        $originalName = 'Resume_' . $applicantName . '.' . $extension;
+        $originalName = 'Resume_'.$applicantName.'.'.$extension;
 
         $fullPath = Storage::disk('public')->path($resumePath);
+
         return response()->download($fullPath, $originalName);
     }
 
     /**
      * Bulk download resumes as merged PDF or ZIP.
      */
-    public function bulkDownloadResumes(Request $request): \Symfony\Component\HttpFoundation\BinaryFileResponse|RedirectResponse
+    public function bulkDownloadResumes(Request $request): BinaryFileResponse|RedirectResponse
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('applications.bulk_download_resumes')) {
+        if (! $user->hasPermission('applications.bulk_download_resumes')) {
             return redirect()->back()->with('error', 'You do not have permission to bulk download resumes.');
         }
 
@@ -605,12 +600,13 @@ class ApplicationsController extends Controller
         if (count($resumeFiles) === 1) {
             $file = $resumeFiles[0];
             $extension = pathinfo($file['path'], PATHINFO_EXTENSION);
-            $filename = 'Resume_' . $file['name'] . '.' . $extension;
+            $filename = 'Resume_'.$file['name'].'.'.$extension;
+
             return response()->download($file['path'], $filename);
         }
 
         $tempDir = storage_path('app/temp');
-        if (!is_dir($tempDir)) {
+        if (! is_dir($tempDir)) {
             mkdir($tempDir, 0755, true);
         }
 
@@ -618,8 +614,8 @@ class ApplicationsController extends Controller
         $jobTitle = preg_replace('/[^a-zA-Z0-9\s_-]/', '', $jobTitle);
         $jobTitle = str_replace(' ', '_', trim($jobTitle));
         $timestamp = date('Y-m-d_His');
-        $mergedFilename = 'Resumes_' . $jobTitle . '_' . $timestamp . '.pdf';
-        $mergedPath = $tempDir . '/' . $mergedFilename;
+        $mergedFilename = 'Resumes_'.$jobTitle.'_'.$timestamp.'.pdf';
+        $mergedPath = $tempDir.'/'.$mergedFilename;
 
         try {
             if (class_exists('\setasign\Fpdi\Fpdi')) {
@@ -631,6 +627,7 @@ class ApplicationsController extends Controller
                 exec($gsCommand, $output, $returnCode);
                 if ($returnCode === 0 && file_exists($mergedPath)) {
                     $this->cleanupOldTempFiles($tempDir, 3600);
+
                     return response()->download($mergedPath, $mergedFilename)->deleteFileAfterSend(true);
                 }
             }
@@ -640,13 +637,15 @@ class ApplicationsController extends Controller
                 exec($pdftkCommand, $output, $returnCode);
                 if ($returnCode === 0 && file_exists($mergedPath)) {
                     $this->cleanupOldTempFiles($tempDir, 3600);
+
                     return response()->download($mergedPath, $mergedFilename)->deleteFileAfterSend(true);
                 }
             }
 
             return $this->createZipFallback($resumeFiles, $jobTitle, $timestamp);
         } catch (\Exception $e) {
-            Log::error('Failed to merge PDFs: ' . $e->getMessage());
+            Log::error('Failed to merge PDFs: '.$e->getMessage());
+
             return $this->createZipFallback($resumeFiles, $jobTitle, $timestamp);
         }
     }
@@ -658,7 +657,7 @@ class ApplicationsController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('applications.email.send')) {
+        if (! $user->hasPermission('applications.email.send')) {
             return response()->json(['error' => 'You do not have permission to send emails.'], 403);
         }
 
@@ -675,7 +674,7 @@ class ApplicationsController extends Controller
             ?? $application->applicantProfile?->email
             ?? $application->user?->email;
 
-        if (!$recipientEmail) {
+        if (! $recipientEmail) {
             return response()->json([
                 'success' => false,
                 'message' => 'No email address found for this applicant.',
@@ -712,17 +711,17 @@ class ApplicationsController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => 'Email sent successfully to ' . $application->name,
+                'message' => 'Email sent successfully to '.$application->name,
             ]);
         } catch (\Exception $e) {
-            Log::error('Email sending failed: ' . $e->getMessage(), [
+            Log::error('Email sending failed: '.$e->getMessage(), [
                 'application_id' => $id,
                 'recipient' => $recipientEmail,
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to send email: ' . $e->getMessage(),
+                'message' => 'Failed to send email: '.$e->getMessage(),
             ], 500);
         }
     }
@@ -734,7 +733,7 @@ class ApplicationsController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('applications.bulk_email.send')) {
+        if (! $user->hasPermission('applications.bulk_email.send')) {
             return back()->with('error', 'You do not have permission to send bulk emails.');
         }
 
@@ -768,9 +767,10 @@ class ApplicationsController extends Controller
 
         foreach ($applications as $application) {
             $recipientEmail = $application->email ?? $application->user?->email ?? null;
-            if (!$recipientEmail) {
+            if (! $recipientEmail) {
                 $failedCount++;
                 $failedEmails[] = "Application #{$application->id} (no email)";
+
                 continue;
             }
 
@@ -785,7 +785,7 @@ class ApplicationsController extends Controller
                 ));
                 $sentCount++;
             } catch (\Exception $e) {
-                Log::error('Failed to send bulk email to applicant: ' . $e->getMessage(), [
+                Log::error('Failed to send bulk email to applicant: '.$e->getMessage(), [
                     'application_id' => $application->id,
                     'email' => $recipientEmail,
                 ]);
@@ -810,8 +810,8 @@ class ApplicationsController extends Controller
         $message = "Emails sent: {$sentCount}";
         if ($failedCount > 0) {
             $message .= ", Failed: {$failedCount}";
-            if (!empty($failedEmails)) {
-                $message .= " (Failed emails: " . implode(', ', $failedEmails) . ")";
+            if (! empty($failedEmails)) {
+                $message .= ' (Failed emails: '.implode(', ', $failedEmails).')';
             }
         }
 
@@ -825,7 +825,7 @@ class ApplicationsController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('applications.export')) {
+        if (! $user->hasPermission('applications.export')) {
             return redirect()->back()->with('error', 'You do not have permission to export applications.');
         }
 
@@ -847,12 +847,12 @@ class ApplicationsController extends Controller
             $filename = 'all_applications';
         }
 
-        if (!empty($validated['status'])) {
+        if (! empty($validated['status'])) {
             $query->where('status', $validated['status']);
-            $filename .= '_' . $validated['status'];
+            $filename .= '_'.$validated['status'];
         }
 
-        if (!empty($validated['search'])) {
+        if (! empty($validated['search'])) {
             $search = $validated['search'];
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
@@ -876,7 +876,7 @@ class ApplicationsController extends Controller
         $csvData = $this->prepareExportData($applications);
 
         $output = fopen('php://temp', 'w');
-        fprintf($output, chr(0xEF) . chr(0xBB) . chr(0xBF));
+        fprintf($output, chr(0xEF).chr(0xBB).chr(0xBF));
         fputcsv($output, array_keys($csvData[0]));
 
         foreach ($csvData as $row) {
@@ -908,7 +908,7 @@ class ApplicationsController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('applications.export_single')) {
+        if (! $user->hasPermission('applications.export_single')) {
             return redirect()->back()->with('error', 'You do not have permission to export application.');
         }
 
@@ -923,28 +923,28 @@ class ApplicationsController extends Controller
             'jobListing.category',
             'jobListing.locations',
             'applicantProfile.user',
-            'applicantProfile.jobHistories' => fn($q) => $q->orderBy('starting_year', 'desc'),
-            'applicantProfile.educationHistories' => fn($q) => $q->orderBy('passing_year', 'desc'),
+            'applicantProfile.jobHistories' => fn ($q) => $q->orderBy('starting_year', 'desc'),
+            'applicantProfile.educationHistories' => fn ($q) => $q->orderBy('passing_year', 'desc'),
             'applicantProfile.achievements',
             'statusTimelines',
         ])->findOrFail($id);
 
         RateLimiter::clear($this->getThrottleKey('application_export_single', $user->id));
 
-        $filename = "application_{$application->id}_" . $this->sanitizeFilename($application->name) . "_" . date('Y-m-d_His');
+        $filename = "application_{$application->id}_".$this->sanitizeFilename($application->name).'_'.date('Y-m-d_His');
 
         $exportData = $this->prepareSingleApplicationExport($application);
 
         $output = fopen('php://temp', 'w');
-        fprintf($output, chr(0xEF) . chr(0xBB) . chr(0xBF));
+        fprintf($output, chr(0xEF).chr(0xBB).chr(0xBF));
 
         foreach ($exportData as $section => $data) {
             fputcsv($output, [strtoupper($section)]);
             fputcsv($output, []);
 
-            if (!empty($data) && is_array($data)) {
+            if (! empty($data) && is_array($data)) {
                 if (isset($data[0]) && is_array($data[0])) {
-                    if (!empty($data)) {
+                    if (! empty($data)) {
                         fputcsv($output, array_keys($data[0]));
                         foreach ($data as $row) {
                             fputcsv($output, $row);
@@ -980,10 +980,11 @@ class ApplicationsController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('applications.recalculate_ats')) {
+        if (! $user->hasPermission('applications.recalculate_ats')) {
             if (request()->header('X-Inertia')) {
                 return redirect()->back()->with('error', 'You do not have permission to recalculate ATS scores.');
             }
+
             return response()->json(['error' => 'Unauthorized'], 403);
         }
 
@@ -991,11 +992,12 @@ class ApplicationsController extends Controller
 
         $application = Application::with('jobListing')->findOrFail($id);
 
-        if (!$application->jobListing) {
+        if (! $application->jobListing) {
             $message = 'Associated job listing not found';
             if (request()->header('X-Inertia')) {
                 return redirect()->back()->with('error', $message);
             }
+
             return response()->json(['message' => $message], 404);
         }
 
@@ -1005,7 +1007,6 @@ class ApplicationsController extends Controller
             $newScore = $application->ats_score['percentage'] ?? 'N/A';
 
             RateLimiter::clear($this->getThrottleKey('application_recalculate_ats', $user->id));
-
 
             SimpleLogger::ats(
                 "ATS recalculated for application #{$application->id}",
@@ -1030,7 +1031,7 @@ class ApplicationsController extends Controller
                 'ats_calculation_status' => $application->ats_calculation_status,
             ]);
         } catch (\Exception $e) {
-            Log::error('Error recalculating ATS score: ' . $e->getMessage(), ['application_id' => $id]);
+            Log::error('Error recalculating ATS score: '.$e->getMessage(), ['application_id' => $id]);
 
             SimpleLogger::ats(
                 "ATS recalculation failed for application #{$application->id}",
@@ -1041,10 +1042,11 @@ class ApplicationsController extends Controller
                 ]
             );
 
-            $message = 'Failed to recalculate ATS score: ' . $e->getMessage();
+            $message = 'Failed to recalculate ATS score: '.$e->getMessage();
             if (request()->header('X-Inertia')) {
                 return redirect()->back()->with('error', $message);
             }
+
             return response()->json(['message' => $message], 500);
         }
     }
@@ -1059,9 +1061,10 @@ class ApplicationsController extends Controller
     private function getAuthUser(): User
     {
         $user = Auth::user();
-        if (!$user instanceof User) {
+        if (! $user instanceof User) {
             abort(401, 'Unauthenticated');
         }
+
         return $user;
     }
 
@@ -1087,10 +1090,11 @@ class ApplicationsController extends Controller
     {
         return "applications_{$action}|{$userId}";
     }
+
     /**
      * Apply filters to index query.
      */
-    private function applyFilters(\Illuminate\Database\Eloquent\Builder  $query, Request $request): void
+    private function applyFilters(Builder $query, Request $request): void
     {
         if ($request->filled('status')) {
             $query->where('status', $request->status);
@@ -1101,7 +1105,7 @@ class ApplicationsController extends Controller
         }
 
         if ($request->filled('category_id')) {
-            $query->whereHas('jobListing', fn($q) => $q->where('category_id', $request->category_id));
+            $query->whereHas('jobListing', fn ($q) => $q->where('category_id', $request->category_id));
         }
 
         if ($request->filled('search')) {
@@ -1178,11 +1182,11 @@ class ApplicationsController extends Controller
         }
 
         if ($request->filled('job_type')) {
-            $query->whereHas('jobListing', fn($q) => $q->where('job_type', $request->job_type));
+            $query->whereHas('jobListing', fn ($q) => $q->where('job_type', $request->job_type));
         }
 
         if ($request->filled('location_id')) {
-            $query->whereHas('jobListing.locations', fn($q) => $q->where('locations.id', $request->location_id));
+            $query->whereHas('jobListing.locations', fn ($q) => $q->where('locations.id', $request->location_id));
         }
 
         if ($request->filled('trashed')) {
@@ -1197,7 +1201,7 @@ class ApplicationsController extends Controller
     /**
      * Apply filters for job applications.
      */
-    private function applyJobFilters(\Illuminate\Database\Eloquent\Builder $query, Request $request): void
+    private function applyJobFilters(Builder $query, Request $request): void
     {
         if ($request->filled('status')) {
             $query->where('status', $request->status);
@@ -1280,7 +1284,7 @@ class ApplicationsController extends Controller
     /**
      * Apply sorting to query.
      */
-    private function applySorting(\Illuminate\Database\Eloquent\Builder $query, Request $request): void
+    private function applySorting(Builder $query, Request $request): void
     {
         $sortField = $request->input('sort', 'created_at');
         $sortDirection = $request->input('direction', 'desc');
@@ -1297,7 +1301,7 @@ class ApplicationsController extends Controller
 
         if ($sortField === 'ats_score') {
             $query->orderByRaw(
-                'COALESCE(JSON_EXTRACT(ats_score, "$.percentage"), CAST(ats_score AS UNSIGNED), 0) ' . $sortDirection
+                'COALESCE(JSON_EXTRACT(ats_score, "$.percentage"), CAST(ats_score AS UNSIGNED), 0) '.$sortDirection
             );
         } elseif (in_array($sortField, $allowedSortFields)) {
             $query->orderBy($sortField, $sortDirection);
@@ -1338,7 +1342,7 @@ class ApplicationsController extends Controller
      */
     private function normalizeResumePath(?string $path): ?string
     {
-        if (!$path) {
+        if (! $path) {
             return null;
         }
 
@@ -1376,9 +1380,9 @@ class ApplicationsController extends Controller
             $atsScore = 'N/A';
             if ($app->ats_score) {
                 if (is_array($app->ats_score) && isset($app->ats_score['percentage'])) {
-                    $atsScore = $app->ats_score['percentage'] . '%';
+                    $atsScore = $app->ats_score['percentage'].'%';
                 } elseif (is_numeric($app->ats_score)) {
-                    $atsScore = $app->ats_score . '%';
+                    $atsScore = $app->ats_score.'%';
                 }
             }
 
@@ -1423,7 +1427,7 @@ class ApplicationsController extends Controller
                 } elseif (isset($application->ats_score['percentage'])) {
                     $atsAnalysis = "Score: {$application->ats_score['percentage']}%";
                     if (isset($application->ats_score['feedback'])) {
-                        $atsAnalysis .= " - Feedback: " . substr($application->ats_score['feedback'], 0, 200);
+                        $atsAnalysis .= ' - Feedback: '.substr($application->ats_score['feedback'], 0, 200);
                     }
                 }
             }
@@ -1509,7 +1513,7 @@ class ApplicationsController extends Controller
 
     private function mergeWithFpdi(array $resumeFiles, string $mergedPath, string $mergedFilename)
     {
-        $pdf = new Fpdi();
+        $pdf = new Fpdi;
 
         foreach ($resumeFiles as $file) {
             if (strtolower(pathinfo($file['path'], PATHINFO_EXTENSION)) === 'pdf') {
@@ -1526,11 +1530,12 @@ class ApplicationsController extends Controller
                             $pdf->SetFont('Helvetica', 'B', 10);
                             $pdf->SetTextColor(100, 100, 100);
                             $pdf->SetXY(10, 5);
-                            $pdf->Cell(0, 10, 'Resume: ' . $file['applicant_name'], 0, 0, 'L');
+                            $pdf->Cell(0, 10, 'Resume: '.$file['applicant_name'], 0, 0, 'L');
                         }
                     }
                 } catch (\Exception $e) {
-                    Log::warning('Failed to merge PDF for ' . ($file['applicant_name'] ?? 'unknown') . ': ' . $e->getMessage());
+                    Log::warning('Failed to merge PDF for '.($file['applicant_name'] ?? 'unknown').': '.$e->getMessage());
+
                     continue;
                 }
             }
@@ -1547,22 +1552,24 @@ class ApplicationsController extends Controller
     private function getGhostscriptCommand(array $resumeFiles, string $outputPath): ?string
     {
         $gsPath = $this->findExecutable('gs');
-        if (!$gsPath) {
+        if (! $gsPath) {
             return null;
         }
 
-        $inputFiles = implode(' ', array_map(fn($file) => '"' . $file['path'] . '"', $resumeFiles));
+        $inputFiles = implode(' ', array_map(fn ($file) => '"'.$file['path'].'"', $resumeFiles));
+
         return "$gsPath -q -dNOPAUSE -dBATCH -sDEVICE=pdfwrite -sOutputFile=\"$outputPath\" $inputFiles";
     }
 
     private function getPdftkCommand(array $resumeFiles, string $outputPath): ?string
     {
         $pdftkPath = $this->findExecutable('pdftk');
-        if (!$pdftkPath) {
+        if (! $pdftkPath) {
             return null;
         }
 
-        $inputFiles = implode(' ', array_map(fn($file) => '"' . $file['path'] . '"', $resumeFiles));
+        $inputFiles = implode(' ', array_map(fn ($file) => '"'.$file['path'].'"', $resumeFiles));
+
         return "$pdftkPath $inputFiles cat output \"$outputPath\"";
     }
 
@@ -1570,26 +1577,26 @@ class ApplicationsController extends Controller
     {
         if (strtoupper(substr(PHP_OS, 0, 3)) === 'WIN') {
             $paths = [
-                "C:\\Program Files\\gs\\gs*\\bin\\gswin64c.exe",
-                "C:\\Program Files (x86)\\gs\\gs*\\bin\\gswin32c.exe",
-                "C:\\Program Files (x86)\\PDFtk\\bin\\pdftk.exe",
-                "C:\\Program Files\\PDFtk\\bin\\pdftk.exe",
+                'C:\\Program Files\\gs\\gs*\\bin\\gswin64c.exe',
+                'C:\\Program Files (x86)\\gs\\gs*\\bin\\gswin32c.exe',
+                'C:\\Program Files (x86)\\PDFtk\\bin\\pdftk.exe',
+                'C:\\Program Files\\PDFtk\\bin\\pdftk.exe',
             ];
 
             foreach ($paths as $pattern) {
                 $matches = glob($pattern);
-                if (!empty($matches)) {
+                if (! empty($matches)) {
                     return $matches[0];
                 }
             }
 
             exec("where $command 2>NUL", $output, $returnCode);
-            if ($returnCode === 0 && !empty($output[0])) {
+            if ($returnCode === 0 && ! empty($output[0])) {
                 return trim($output[0]);
             }
         } else {
             exec("which $command 2>/dev/null", $output, $returnCode);
-            if ($returnCode === 0 && !empty($output[0])) {
+            if ($returnCode === 0 && ! empty($output[0])) {
                 return trim($output[0]);
             }
         }
@@ -1599,22 +1606,22 @@ class ApplicationsController extends Controller
 
     private function createZipFallback(array $resumeFiles, string $jobTitle, string $timestamp)
     {
-        $zipFileName = 'Resumes_' . $jobTitle . '_' . $timestamp . '.zip';
+        $zipFileName = 'Resumes_'.$jobTitle.'_'.$timestamp.'.zip';
         $tempDir = storage_path('app/temp');
-        $zipPath = $tempDir . '/' . $zipFileName;
+        $zipPath = $tempDir.'/'.$zipFileName;
 
-        if (!is_dir($tempDir)) {
+        if (! is_dir($tempDir)) {
             mkdir($tempDir, 0755, true);
         }
 
-        $zip = new ZipArchive();
+        $zip = new ZipArchive;
 
         if ($zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
             return back()->with('error', 'Could not create ZIP file for download.');
         }
 
         foreach ($resumeFiles as $index => $file) {
-            if (!isset($file['path']) || !file_exists($file['path'])) {
+            if (! isset($file['path']) || ! file_exists($file['path'])) {
                 continue;
             }
 
@@ -1632,11 +1639,11 @@ class ApplicationsController extends Controller
 
     private function cleanupOldTempFiles(string $directory, int $maxAge = 3600): void
     {
-        if (!is_dir($directory)) {
+        if (! is_dir($directory)) {
             return;
         }
 
-        $files = glob($directory . '/*');
+        $files = glob($directory.'/*');
         $now = time();
 
         foreach ($files as $file) {

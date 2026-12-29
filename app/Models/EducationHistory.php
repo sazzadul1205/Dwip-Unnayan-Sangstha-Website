@@ -1,4 +1,5 @@
 <?php
+
 // app/Models/EducationHistory.php
 
 namespace App\Models;
@@ -15,7 +16,9 @@ class EducationHistory extends Model
     use HasFactory, SoftDeletes;
 
     public const MAX_ENTRIES_PER_PROFILE = 3;
+
     public const MIN_YEAR = 1900;
+
     public const MAX_YEAR = 2100;
 
     /**
@@ -111,6 +114,7 @@ class EducationHistory extends Model
     public static function getRemainingSlots(int $applicantProfileId): int
     {
         $currentCount = self::where('applicant_profile_id', $applicantProfileId)->count();
+
         return max(0, self::MAX_ENTRIES_PER_PROFILE - $currentCount);
     }
 

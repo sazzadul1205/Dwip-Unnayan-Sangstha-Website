@@ -3,13 +3,14 @@
 namespace App\Http\Controllers\Backend;
 
 use App\Http\Controllers\Controller;
-use App\Models\Application;
 use App\Models\ApplicantCv;
 use App\Models\ApplicantProfile;
+use App\Models\Application;
 use App\Models\JobListing;
 use App\Models\User;
 use App\Services\ATSService;
 use App\Services\SimpleLogger;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -46,6 +47,7 @@ class ApplyController extends Controller
             ->paginate(10)
             ->through(function ($application) {
                 $atsPercentage = $this->extractAtsPercentage($application);
+
                 return [
                     'id' => $application->id,
                     'job_title' => $application->jobListing->title,
@@ -96,7 +98,7 @@ class ApplyController extends Controller
 
         $applicantProfile = $user->applicantProfile;
 
-        if (!$applicantProfile) {
+        if (! $applicantProfile) {
             $applicantProfile = ApplicantProfile::create([
                 'user_id' => $user->id,
                 'first_name' => explode(' ', $user->name)[0] ?? '',
@@ -109,7 +111,7 @@ class ApplyController extends Controller
             ->orderBy('is_primary', 'desc')
             ->orderBy('order_position')
             ->get()
-            ->map(fn($cv) => [
+            ->map(fn ($cv) => [
                 'id' => $cv->id,
                 'original_name' => $cv->original_name,
                 'url' => $cv->url,
@@ -122,7 +124,7 @@ class ApplyController extends Controller
             ->where('job_listing_id', $jobListing->id)
             ->first();
 
-        if ($existingApplication && !$existingApplication->trashed()) {
+        if ($existingApplication && ! $existingApplication->trashed()) {
             return redirect()->route('backend.apply.show', $existingApplication->id)
                 ->with('error', 'You have already applied for this position.');
         }
@@ -195,6 +197,7 @@ class ApplyController extends Controller
                     'application_id' => $existingApplication->id,
                     'error' => $e->getMessage(),
                 ]);
+
                 return redirect()->back()->with('error', 'Unable to process your application. Please contact support.');
             }
         } elseif ($existingApplication) {
@@ -222,7 +225,7 @@ class ApplyController extends Controller
         $cv = ApplicantCv::findOrFail($validated['cv_id']);
 
         $applicantProfile = $user->applicantProfile;
-        if (!$applicantProfile) {
+        if (! $applicantProfile) {
             $applicantProfile = ApplicantProfile::create([
                 'user_id' => $user->id,
                 'first_name' => explode(' ', $validated['name'])[0] ?? '',
@@ -251,12 +254,13 @@ class ApplyController extends Controller
                 'ats_calculation_status' => Application::ATS_PENDING,
                 'ats_attempt_count' => 0,
             ]);
-        } catch (\Illuminate\Database\QueryException $e) {
+        } catch (QueryException $e) {
             if ($e->getCode() === '23000' && str_contains($e->getMessage(), 'applications_job_listing_id_user_id_unique')) {
                 Log::warning('Duplicate application detected during creation', [
                     'user_id' => $user->id,
                     'job_listing_id' => $jobListing->id,
                 ]);
+
                 return redirect()->back()->with('error', 'You have already applied for this job. Your application is being processed.');
             }
             Log::error('Database error during application creation', [
@@ -264,6 +268,7 @@ class ApplyController extends Controller
                 'job_listing_id' => $jobListing->id,
                 'error' => $e->getMessage(),
             ]);
+
             return redirect()->back()->with('error', 'Unable to submit application due to a system error. Please try again later.');
         }
 
@@ -311,13 +316,13 @@ class ApplyController extends Controller
 
         $cvUrl = null;
         if ($application->resume_path) {
-            $cvUrl = asset('storage/' . $application->resume_path);
+            $cvUrl = asset('storage/'.$application->resume_path);
         }
 
         $statusTimeline = $application->statusTimelines()
             ->orderBy('created_at', 'desc')
             ->get()
-            ->map(fn($timeline) => [
+            ->map(fn ($timeline) => [
                 'status' => $timeline->status,
                 'notes' => $timeline->notes,
                 'created_at' => $timeline->created_at,
@@ -397,7 +402,7 @@ class ApplyController extends Controller
             ->find($id);
 
         // ✅ FIX 4: Check if application exists
-        if (!$application) {
+        if (! $application) {
             return redirect()->route('backend.apply.index')
                 ->with('error', 'Application not found or you do not have permission to edit it.');
         }
@@ -425,7 +430,7 @@ class ApplyController extends Controller
                 ->orderBy('is_primary', 'desc')
                 ->orderBy('order_position')
                 ->get()
-                ->map(fn($cv) => [
+                ->map(fn ($cv) => [
                     'id' => $cv->id,
                     'original_name' => $cv->original_name,
                     'url' => $cv->url,
@@ -443,7 +448,7 @@ class ApplyController extends Controller
             }
 
             // If no match, use primary CV or first one
-            if (!$currentCvId && $cvs->isNotEmpty()) {
+            if (! $currentCvId && $cvs->isNotEmpty()) {
                 $primaryCv = $cvs->firstWhere('is_primary', true);
                 $currentCvId = $primaryCv ? $primaryCv['id'] : $cvs->first()['id'];
             }
@@ -585,7 +590,7 @@ class ApplyController extends Controller
         );
 
         return redirect()->route('backend.apply.show', $application->id)
-            ->with('success', 'Application updated successfully!' . ($resumeChanged ? ' ATS score has been recalculated.' : ''));
+            ->with('success', 'Application updated successfully!'.($resumeChanged ? ' ATS score has been recalculated.' : ''));
     }
 
     /**
@@ -618,13 +623,14 @@ class ApplyController extends Controller
         $application = Application::where('user_id', Auth::id())
             ->findOrFail($id);
 
-        if (!$this->canRecalculateAts($application)) {
+        if (! $this->canRecalculateAts($application)) {
             if (request()->wantsJson()) {
                 return response()->json([
                     'success' => false,
                     'error' => 'ATS calculation is already in progress. Please wait.',
                 ], 422);
             }
+
             return redirect()->back()->with('error', 'ATS calculation is already in progress. Please wait.');
         }
 
@@ -649,19 +655,21 @@ class ApplyController extends Controller
             if (request()->wantsJson()) {
                 return response()->json(['success' => $success, 'message' => $message]);
             }
+
             return redirect()->back()->with($success ? 'success' : 'error', $message);
         } catch (\Exception $e) {
-            Log::error('Failed to recalculate ATS: ' . $e->getMessage(), [
+            Log::error('Failed to recalculate ATS: '.$e->getMessage(), [
                 'application_id' => $application->id,
             ]);
 
             if (request()->wantsJson()) {
                 return response()->json([
                     'success' => false,
-                    'error' => 'Failed to recalculate: ' . $e->getMessage(),
+                    'error' => 'Failed to recalculate: '.$e->getMessage(),
                 ], 500);
             }
-            return redirect()->back()->with('error', 'Failed to recalculate: ' . $e->getMessage());
+
+            return redirect()->back()->with('error', 'Failed to recalculate: '.$e->getMessage());
         }
     }
 
@@ -718,7 +726,7 @@ class ApplyController extends Controller
             ->where('user_id', Auth::id())
             ->findOrFail($id);
 
-        if (!$application->trashed()) {
+        if (! $application->trashed()) {
             return redirect()->back()->with('error', 'This application is not deleted.');
         }
 
@@ -759,7 +767,7 @@ class ApplyController extends Controller
             ->where('user_id', Auth::id())
             ->findOrFail($id);
 
-        if (!$application->trashed()) {
+        if (! $application->trashed()) {
             return redirect()->back()->with('error', 'Please withdraw the application first before permanently deleting.');
         }
 
@@ -795,6 +803,7 @@ class ApplyController extends Controller
                 'application_id' => $application->id,
                 'error' => $e->getMessage(),
             ]);
+
             return redirect()->back()->with('error', 'Failed to delete application. Please try again.');
         }
     }
@@ -820,6 +829,7 @@ class ApplyController extends Controller
 
         $applications = $query->paginate(10)->through(function ($application) {
             $atsPercentage = $this->extractAtsPercentage($application);
+
             return [
                 'id' => $application->id,
                 'job_title' => $application->jobListing->title,
@@ -854,9 +864,10 @@ class ApplyController extends Controller
     private function getAuthUser(): User
     {
         $user = Auth::user();
-        if (!$user instanceof User) {
+        if (! $user instanceof User) {
             abort(401, 'Unauthenticated');
         }
+
         return $user;
     }
 
@@ -918,7 +929,7 @@ class ApplyController extends Controller
     {
         try {
             $application->load('jobListing');
-            if (!$application->jobListing) {
+            if (! $application->jobListing) {
                 throw new \Exception('Job listing not found for ATS calculation');
             }
 
@@ -942,10 +953,11 @@ class ApplyController extends Controller
 
             return true;
         } catch (Throwable $e) {
-            Log::error('ATS calculation failed inline: ' . $e->getMessage(), [
+            Log::error('ATS calculation failed inline: '.$e->getMessage(), [
                 'application_id' => $application->id,
             ]);
             $this->markAtsFailed($application, $e->getMessage());
+
             return false;
         }
     }
@@ -985,7 +997,7 @@ class ApplyController extends Controller
      */
     private function formatAtsDetails(?Application $application): ?array
     {
-        if (!$application || !$application->isAtsCompleted() || !$application->ats_score) {
+        if (! $application || ! $application->isAtsCompleted() || ! $application->ats_score) {
             return null;
         }
 
@@ -1018,6 +1030,7 @@ class ApplyController extends Controller
         if ($application->ats_calculation_status === Application::ATS_PROCESSING) {
             return $application->isAtsCalculationStuck();
         }
+
         return in_array($application->ats_calculation_status, [
             Application::ATS_COMPLETED,
             Application::ATS_FAILED,

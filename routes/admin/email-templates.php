@@ -1,4 +1,5 @@
 <?php
+
 // routes/admin/email-templates.php
 
 use App\Http\Controllers\Backend\EmailTemplateController;

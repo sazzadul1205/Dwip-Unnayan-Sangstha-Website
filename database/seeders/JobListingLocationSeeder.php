@@ -1,4 +1,5 @@
 <?php
+
 // database/seeders/JobListingLocationSeeder.php
 
 namespace Database\Seeders;
@@ -25,7 +26,7 @@ class JobListingLocationSeeder extends Seeder
                 $location = $locations->random();
 
                 // Avoid duplicate locations for same job
-                if (!in_array($location->id, $assignedLocations)) {
+                if (! in_array($location->id, $assignedLocations)) {
                     $assignedLocations[] = $location->id;
 
                     $pivotRecords[] = [
@@ -39,7 +40,7 @@ class JobListingLocationSeeder extends Seeder
         }
 
         $pivotRecords = collect($pivotRecords)
-            ->unique(fn ($row) => $row['job_listing_id'] . '-' . $row['location_id'])
+            ->unique(fn ($row) => $row['job_listing_id'].'-'.$row['location_id'])
             ->values()
             ->all();
 

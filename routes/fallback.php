@@ -6,21 +6,23 @@
 // ============================================
 
 use App\Http\Controllers\Frontend\SharedDataTrait;
-use Inertia\Inertia;
 use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
 
 Route::fallback(function () {
-  $sharedData = (new class {
-    use SharedDataTrait;
-    public function getData()
+    $sharedData = (new class
     {
-      return $this->getSharedData();
-    }
-  })->getData();
+        use SharedDataTrait;
 
-  return Inertia::render('Frontend/NotFound', array_merge($sharedData, [
-    'storageUrl' => config('app.storage_url', ''),
-    'pageTitle' => 'Page Not Found | DUS',
-    'notFound' => true,
-  ]))->toResponse(request());
+        public function getData()
+        {
+            return $this->getSharedData();
+        }
+    })->getData();
+
+    return Inertia::render('Frontend/NotFound', array_merge($sharedData, [
+        'storageUrl' => config('app.storage_url', ''),
+        'pageTitle' => 'Page Not Found | DUS',
+        'notFound' => true,
+    ]))->toResponse(request());
 });

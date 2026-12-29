@@ -4,8 +4,8 @@ namespace App\Http\Middleware;
 
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
-use Inertia\Middleware;
 use Illuminate\Support\Facades\Cache;
+use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
 {
@@ -36,7 +36,7 @@ class HandleInertiaRequests extends Middleware
 
         if ($user) {
             // Cache roles and permissions for 5 minutes to reduce DB load
-            $cacheKey = 'user_roles_permissions_' . $user->id;
+            $cacheKey = 'user_roles_permissions_'.$user->id;
             $cached = Cache::remember($cacheKey, 300, function () use ($user) {
                 $roles = $user->roles()
                     ->get(['roles.id', 'roles.name', 'roles.slug', 'roles.level'])
@@ -45,9 +45,9 @@ class HandleInertiaRequests extends Middleware
                 $permissions = $user->getAllPermissions();
 
                 $primaryRole = null;
-                if (!empty($roles)) {
+                if (! empty($roles)) {
                     // Highest level (lowest number) is most privileged
-                    usort($roles, fn($a, $b) => $a['level'] <=> $b['level']);
+                    usort($roles, fn ($a, $b) => $a['level'] <=> $b['level']);
                     $primaryRole = $roles[0]['slug'] ?? null;
                 }
 
@@ -73,7 +73,7 @@ class HandleInertiaRequests extends Middleware
                     'created_at' => $user->created_at,
                     'roles' => $roles,
                     'permissions' => $permissions,
-                    'primary_role' => $primaryRole, 
+                    'primary_role' => $primaryRole,
                 ] : null,
             ],
             'flash' => [
@@ -88,7 +88,7 @@ class HandleInertiaRequests extends Middleware
                     ->latest()
                     ->take(5)
                     ->get()
-                    ->map(fn($notification) => [
+                    ->map(fn ($notification) => [
                         'id' => $notification->id,
                         'data' => $notification->data,
                         'read_at' => $notification->read_at,

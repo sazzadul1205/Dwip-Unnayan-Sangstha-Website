@@ -1,4 +1,5 @@
 <?php
+
 // app/Http/Controllers/Backend/NewsletterCampaignController.php
 
 namespace App\Http\Controllers\Backend;
@@ -14,12 +15,14 @@ use App\Services\SimpleLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -49,7 +52,7 @@ class NewsletterCampaignController extends Controller
      */
     public function index(Request $request): Response|RedirectResponse
     {
-        if (!$this->can('newsletter.view')) {
+        if (! $this->can('newsletter.view')) {
             return $this->deny('You do not have permission to view campaigns.');
         }
 
@@ -131,7 +134,7 @@ class NewsletterCampaignController extends Controller
      */
     public function create(): Response|RedirectResponse
     {
-        if (!$this->can('newsletter.send')) {
+        if (! $this->can('newsletter.send')) {
             return $this->deny('You do not have permission to create campaigns.');
         }
 
@@ -149,7 +152,7 @@ class NewsletterCampaignController extends Controller
      */
     public function edit(int $id): Response|RedirectResponse
     {
-        if (!$this->can('newsletter.send')) {
+        if (! $this->can('newsletter.send')) {
             return $this->deny('You do not have permission to edit campaigns.');
         }
 
@@ -179,7 +182,7 @@ class NewsletterCampaignController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
-        if (!$this->can('newsletter.send')) {
+        if (! $this->can('newsletter.send')) {
             return $this->deny('You do not have permission to create campaigns.');
         }
 
@@ -214,7 +217,7 @@ class NewsletterCampaignController extends Controller
      */
     public function update(Request $request, int $id): RedirectResponse
     {
-        if (!$this->can('newsletter.send')) {
+        if (! $this->can('newsletter.send')) {
             return $this->deny('You do not have permission to edit campaigns.');
         }
 
@@ -260,7 +263,7 @@ class NewsletterCampaignController extends Controller
             'from_email' => ['nullable', 'email', 'max:255'],
             'reply_to' => ['nullable', 'email', 'max:255'],
             'html_content' => ['required', 'string', 'max:2000000'],
-            'audience_type' => ['required', 'in:' . $audienceTypes],
+            'audience_type' => ['required', 'in:'.$audienceTypes],
             'audience_meta' => ['nullable', 'array'],
             'audience_meta.status' => ['nullable', 'string', 'max:50'],
             'audience_meta.source' => ['nullable', 'string', 'max:50'],
@@ -305,7 +308,7 @@ class NewsletterCampaignController extends Controller
         $user = $request->user();
 
         // Throttle: bulk sends are expensive and easy to fat-finger.
-        $throttleKey = 'newsletter_campaign_send|' . ($user?->id ?? 0);
+        $throttleKey = 'newsletter_campaign_send|'.($user?->id ?? 0);
         if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
             return back()->with('error', 'Too many campaigns sent in a short time. Please wait a moment.');
         }
@@ -381,7 +384,7 @@ class NewsletterCampaignController extends Controller
 
         $campaign->forceFill(['batch_id' => $batch->id])->save();
 
-        SimpleLogger::security("Newsletter campaign dispatched", [
+        SimpleLogger::security('Newsletter campaign dispatched', [
             'user_id' => $user?->id,
             'campaign_id' => $campaign->id,
             'count' => $recipients->count(),
@@ -395,8 +398,7 @@ class NewsletterCampaignController extends Controller
     /**
      * Turn the stored audience definition into a concrete subscriber set.
      *
-     * @return \Illuminate\Support\Collection<int, NewsletterSubscription>
-
+     * @return Collection<int, NewsletterSubscription>
     /* ==========================================================
      |  CAMPAIGN DETAIL + DELIVERY LEDGER
      |========================================================== */
@@ -406,7 +408,7 @@ class NewsletterCampaignController extends Controller
      */
     public function show(Request $request, int $id): Response|RedirectResponse
     {
-        if (!$this->can('newsletter.view')) {
+        if (! $this->can('newsletter.view')) {
             return $this->deny('You do not have permission to view campaigns.');
         }
 
@@ -482,7 +484,7 @@ class NewsletterCampaignController extends Controller
      */
     public function retryFailed(int $id): RedirectResponse
     {
-        if (!$this->can('newsletter.send')) {
+        if (! $this->can('newsletter.send')) {
             return $this->deny('You do not have permission to send campaigns.');
         }
 
@@ -515,7 +517,7 @@ class NewsletterCampaignController extends Controller
             ->finally(fn () => $campaign->refresh()->syncCountersFromLedger())
             ->dispatch();
 
-        SimpleLogger::security("Newsletter campaign retry", [
+        SimpleLogger::security('Newsletter campaign retry', [
             'user_id' => Auth::id(),
             'campaign_id' => $campaign->id,
             'count' => $rows->count(),
@@ -529,7 +531,7 @@ class NewsletterCampaignController extends Controller
      */
     public function duplicate(int $id): RedirectResponse
     {
-        if (!$this->can('newsletter.send')) {
+        if (! $this->can('newsletter.send')) {
             return $this->deny('You do not have permission to create campaigns.');
         }
 
@@ -551,7 +553,7 @@ class NewsletterCampaignController extends Controller
 
     public function destroy(int $id): RedirectResponse
     {
-        if (!$this->can('newsletter.delete')) {
+        if (! $this->can('newsletter.delete')) {
             return $this->deny('You do not have permission to delete campaigns.');
         }
 
@@ -563,7 +565,7 @@ class NewsletterCampaignController extends Controller
 
         $campaign->delete(); // recipient rows cascade via the foreign key
 
-        SimpleLogger::security("Newsletter campaign deleted", [
+        SimpleLogger::security('Newsletter campaign deleted', [
             'user_id' => Auth::id(),
             'campaign_id' => $id,
         ]);
@@ -581,21 +583,21 @@ class NewsletterCampaignController extends Controller
      */
     public function exportHtml(int $id): StreamedResponse
     {
-        if (!$this->can('newsletter.view')) {
+        if (! $this->can('newsletter.view')) {
             abort(403, 'You do not have permission to export campaigns.');
         }
 
         $campaign = NewsletterCampaign::findOrFail($id);
         $body = (string) ($campaign->html_content ?: $campaign->content);
 
-        $filename = 'campaign-' . $campaign->id . '-' . str($campaign->subject)->slug() . '.html';
+        $filename = 'campaign-'.$campaign->id.'-'.str($campaign->subject)->slug().'.html';
 
         return response()->streamDownload(function () use ($campaign, $body): void {
             echo "// Subject: {$campaign->subject}\n";
             echo "// Preview: {$campaign->preview_text}\n";
-            echo "// From: " . ($campaign->from_name ?: config('app.name'))
-                . ' <' . ($campaign->from_email ?: config('mail.from.address')) . ">\n";
-            echo "// Created: " . ($campaign->created_at?->toDateTimeString() ?? '') . "\n";
+            echo '// From: '.($campaign->from_name ?: config('app.name'))
+                .' <'.($campaign->from_email ?: config('mail.from.address')).">\n";
+            echo '// Created: '.($campaign->created_at?->toDateTimeString() ?? '')."\n";
             echo "// ---\n\n";
             echo $body;
         }, $filename, ['Content-Type' => 'text/html; charset=UTF-8']);
@@ -606,14 +608,14 @@ class NewsletterCampaignController extends Controller
      */
     public function exportRecipients(Request $request, int $id): StreamedResponse
     {
-        if (!$this->can('newsletter.export')) {
+        if (! $this->can('newsletter.export')) {
             abort(403, 'You do not have permission to export newsletter data.');
         }
 
         $campaign = NewsletterCampaign::findOrFail($id);
         $rows = $this->ledgerQuery($request, $campaign)->get();
 
-        $filename = 'campaign-' . $campaign->id . '-recipients-' . now()->format('Y-m-d') . '.csv';
+        $filename = 'campaign-'.$campaign->id.'-recipients-'.now()->format('Y-m-d').'.csv';
 
         return response()->streamDownload(function () use ($rows): void {
             $handle = fopen('php://output', 'w');
@@ -645,7 +647,7 @@ class NewsletterCampaignController extends Controller
      */
     public function preview(Request $request): JsonResponse
     {
-        if (!$this->can('newsletter.view')) {
+        if (! $this->can('newsletter.view')) {
             return response()->json(['error' => 'Unauthorized'], 403);
         }
 
@@ -678,11 +680,11 @@ class NewsletterCampaignController extends Controller
     {
         $user = Auth::user();
 
-        if (!$user || !$user->hasPermission('newsletter.send')) {
+        if (! $user || ! $user->hasPermission('newsletter.send')) {
             return response()->json(['error' => 'Unauthorized'], 403);
         }
 
-        $throttleKey = 'newsletter_campaign_test|' . $user->getKey();
+        $throttleKey = 'newsletter_campaign_test|'.$user->getKey();
         if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
             return response()->json([
                 'success' => false,
@@ -724,7 +726,7 @@ class NewsletterCampaignController extends Controller
 
             RateLimiter::clear($throttleKey);
 
-            SimpleLogger::security("Newsletter test email sent", [
+            SimpleLogger::security('Newsletter test email sent', [
                 'user_id' => $user->getKey(),
                 'to' => $sample->email,
             ]);
@@ -734,11 +736,11 @@ class NewsletterCampaignController extends Controller
                 'message' => "Test email sent to {$sample->email}.",
             ]);
         } catch (\Throwable $e) {
-            Log::error('Newsletter test send failed: ' . $e->getMessage());
+            Log::error('Newsletter test send failed: '.$e->getMessage());
 
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to send the test email: ' . $e->getMessage(),
+                'message' => 'Failed to send the test email: '.$e->getMessage(),
             ], 500);
         }
     }
@@ -758,7 +760,7 @@ class NewsletterCampaignController extends Controller
             'name' => 'Preview Recipient',
         ]);
 
-        $sample->token = \Illuminate\Support\Str::random(64);
+        $sample->token = Str::random(64);
 
         return $sample;
     }
@@ -873,5 +875,4 @@ HTML;
     {
         return redirect()->route('unauthorized.access')->with('error', $message);
     }
-
 }

@@ -32,16 +32,25 @@ class AuditLog extends Model
     use HasFactory;
 
     public const CREATED = 'created';
+
     public const UPDATED = 'updated';
+
     public const DELETED = 'deleted';
+
     public const RESTORED = 'restored';
+
     public const FORCE_DELETED = 'force_deleted';
 
     public const LOGIN = 'login';
+
     public const LOGOUT = 'logout';
+
     public const FAILED_LOGIN = 'failed_login';
+
     public const DENIED = 'denied';
+
     public const EXPORTED = 'exported';
+
     public const PRUNED = 'pruned';
 
     protected $fillable = [
@@ -155,7 +164,7 @@ class AuditLog extends Model
             return $query;
         }
 
-        $like = '%' . $term . '%';
+        $like = '%'.$term.'%';
 
         return $query->where(function (Builder $q) use ($like) {
             $q->where('description', 'like', $like)
@@ -173,7 +182,7 @@ class AuditLog extends Model
 
         if ($to) {
             // Inclusive of the whole end day.
-            $query->where('created_at', '<=', $to . ' 23:59:59');
+            $query->where('created_at', '<=', $to.' 23:59:59');
         }
 
         return $query;

@@ -1,4 +1,5 @@
 <?php
+
 // database/seeders/AchievementSeeder.php
 
 namespace Database\Seeders;
@@ -20,7 +21,7 @@ class AchievementSeeder extends Seeder
             'Project of the Year',
             'Team Player Award',
             'Rising Star',
-            'Certification Completed'
+            'Certification Completed',
         ];
 
         $achievementDetails = [
@@ -31,7 +32,7 @@ class AchievementSeeder extends Seeder
             'Led team to achieve record-breaking sales.',
             'Published research paper in international journal.',
             'Won hackathon competition among 100+ teams.',
-            'Implemented cost-saving solution saving company 20% budget.'
+            'Implemented cost-saving solution saving company 20% budget.',
         ];
 
         $profiles = DB::table('applicant_profiles')->get();

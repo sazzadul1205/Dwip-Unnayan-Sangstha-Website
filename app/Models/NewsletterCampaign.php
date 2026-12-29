@@ -1,4 +1,5 @@
 <?php
+
 // app/Models/NewsletterCampaign.php
 
 namespace App\Models;
@@ -15,15 +16,22 @@ class NewsletterCampaign extends Model
      |========================================== */
 
     public const STATUS_DRAFT = 'draft';
+
     public const STATUS_PENDING = 'pending';
+
     public const STATUS_PROCESSING = 'processing';
+
     public const STATUS_COMPLETED = 'completed';
+
     public const STATUS_FAILED = 'failed';
+
     public const STATUS_CANCELLED = 'cancelled';
 
     /** Audience targeting modes. */
     public const AUDIENCE_ALL_ACTIVE = 'all_active';
+
     public const AUDIENCE_FILTERED = 'filtered';
+
     public const AUDIENCE_SELECTED = 'selected';
 
     protected $fillable = [
@@ -110,7 +118,7 @@ class NewsletterCampaign extends Model
             return $query;
         }
 
-        $like = '%' . $term . '%';
+        $like = '%'.$term.'%';
 
         return $query->where(function (Builder $q) use ($like): void {
             $q->where('subject', 'like', $like)
@@ -153,7 +161,7 @@ class NewsletterCampaign extends Model
     {
         $hasLedger = $this->recipients()->exists();
 
-        if (!$hasLedger) {
+        if (! $hasLedger) {
             return;
         }
 
@@ -245,7 +253,7 @@ class NewsletterCampaign extends Model
      */
     public function getDurationSecondsAttribute(): ?int
     {
-        if (!$this->started_at) {
+        if (! $this->started_at) {
             return null;
         }
 
@@ -265,4 +273,3 @@ class NewsletterCampaign extends Model
         };
     }
 }
-

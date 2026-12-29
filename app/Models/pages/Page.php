@@ -1,15 +1,16 @@
 <?php
+
 // app/Models/pages/Page.php
 
 namespace App\Models\pages;
 
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
-class Page extends Model 
+class Page extends Model
 {
     use HasFactory, SoftDeletes;
 

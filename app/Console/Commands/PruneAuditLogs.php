@@ -38,7 +38,7 @@ class PruneAuditLogs extends Command
         }
 
         if ($this->option('dry-run')) {
-            $this->line("Would delete {$count} entr" . ($count === 1 ? 'y' : 'ies') . " older than {$cutoff->toDateTimeString()}.");
+            $this->line("Would delete {$count} entr".($count === 1 ? 'y' : 'ies')." older than {$cutoff->toDateTimeString()}.");
 
             return self::SUCCESS;
         }

@@ -6,21 +6,20 @@
 // ============================================
 
 // Facades
-use Illuminate\Support\Facades\Route;
-
-// Controllers
-use App\Http\Controllers\Auth\Shared\GoogleAuthController;
-use App\Http\Controllers\Auth\Shared\NewPasswordController;
-use App\Http\Controllers\Auth\Shared\VerifyEmailController;
-use App\Http\Controllers\Auth\Shared\EmailVerifiedController;
 use App\Http\Controllers\Auth\AdminStaff\AdminLoginController;
+// Controllers
 use App\Http\Controllers\Auth\JobSeeker\JobSeekerLoginController;
-use App\Http\Controllers\Auth\Shared\PasswordResetLinkController;
-use App\Http\Controllers\Auth\Shared\ConfirmablePasswordController;
 use App\Http\Controllers\Auth\JobSeeker\JobSeekerRegisterController;
 use App\Http\Controllers\Auth\Shared\AuthenticatedSessionController;
-use App\Http\Controllers\Auth\Shared\EmailVerificationPromptController;
+use App\Http\Controllers\Auth\Shared\ConfirmablePasswordController;
 use App\Http\Controllers\Auth\Shared\EmailVerificationNotificationController;
+use App\Http\Controllers\Auth\Shared\EmailVerificationPromptController;
+use App\Http\Controllers\Auth\Shared\EmailVerifiedController;
+use App\Http\Controllers\Auth\Shared\GoogleAuthController;
+use App\Http\Controllers\Auth\Shared\NewPasswordController;
+use App\Http\Controllers\Auth\Shared\PasswordResetLinkController;
+use App\Http\Controllers\Auth\Shared\VerifyEmailController;
+use Illuminate\Support\Facades\Route;
 
 // Guest routes
 Route::middleware('guest')->group(function () {

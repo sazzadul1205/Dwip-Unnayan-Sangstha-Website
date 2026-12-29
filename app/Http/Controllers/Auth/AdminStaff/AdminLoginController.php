@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Auth\AdminStaff;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Models\User;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -17,6 +19,7 @@ use Inertia\Response;
 class AdminLoginController extends Controller
 {
     protected const MAX_ATTEMPTS = 5;
+
     protected const DECAY_MINUTES = 1;
 
     public function create(Request $request): Response
@@ -49,11 +52,11 @@ class AdminLoginController extends Controller
             $request->session()->regenerate();
             $request->session()->regenerateToken();
 
-            /** @var \App\Models\User $user */
+            /** @var User $user */
             $user = $request->user();
 
             // Email verification (backup)
-            if (!$user->hasVerifiedEmail()) {
+            if (! $user->hasVerifiedEmail()) {
                 $this->logoutAndInvalidate($request);
                 throw ValidationException::withMessages([
                     'email' => 'Please verify your email before logging in.',
@@ -63,9 +66,9 @@ class AdminLoginController extends Controller
             // ---- DYNAMIC ROLE CHECK ----
             // Allow only if the user has at least one role that is NOT 'job-seeker'
             $userRoles = $user->roles->pluck('slug')->toArray();
-            $hasAdminRole = collect($userRoles)->contains(fn($role) => $role !== 'job-seeker');
+            $hasAdminRole = collect($userRoles)->contains(fn ($role) => $role !== 'job-seeker');
 
-            if (!$hasAdminRole) {
+            if (! $hasAdminRole) {
                 Log::warning('Unauthorized admin login attempt (only job-seeker role)', [
                     'user_id' => $user->id,
                     'email' => $user->email,
@@ -88,7 +91,7 @@ class AdminLoginController extends Controller
                 'ip' => $request->ip(),
             ]);
 
-            event(new \Illuminate\Auth\Events\Login('web', $user, false));
+            event(new Login('web', $user, false));
 
             return redirect()->intended(route('backend.dashboard'));
         } catch (ValidationException $e) {
@@ -100,6 +103,7 @@ class AdminLoginController extends Controller
                 'ip' => $request->ip(),
                 'error' => $e->getMessage(),
             ]);
+
             return back()->withErrors([
                 'email' => 'An error occurred. Please try again later.',
             ])->onlyInput('email');
@@ -115,6 +119,6 @@ class AdminLoginController extends Controller
 
     private function throttleKey(Request $request): string
     {
-        return strtolower($request->input('email')) . '|' . $request->ip();
+        return strtolower($request->input('email')).'|'.$request->ip();
     }
 }

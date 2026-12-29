@@ -3,11 +3,11 @@
 namespace App\Http\Controllers\Auth\Shared;
 
 use App\Http\Controllers\Controller;
+use App\Services\SimpleLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\RateLimiter;
-use App\Services\SimpleLogger;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -24,12 +24,13 @@ class PasswordResetLinkController extends Controller
     {
         $request->validate(['email' => 'required|email']);
 
-        $throttleKey = 'password_reset_link|' . $request->email . '|' . $request->ip();
+        $throttleKey = 'password_reset_link|'.$request->email.'|'.$request->ip();
         if (RateLimiter::tooManyAttempts($throttleKey, 3)) {
             SimpleLogger::security(
                 "Password reset link request rate limit exceeded for email {$request->email}",
                 ['email' => $request->email, 'ip' => $request->ip()]
             );
+
             return back()->with('status', __('A reset link will be sent if the account exists.'));
         }
 

@@ -1,4 +1,5 @@
 <?php
+
 // database/seeders/UserSeeder.php
 
 namespace Database\Seeders;
@@ -85,7 +86,7 @@ class UserSeeder extends Seeder
         foreach ($employers as $employer) {
             $users[] = [
                 'name' => $employer,
-                'email' => Str::slug($employer, '.') . '@company.com',
+                'email' => Str::slug($employer, '.').'@company.com',
                 'password' => Hash::make('password'),
                 'email_verified_at' => $now,
                 'remember_token' => Str::random(10),
@@ -104,10 +105,10 @@ class UserSeeder extends Seeder
         for ($i = 0; $i < 50; $i++) {
             $firstName = $firstNames[array_rand($firstNames)];
             $lastName = $lastNames[array_rand($lastNames)];
-            $email = strtolower($firstName . $lastName . $i . '@gmail.com');
+            $email = strtolower($firstName.$lastName.$i.'@gmail.com');
 
             $users[] = [
-                'name' => $firstName . ' ' . $lastName,
+                'name' => $firstName.' '.$lastName,
                 'email' => $email,
                 'password' => Hash::make('password'),
                 'email_verified_at' => $now,

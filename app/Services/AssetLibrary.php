@@ -168,12 +168,12 @@ class AssetLibrary
         }
 
         foreach ($this->roots() as $root) {
-            if (! str_starts_with($assetId, $root['label'] . '/')) {
+            if (! str_starts_with($assetId, $root['label'].'/')) {
                 continue;
             }
 
             $relative = substr($assetId, strlen($root['label']) + 1);
-            $candidate = $this->absolute($root['path'] . '/' . $relative);
+            $candidate = $this->absolute($root['path'].'/'.$relative);
 
             if ($candidate === null) {
                 continue;
@@ -181,7 +181,7 @@ class AssetLibrary
 
             // Reject anything that escaped the root, including via symlink or
             // a "..' segment that only looked harmless.
-            if (! str_starts_with($candidate, rtrim($root['path'], '/\\') . DIRECTORY_SEPARATOR)) {
+            if (! str_starts_with($candidate, rtrim($root['path'], '/\\').DIRECTORY_SEPARATOR)) {
                 continue;
             }
 
@@ -200,104 +200,104 @@ class AssetLibrary
     }
 
     /**
- * Filter, sort and page an already-computed scan.
- *
- * The scan is cached, so this only arranges a few hundred in-memory rows. It
- * must not touch the filesystem or the database: the point is that page two
- * costs no more than page one.
- *
- * @param  array<string, mixed>  $filters
- * @return array{data: array<int, array<string, mixed>>, filters: array<string, string>, pagination: array<string, mixed>}
- */
-public function paginate(array $scan, array $filters): array
-{
-    $folder = trim((string) ($filters['folder'] ?? ''));
-    $category = trim((string) ($filters['category'] ?? ''));
-    $search = trim((string) ($filters['search'] ?? ''));
-    $usage = (string) ($filters['usage'] ?? 'all');
-    $sort = (string) ($filters['sort'] ?? 'newest');
+     * Filter, sort and page an already-computed scan.
+     *
+     * The scan is cached, so this only arranges a few hundred in-memory rows. It
+     * must not touch the filesystem or the database: the point is that page two
+     * costs no more than page one.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return array{data: array<int, array<string, mixed>>, filters: array<string, string>, pagination: array<string, mixed>}
+     */
+    public function paginate(array $scan, array $filters): array
+    {
+        $folder = trim((string) ($filters['folder'] ?? ''));
+        $category = trim((string) ($filters['category'] ?? ''));
+        $search = trim((string) ($filters['search'] ?? ''));
+        $usage = (string) ($filters['usage'] ?? 'all');
+        $sort = (string) ($filters['sort'] ?? 'newest');
 
-    $rows = array_values(array_filter($scan['assets'], function (array $asset) use ($folder, $category, $search, $usage): bool {
-        // Folder "all" is a real value here, and an empty folder means the root
-        // of the scan, so the check has to be explicit either way.
-        if ($folder === 'all') {
-            // no folder restriction
-        } elseif ($folder === '') {
-            if ($asset['folder'] !== '') {
+        $rows = array_values(array_filter($scan['assets'], function (array $asset) use ($folder, $category, $search, $usage): bool {
+            // Folder "all" is a real value here, and an empty folder means the root
+            // of the scan, so the check has to be explicit either way.
+            if ($folder === 'all') {
+                // no folder restriction
+            } elseif ($folder === '') {
+                if ($asset['folder'] !== '') {
+                    return false;
+                }
+            } elseif (! str_starts_with($asset['id'], $folder.'/')) {
                 return false;
             }
-        } elseif (! str_starts_with($asset['id'], $folder . '/')) {
-            return false;
-        }
 
-        if ($category !== '' && $category !== 'all' && $asset['category'] !== $category) {
-            return false;
-        }
-
-        if ($usage === 'unused' && $asset['usage_state'] !== 'unused') {
-            return false;
-        }
-
-        if ($usage === 'referenced' && $asset['usage_state'] !== 'referenced') {
-            return false;
-        }
-
-        if ($usage === 'unknown' && $asset['usage_state'] !== 'unknown') {
-            return false;
-        }
-
-        if ($search !== '') {
-            $needle = mb_strtolower($search);
-
-            if (! str_contains(mb_strtolower($asset['name']), $needle)
-                && ! str_contains(mb_strtolower($asset['id']), $needle)) {
+            if ($category !== '' && $category !== 'all' && $asset['category'] !== $category) {
                 return false;
             }
-        }
 
-        return true;
-    }));
+            if ($usage === 'unused' && $asset['usage_state'] !== 'unused') {
+                return false;
+            }
 
-    usort($rows, match ($sort) {
-        'oldest' => fn (array $a, array $b): int => $this->compareTime($a, $b) ?: ($a['name'] <=> $b['name']),
-        'name' => fn (array $a, array $b): int => strnatcasecmp($a['name'], $b['name']),
-        'size' => fn (array $a, array $b): int => [$a['size'], $a['name']] <=> [$b['size'], $b['name']],
-        'size_desc' => fn (array $a, array $b): int => [$b['size'], $a['name']] <=> [$a['size'], $b['name']],
-        default => fn (array $a, array $b): int => $this->compareTime($b, $a) ?: ($a['name'] <=> $b['name']),
-    });
+            if ($usage === 'referenced' && $asset['usage_state'] !== 'referenced') {
+                return false;
+            }
 
-    $perPage = (int) ($filters['per_page'] ?? 24);
-    $perPage = max(12, min($perPage, 120));
-    $total = count($rows);
-    $lastPage = max(1, (int) ceil($total / $perPage));
-    $current = max(1, min((int) ($filters['page'] ?? 1), $lastPage));
+            if ($usage === 'unknown' && $asset['usage_state'] !== 'unknown') {
+                return false;
+            }
 
-    return [
-        'data' => array_slice($rows, ($current - 1) * $perPage, $perPage),
-        'filters' => [
-            'folder' => $folder,
-            'category' => $category,
-            'search' => $search,
-            'usage' => $usage === '' ? 'all' : $usage,
-            'sort' => $sort,
-        ],
-        'pagination' => [
-            'current_page' => $current,
-            'last_page' => $lastPage,
-            'per_page' => $perPage,
-            'total' => $total,
-            'from' => $total === 0 ? 0 : ($current - 1) * $perPage + 1,
-            'to' => min($current * $perPage, $total),
-        ],
-    ];
-}
+            if ($search !== '') {
+                $needle = mb_strtolower($search);
 
-private function compareTime(array $a, array $b): int
-{
-    return ($a['modified_at'] ?? '') <=> ($b['modified_at'] ?? '');
-}
+                if (! str_contains(mb_strtolower($asset['name']), $needle)
+                    && ! str_contains(mb_strtolower($asset['id']), $needle)) {
+                    return false;
+                }
+            }
 
-public function forget(): void
+            return true;
+        }));
+
+        usort($rows, match ($sort) {
+            'oldest' => fn (array $a, array $b): int => $this->compareTime($a, $b) ?: ($a['name'] <=> $b['name']),
+            'name' => fn (array $a, array $b): int => strnatcasecmp($a['name'], $b['name']),
+            'size' => fn (array $a, array $b): int => [$a['size'], $a['name']] <=> [$b['size'], $b['name']],
+            'size_desc' => fn (array $a, array $b): int => [$b['size'], $a['name']] <=> [$a['size'], $b['name']],
+            default => fn (array $a, array $b): int => $this->compareTime($b, $a) ?: ($a['name'] <=> $b['name']),
+        });
+
+        $perPage = (int) ($filters['per_page'] ?? 24);
+        $perPage = max(12, min($perPage, 120));
+        $total = count($rows);
+        $lastPage = max(1, (int) ceil($total / $perPage));
+        $current = max(1, min((int) ($filters['page'] ?? 1), $lastPage));
+
+        return [
+            'data' => array_slice($rows, ($current - 1) * $perPage, $perPage),
+            'filters' => [
+                'folder' => $folder,
+                'category' => $category,
+                'search' => $search,
+                'usage' => $usage === '' ? 'all' : $usage,
+                'sort' => $sort,
+            ],
+            'pagination' => [
+                'current_page' => $current,
+                'last_page' => $lastPage,
+                'per_page' => $perPage,
+                'total' => $total,
+                'from' => $total === 0 ? 0 : ($current - 1) * $perPage + 1,
+                'to' => min($current * $perPage, $total),
+            ],
+        ];
+    }
+
+    private function compareTime(array $a, array $b): int
+    {
+        return ($a['modified_at'] ?? '') <=> ($b['modified_at'] ?? '');
+    }
+
+    public function forget(): void
     {
         Cache::forget(self::CACHE_KEY);
     }
@@ -321,7 +321,7 @@ public function forget(): void
         // re-prefixed or it would produce nonsense such as
         // "<project>\D:\Xampp\htdocs\project".
         $isAbsolute = str_starts_with($path, DIRECTORY_SEPARATOR)
-            || preg_match('/^[A-Za-z]:' . preg_quote(DIRECTORY_SEPARATOR, '/') . '/', $path) === 1;
+            || preg_match('/^[A-Za-z]:'.preg_quote(DIRECTORY_SEPARATOR, '/').'/', $path) === 1;
 
         if (! $isAbsolute) {
             $path = base_path($path);
@@ -383,7 +383,7 @@ public function forget(): void
                 } catch (Throwable $e) {
                     // One unreadable table must not silently hide every
                     // reference it held, so it is recorded as a gap.
-                    $gaps[] = 'Could not read ' . $table . ': ' . $e->getMessage();
+                    $gaps[] = 'Could not read '.$table.': '.$e->getMessage();
 
                     continue;
                 }
@@ -392,7 +392,7 @@ public function forget(): void
                 if ($records->count() > $limit) {
                     $records = $records->take($limit);
 
-                    $gaps[] = $table . ' has more than ' . $limit . ' rows; references after that point were not read, so files used only there may look unused.';
+                    $gaps[] = $table.' has more than '.$limit.' rows; references after that point were not read, so files used only there may look unused.';
                 }
 
                 foreach ($records as $record) {
@@ -402,6 +402,7 @@ public function forget(): void
                     foreach ((array) $record as $column => $value) {
                         if ($column === 'id') {
                             $identifier = $value;
+
                             continue;
                         }
 
@@ -421,7 +422,7 @@ public function forget(): void
                         continue;
                     }
 
-                    $label = 'content: ' . $table . ($identifier !== null ? ' #' . $identifier : '');
+                    $label = 'content: '.$table.($identifier !== null ? ' #'.$identifier : '');
                     $rows[$label] = $text;
                 }
             }
@@ -605,7 +606,7 @@ public function forget(): void
         $size = (int) @filesize($file['absolute']);
 
         return [
-            'id' => $root['label'] . '/' . str_replace('\\', '/', $file['relative']),
+            'id' => $root['label'].'/'.str_replace('\\', '/', $file['relative']),
             'name' => basename($file['absolute']),
             'root' => $root['label'],
             'folder' => trim(str_replace('\\', '/', dirname(str_replace('\\', '/', $file['relative']))), '.'),
@@ -615,7 +616,7 @@ public function forget(): void
             'size_label' => $this->humanBytes($size),
             'modified_at' => $this->timestamp($file['absolute']),
             'modified_label' => $this->relativeTime($file['absolute']),
-            'url' => $root['url_prefix'] . '/' . str_replace('\\', '/', $file['relative']),
+            'url' => $root['url_prefix'].'/'.str_replace('\\', '/', $file['relative']),
             'dimensions' => $this->dimensions($file['absolute'], $extension),
             'deletable' => ! in_array(basename($file['absolute']), self::PROTECTED_NAMES, true),
         ];
@@ -700,15 +701,15 @@ public function forget(): void
             $days < 1 => 'today',
             $days === 1 => 'yesterday',
             $days < 30 => "{$days} days ago",
-            $days < 365 => intdiv($days, 30) . ' months ago',
-            default => intdiv($days, 365) . ' years ago',
+            $days < 365 => intdiv($days, 30).' months ago',
+            default => intdiv($days, 365).' years ago',
         };
     }
 
     public function humanBytes(int $bytes): string
     {
         if ($bytes < 1024) {
-            return $bytes . ' B';
+            return $bytes.' B';
         }
 
         $units = ['KB', 'MB', 'GB', 'TB'];
@@ -720,7 +721,7 @@ public function forget(): void
             $unit++;
         }
 
-        return round($value, $value < 10 ? 1 : 0) . ' ' . $units[$unit];
+        return round($value, $value < 10 ? 1 : 0).' '.$units[$unit];
     }
 
     // -----------------------------------------------------------------
@@ -777,12 +778,12 @@ public function forget(): void
 
     private function isExcluded(string $normalisedPath, array $exclude): bool
     {
-        $base = str_replace('\\', '/', base_path()) . '/';
+        $base = str_replace('\\', '/', base_path()).'/';
 
         foreach ($exclude as $pattern) {
             $absolutePattern = str_starts_with($pattern, '/')
                 ? $pattern
-                : $base . $pattern;
+                : $base.$pattern;
 
             if (str_contains($normalisedPath, $absolutePattern)) {
                 return true;
@@ -797,7 +798,7 @@ public function forget(): void
         $lower = strtolower($path);
 
         foreach ($extensions as $extension) {
-            $extension = '.' . ltrim(strtolower((string) $extension), '.');
+            $extension = '.'.ltrim(strtolower((string) $extension), '.');
 
             if ($extension === '.php' && str_ends_with($lower, '.blade.php')) {
                 return true;
@@ -813,7 +814,7 @@ public function forget(): void
 
     private function relativeLabel(string $normalisedPath): string
     {
-        $base = str_replace('\\', '/', base_path()) . '/';
+        $base = str_replace('\\', '/', base_path()).'/';
 
         return str_starts_with($normalisedPath, $base)
             ? substr($normalisedPath, strlen($base))
@@ -831,7 +832,7 @@ public function forget(): void
     private function findReferences(string $name, array $corpus): array
     {
         $needle = preg_quote($name, '/');
-        $pattern = '/(?<![\w.-])' . $needle . '(?![\w-])/i';
+        $pattern = '/(?<![\w.-])'.$needle.'(?![\w-])/i';
 
         $found = [];
 
@@ -853,8 +854,8 @@ public function forget(): void
         $folders = [];
 
         foreach ($assets as $asset) {
-            $key = $asset['root'] . '/' . $asset['folder'];
-            $label = $asset['folder'] === '' ? $asset['root'] : $asset['root'] . '/' . $asset['folder'];
+            $key = $asset['root'].'/'.$asset['folder'];
+            $label = $asset['folder'] === '' ? $asset['root'] : $asset['root'].'/'.$asset['folder'];
 
             if (! isset($folders[$key])) {
                 $folders[$key] = [
@@ -901,7 +902,7 @@ public function forget(): void
         $dir = str_replace('\\', '/', dirname(str_replace('\\', '/', $asset['folder'])));
         $dir = trim($dir, '/');
 
-        return $dir === '' || $dir === '.' ? $asset['root'] : $asset['root'] . '/' . $dir;
+        return $dir === '' || $dir === '.' ? $asset['root'] : $asset['root'].'/'.$dir;
     }
 
     private function summary(array $assets): array

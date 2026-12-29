@@ -1,4 +1,5 @@
 <?php
+
 // app/Services/SectionPayloadNormalizer.php
 
 namespace App\Services;

@@ -2,12 +2,11 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\ApplicantProfile;
+use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Route;
-use App\Models\ApplicantProfile;
-use App\Models\User;
 use Symfony\Component\HttpFoundation\Response;
 
 class EnsureApplicantProfileComplete
@@ -39,14 +38,14 @@ class EnsureApplicantProfileComplete
     {
         $user = $request->user();
 
-    // Proceed if not authenticated, not a job-seeker, or has admin/employer roles
-    if (!$user || !$user->hasRole('job-seeker')) {
-        return $next($request);
-    }
-    $hasNonSeekerRole = $user->roles->pluck('slug')->contains(fn($slug) => $slug !== 'job-seeker');
-    if ($hasNonSeekerRole) {
-        return $next($request);
-    }
+        // Proceed if not authenticated, not a job-seeker, or has admin/employer roles
+        if (! $user || ! $user->hasRole('job-seeker')) {
+            return $next($request);
+        }
+        $hasNonSeekerRole = $user->roles->pluck('slug')->contains(fn ($slug) => $slug !== 'job-seeker');
+        if ($hasNonSeekerRole) {
+            return $next($request);
+        }
 
         // Skip bypass routes
         if ($request->routeIs(...self::BYPASS_ROUTES)) {
@@ -54,15 +53,7 @@ class EnsureApplicantProfileComplete
         }
 
         // Check if profile is complete (with caching)
-        if (!$this->isProfileComplete($user)) {
-            // If the user is trying to access a backend route, redirect to profile completion
-            $currentRoute = Route::currentRouteName();
-            if ($currentRoute === 'backend.dashboard' || str_starts_with($currentRoute, 'backend.')) {
-                return redirect()->route('profile.complete')
-                    ->with('warning', 'Please complete your profile to access this page.');
-            }
-
-            // For other routes, still redirect
+        if (! $this->isProfileComplete($user)) {
             return redirect()->route('profile.complete')
                 ->with('warning', 'Please complete your profile to access this page.');
         }
@@ -75,7 +66,7 @@ class EnsureApplicantProfileComplete
      */
     private function isProfileComplete(User $user): bool
     {
-        $cacheKey = 'profile_complete_' . $user->id;
+        $cacheKey = 'profile_complete_'.$user->id;
 
         return Cache::remember($cacheKey, self::CACHE_TTL, function () use ($user) {
             $profile = ApplicantProfile::withTrashed()

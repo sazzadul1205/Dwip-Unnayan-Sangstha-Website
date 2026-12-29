@@ -11,24 +11,31 @@ use App\Models\JobHistory;
 use App\Models\User;
 use App\Services\SimpleLogger;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 class ApplicantProfileController extends Controller
 {
     protected array $allowedPhotoExtensions = ['jpeg', 'png', 'jpg', 'gif', 'webp'];
+
     protected array $allowedCvExtensions = ['pdf', 'doc', 'docx'];
+
     protected int $maxPhotoSize = 2048; // KB
+
     protected int $maxCvSize = 5120; // KB
 
     /**
@@ -40,12 +47,12 @@ class ApplicantProfileController extends Controller
 
         $query = ApplicantProfile::with([
             'user',
-            'cvs' => fn($q) => $q->where('status', 'active')->orderBy('order_position'),
+            'cvs' => fn ($q) => $q->where('status', 'active')->orderBy('order_position'),
             'primaryCv',
-            'jobHistories' => fn($q) => $q->orderBy('starting_year', 'desc')->limit(3),
-            'educationHistories' => fn($q) => $q->orderBy('passing_year', 'desc')->limit(2),
-            'achievements' => fn($q) => $q->latest()->limit(3),
-            'applications' => fn($q) => $q->latest()->limit(5),
+            'jobHistories' => fn ($q) => $q->orderBy('starting_year', 'desc')->limit(3),
+            'educationHistories' => fn ($q) => $q->orderBy('passing_year', 'desc')->limit(2),
+            'achievements' => fn ($q) => $q->latest()->limit(3),
+            'applications' => fn ($q) => $q->latest()->limit(5),
         ]);
 
         // Apply all filters
@@ -61,7 +68,7 @@ class ApplicantProfileController extends Controller
         $profiles = $query->paginate($perPage)->withQueryString();
 
         // Transform collection with computed attributes
-        $profiles->getCollection()->transform(fn($profile) => $this->transformProfile($profile));
+        $profiles->getCollection()->transform(fn ($profile) => $this->transformProfile($profile));
 
         // Sort by completion percentage if requested
         if ($sortField === 'completion_percentage') {
@@ -138,13 +145,13 @@ class ApplicantProfileController extends Controller
     /**
      * Display a specific applicant profile.
      */
-    public function show(?int $id = null): Response|\Illuminate\Http\RedirectResponse
+    public function show(?int $id = null): Response|RedirectResponse
     {
         $user = $this->getAuthenticatedUser();
 
         $profile = $this->findProfile($id, $user);
 
-        if (!$profile) {
+        if (! $profile) {
             return redirect()->route('backend.dashboard')
                 ->with('error', 'Profile not found.');
         }
@@ -163,13 +170,13 @@ class ApplicantProfileController extends Controller
     /**
      * Serve profile photo from storage.
      */
-    public function photo(string $path): \Symfony\Component\HttpFoundation\BinaryFileResponse|\Illuminate\Http\JsonResponse
+    public function photo(string $path): BinaryFileResponse|JsonResponse
     {
         if (Str::contains($path, '..')) {
             abort(404);
         }
 
-        if (!Storage::disk('public')->exists($path)) {
+        if (! Storage::disk('public')->exists($path)) {
             abort(404);
         }
 
@@ -193,7 +200,7 @@ class ApplicantProfileController extends Controller
     /**
      * Update basic information.
      */
-    public function updateBasicInfo(Request $request, ApplicantProfile $applicantProfile): \Illuminate\Http\JsonResponse
+    public function updateBasicInfo(Request $request, ApplicantProfile $applicantProfile): JsonResponse
     {
         $user = $this->getAuthenticatedUser();
         $this->authorizeProfileOwner($user, $applicantProfile);
@@ -210,7 +217,7 @@ class ApplicantProfileController extends Controller
             'blood_type' => 'nullable|string|max:3',
             'phone' => 'nullable|string|max:20',
             'address' => 'nullable|string',
-            'photo' => 'nullable|image|mimes:' . implode(',', $this->allowedPhotoExtensions) . '|max:' . $this->maxPhotoSize,
+            'photo' => 'nullable|image|mimes:'.implode(',', $this->allowedPhotoExtensions).'|max:'.$this->maxPhotoSize,
             'remove_photo' => 'nullable|boolean',
         ]);
 
@@ -264,7 +271,7 @@ class ApplicantProfileController extends Controller
     /**
      * Update professional information.
      */
-    public function updateProfessionalInfo(Request $request, ApplicantProfile $applicantProfile): \Illuminate\Http\JsonResponse
+    public function updateProfessionalInfo(Request $request, ApplicantProfile $applicantProfile): JsonResponse
     {
         $user = $this->getAuthenticatedUser();
         $this->authorizeProfileOwner($user, $applicantProfile);
@@ -293,7 +300,7 @@ class ApplicantProfileController extends Controller
                 'section' => 'professional_info',
                 'experience_years' => $validated['experience_years'] ?? null,
                 'current_job_title' => $validated['current_job_title'] ?? null,
-                'has_social_links' => !empty($validated['social_links']),
+                'has_social_links' => ! empty($validated['social_links']),
                 'ip' => $request->ip(),
             ]
         );
@@ -308,7 +315,7 @@ class ApplicantProfileController extends Controller
     /**
      * Update work experiences.
      */
-    public function updateWorkExperiences(Request $request, ApplicantProfile $applicantProfile): \Illuminate\Http\JsonResponse
+    public function updateWorkExperiences(Request $request, ApplicantProfile $applicantProfile): JsonResponse
     {
         $user = $this->getAuthenticatedUser();
         $this->authorizeProfileOwner($user, $applicantProfile);
@@ -322,22 +329,23 @@ class ApplicantProfileController extends Controller
             'job_histories.*.id' => 'nullable|exists:job_histories,id',
             'job_histories.*.company_name' => 'required|string|max:255',
             'job_histories.*.position' => 'required|string|max:255',
-            'job_histories.*.starting_year' => 'required|integer|min:1900|max:' . (date('Y') + 1),
-            'job_histories.*.ending_year' => 'nullable|integer|min:1900|max:' . (date('Y') + 1),
+            'job_histories.*.starting_year' => 'required|integer|min:1900|max:'.(date('Y') + 1),
+            'job_histories.*.ending_year' => 'nullable|integer|min:1900|max:'.(date('Y') + 1),
             'job_histories.*.is_current' => 'nullable|boolean',
             'job_histories.*.to_delete' => 'nullable|boolean',
         ]);
 
         DB::transaction(function () use ($validated, $applicantProfile) {
             foreach ($validated['job_histories'] ?? [] as $jobData) {
-                if (!empty($jobData['to_delete']) && isset($jobData['id'])) {
+                if (! empty($jobData['to_delete']) && isset($jobData['id'])) {
                     JobHistory::where('id', $jobData['id'])
                         ->where('applicant_profile_id', $applicantProfile->id)
                         ->delete();
+
                     continue;
                 }
 
-                if (!empty($jobData['is_current'])) {
+                if (! empty($jobData['is_current'])) {
                     $jobData['ending_year'] = null;
                 }
 
@@ -380,7 +388,7 @@ class ApplicantProfileController extends Controller
     /**
      * Update education.
      */
-    public function updateEducations(Request $request, ApplicantProfile $applicantProfile): \Illuminate\Http\JsonResponse
+    public function updateEducations(Request $request, ApplicantProfile $applicantProfile): JsonResponse
     {
         $user = $this->getAuthenticatedUser();
         $this->authorizeProfileOwner($user, $applicantProfile);
@@ -394,16 +402,17 @@ class ApplicantProfileController extends Controller
             'education_histories.*.id' => 'nullable|exists:education_histories,id',
             'education_histories.*.institution_name' => 'required|string|max:255',
             'education_histories.*.degree' => 'required|string|max:255',
-            'education_histories.*.passing_year' => 'required|integer|min:1900|max:' . (date('Y') + 1),
+            'education_histories.*.passing_year' => 'required|integer|min:1900|max:'.(date('Y') + 1),
             'education_histories.*.to_delete' => 'nullable|boolean',
         ]);
 
         DB::transaction(function () use ($validated, $applicantProfile) {
             foreach ($validated['education_histories'] ?? [] as $eduData) {
-                if (!empty($eduData['to_delete']) && isset($eduData['id'])) {
+                if (! empty($eduData['to_delete']) && isset($eduData['id'])) {
                     EducationHistory::where('id', $eduData['id'])
                         ->where('applicant_profile_id', $applicantProfile->id)
                         ->delete();
+
                     continue;
                 }
 
@@ -444,7 +453,7 @@ class ApplicantProfileController extends Controller
     /**
      * Update achievements.
      */
-    public function updateAchievements(Request $request, ApplicantProfile $applicantProfile): \Illuminate\Http\JsonResponse
+    public function updateAchievements(Request $request, ApplicantProfile $applicantProfile): JsonResponse
     {
         $user = $this->getAuthenticatedUser();
         $this->authorizeProfileOwner($user, $applicantProfile);
@@ -463,10 +472,11 @@ class ApplicantProfileController extends Controller
 
         DB::transaction(function () use ($validated, $applicantProfile) {
             foreach ($validated['achievements'] ?? [] as $achData) {
-                if (!empty($achData['to_delete']) && isset($achData['id'])) {
+                if (! empty($achData['to_delete']) && isset($achData['id'])) {
                     Achievement::where('id', $achData['id'])
                         ->where('applicant_profile_id', $applicantProfile->id)
                         ->delete();
+
                     continue;
                 }
 
@@ -506,7 +516,7 @@ class ApplicantProfileController extends Controller
     /**
      * Change password.
      */
-    public function changePassword(Request $request): \Illuminate\Http\JsonResponse
+    public function changePassword(Request $request): JsonResponse
     {
         $user = $this->getAuthenticatedUser();
 
@@ -515,7 +525,7 @@ class ApplicantProfileController extends Controller
             'new_password' => 'required|string|min:8|confirmed',
         ]);
 
-        if (!Hash::check($validated['current_password'], $user->password)) {
+        if (! Hash::check($validated['current_password'], $user->password)) {
             throw ValidationException::withMessages([
                 'current_password' => ['The current password is incorrect.'],
             ]);
@@ -543,7 +553,7 @@ class ApplicantProfileController extends Controller
     /**
      * Soft delete profile.
      */
-    public function destroy(ApplicantProfile $applicantProfile): \Illuminate\Http\JsonResponse
+    public function destroy(ApplicantProfile $applicantProfile): JsonResponse
     {
         $user = $this->getAuthenticatedUser();
         $this->authorizeProfileOwner($user, $applicantProfile);
@@ -577,17 +587,17 @@ class ApplicantProfileController extends Controller
     /**
      * Restore a soft-deleted profile.
      */
-    public function restore(int $id): \Illuminate\Http\JsonResponse
+    public function restore(int $id): JsonResponse
     {
         $user = $this->getAuthenticatedUser();
 
         $profile = ApplicantProfile::withTrashed()->find($id);
 
-        if (!$profile) {
+        if (! $profile) {
             return $this->jsonError('No profile found to restore.', 404);
         }
 
-        if (!$profile->trashed()) {
+        if (! $profile->trashed()) {
             return $this->jsonError('Profile is not deleted.', 422);
         }
 
@@ -595,7 +605,7 @@ class ApplicantProfileController extends Controller
             $profile->restore();
         });
 
-        if ($profile->photo_path && !Storage::disk('public')->exists($profile->photo_path)) {
+        if ($profile->photo_path && ! Storage::disk('public')->exists($profile->photo_path)) {
             $profile->photo_path = null;
             $profile->save();
         }
@@ -618,7 +628,7 @@ class ApplicantProfileController extends Controller
     /**
      * Download CV.
      */
-    public function downloadCV(ApplicantProfile $applicantProfile): \Symfony\Component\HttpFoundation\BinaryFileResponse|\Illuminate\Http\RedirectResponse
+    public function downloadCV(ApplicantProfile $applicantProfile): BinaryFileResponse|RedirectResponse
     {
         $user = $this->getAuthenticatedUser();
         $this->authorizeProfileOwner($user, $applicantProfile);
@@ -629,23 +639,23 @@ class ApplicantProfileController extends Controller
 
         $cv = $applicantProfile->primaryCv;
 
-        if (!$cv || !$cv->cv_path) {
+        if (! $cv || ! $cv->cv_path) {
             return redirect()->back()->with('error', 'No CV found.');
         }
 
-        $filePath = storage_path('app/public/' . $cv->cv_path);
+        $filePath = storage_path('app/public/'.$cv->cv_path);
 
-        if (!file_exists($filePath)) {
+        if (! file_exists($filePath)) {
             return redirect()->back()->with('error', 'CV file not found.');
         }
 
-        return response()->download($filePath, $applicantProfile->full_name . '_CV.pdf');
+        return response()->download($filePath, $applicantProfile->full_name.'_CV.pdf');
     }
 
     /**
      * Get profile data for editing (AJAX).
      */
-    public function getProfileData(ApplicantProfile $applicantProfile): \Illuminate\Http\JsonResponse
+    public function getProfileData(ApplicantProfile $applicantProfile): JsonResponse
     {
         $user = $this->getAuthenticatedUser();
         $this->authorizeProfileOwner($user, $applicantProfile);
@@ -663,11 +673,11 @@ class ApplicantProfileController extends Controller
     /**
      * Bulk delete profiles (soft delete).
      */
-    public function bulkDelete(Request $request): \Illuminate\Http\RedirectResponse
+    public function bulkDelete(Request $request): RedirectResponse
     {
         $user = $this->getAuthenticatedUser();
 
-        if (!$user->hasPermission('applicant-profiles.bulk_delete')) {
+        if (! $user->hasPermission('applicant-profiles.bulk_delete')) {
             return redirect()->back()->with('error', 'You do not have permission to bulk delete profiles.');
         }
 
@@ -688,17 +698,17 @@ class ApplicantProfileController extends Controller
             ]
         );
 
-        return back()->with('success', $deleted . ' profile(s) deleted successfully.');
+        return back()->with('success', $deleted.' profile(s) deleted successfully.');
     }
 
     /**
      * Bulk restore profiles.
      */
-    public function bulkRestore(Request $request): \Illuminate\Http\RedirectResponse
+    public function bulkRestore(Request $request): RedirectResponse
     {
         $user = $this->getAuthenticatedUser();
 
-        if (!$user->hasPermission('applicant-profiles.bulk_restore')) {
+        if (! $user->hasPermission('applicant-profiles.bulk_restore')) {
             return redirect()->back()->with('error', 'You do not have permission to bulk restore profiles.');
         }
 
@@ -721,17 +731,17 @@ class ApplicantProfileController extends Controller
             ]
         );
 
-        return back()->with('success', $restored . ' profile(s) restored successfully.');
+        return back()->with('success', $restored.' profile(s) restored successfully.');
     }
 
     /**
      * Force delete a profile permanently.
      */
-    public function forceDelete(int $id): \Illuminate\Http\RedirectResponse
+    public function forceDelete(int $id): RedirectResponse
     {
         $user = $this->getAuthenticatedUser();
 
-        if (!$user->hasPermission('applicant-profiles.force_delete')) {
+        if (! $user->hasPermission('applicant-profiles.force_delete')) {
             return redirect()->back()->with('error', 'You do not have permission to permanently delete profiles.');
         }
 
@@ -771,11 +781,11 @@ class ApplicantProfileController extends Controller
      * Export applicant profiles as CSV.
      * Return type changed to Symfony\Component\HttpFoundation\Response.
      */
-    public function export(Request $request): SymfonyResponse|\Illuminate\Http\RedirectResponse
+    public function export(Request $request): SymfonyResponse|RedirectResponse
     {
         $user = $this->getAuthenticatedUser();
 
-        if (!$user->hasPermission('applicant-profiles.export')) {
+        if (! $user->hasPermission('applicant-profiles.export')) {
             return redirect()->back()->with('error', 'You do not have permission to export profiles.');
         }
 
@@ -791,7 +801,7 @@ class ApplicantProfileController extends Controller
             return back()->with('error', 'No profiles found to export.');
         }
 
-        $filename = 'applicant_profiles_' . date('Y-m-d_His');
+        $filename = 'applicant_profiles_'.date('Y-m-d_His');
 
         $csvData = [];
         foreach ($profiles as $profile) {
@@ -811,7 +821,7 @@ class ApplicantProfileController extends Controller
                 'CV Count' => $profile->cvs->count(),
                 'Has Primary CV' => $profile->primaryCv ? 'Yes' : 'No',
                 'Applications Count' => $profile->applications()->count(),
-                'Completion Percentage' => $profile->completionPercentage() . '%',
+                'Completion Percentage' => $profile->completionPercentage().'%',
                 'Email Verified' => $profile->user?->email_verified_at ? 'Yes' : 'No',
                 'Joined Date' => $profile->created_at?->format('Y-m-d'),
                 'Last Updated' => $profile->updated_at?->format('Y-m-d'),
@@ -820,7 +830,7 @@ class ApplicantProfileController extends Controller
         }
 
         $output = fopen('php://temp', 'w');
-        fprintf($output, chr(0xEF) . chr(0xBB) . chr(0xBF));
+        fprintf($output, chr(0xEF).chr(0xBB).chr(0xBF));
         fputcsv($output, array_keys($csvData[0]));
 
         foreach ($csvData as $row) {
@@ -842,7 +852,7 @@ class ApplicantProfileController extends Controller
     /**
      * Upload a CV – with rate limiting.
      */
-    public function uploadCv(Request $request): \Illuminate\Http\JsonResponse
+    public function uploadCv(Request $request): JsonResponse
     {
         $user = $this->getAuthenticatedUser();
 
@@ -850,12 +860,12 @@ class ApplicantProfileController extends Controller
 
         $profile = ApplicantProfile::where('user_id', $user->id)->first();
 
-        if (!$profile) {
+        if (! $profile) {
             return $this->jsonError('Please complete your profile first.', 422);
         }
 
         $validated = $request->validate([
-            'cv' => 'required|file|mimes:' . implode(',', $this->allowedCvExtensions) . '|max:' . $this->maxCvSize,
+            'cv' => 'required|file|mimes:'.implode(',', $this->allowedCvExtensions).'|max:'.$this->maxCvSize,
         ]);
 
         $activeCount = ApplicantCv::where('applicant_profile_id', $profile->id)
@@ -902,7 +912,7 @@ class ApplicantProfileController extends Controller
             'size' => $validated['cv']->getSize(),
             'type' => $validated['cv']->getMimeType(),
             'url' => Storage::disk('public')->exists($cv->cv_path)
-                ? asset('storage/' . $cv->cv_path)
+                ? asset('storage/'.$cv->cv_path)
                 : null,
             'is_primary' => $cv->is_primary,
             'status' => $cv->status,
@@ -915,7 +925,7 @@ class ApplicantProfileController extends Controller
     /**
      * Delete a CV.
      */
-    public function destroyCv(ApplicantCv $cv): \Illuminate\Http\JsonResponse
+    public function destroyCv(ApplicantCv $cv): JsonResponse
     {
         $user = $this->getAuthenticatedUser();
 
@@ -948,7 +958,7 @@ class ApplicantProfileController extends Controller
     /**
      * Set a CV as primary.
      */
-    public function setPrimaryCv(ApplicantCv $cv): \Illuminate\Http\JsonResponse
+    public function setPrimaryCv(ApplicantCv $cv): JsonResponse
     {
         $user = $this->getAuthenticatedUser();
 
@@ -980,15 +990,16 @@ class ApplicantProfileController extends Controller
     private function getAuthenticatedUser(): User
     {
         $user = Auth::user();
-        if (!$user instanceof User) {
+        if (! $user instanceof User) {
             abort(401, 'Unauthenticated');
         }
+
         return $user;
     }
 
     private function authorizeProfileOwner(User $user, ApplicantProfile $profile): void
     {
-        if ($user->id !== $profile->user_id && !$user->hasRole('super-admin')) {
+        if ($user->id !== $profile->user_id && ! $user->hasRole('super-admin')) {
             abort(403, 'Unauthorized.');
         }
     }
@@ -997,7 +1008,7 @@ class ApplicantProfileController extends Controller
     {
         $key = $this->getThrottleKey($action, $userId);
         if (RateLimiter::tooManyAttempts($key, $maxAttempts)) {
-            \Illuminate\Support\Facades\Log::warning("Rate limit exceeded for {$action}", ['user_id' => $userId]);
+            Log::warning("Rate limit exceeded for {$action}", ['user_id' => $userId]);
             throw ValidationException::withMessages([
                 'file' => 'Too many upload attempts. Please wait a moment.',
             ]);
@@ -1007,22 +1018,24 @@ class ApplicantProfileController extends Controller
 
     private function getThrottleKey(string $action, int $userId): string
     {
-        return $action . '|' . $userId;
+        return $action.'|'.$userId;
     }
 
     private function handlePhotoUpload(UploadedFile $photo): string
     {
-        $filename = date('Ymd') . '_' . Str::uuid() . '.' . $photo->getClientOriginalExtension();
-        $path = 'profile_photos/' . $filename;
+        $filename = date('Ymd').'_'.Str::uuid().'.'.$photo->getClientOriginalExtension();
+        $path = 'profile_photos/'.$filename;
         Storage::disk('public')->put($path, file_get_contents($photo));
+
         return $path;
     }
 
     private function storeCvFile(UploadedFile $file, int $profileId): string
     {
-        $filename = date('Ymd') . '_' . Str::uuid() . '.' . $file->getClientOriginalExtension();
-        $path = 'cvs/' . $profileId . '/' . $filename;
+        $filename = date('Ymd').'_'.Str::uuid().'.'.$file->getClientOriginalExtension();
+        $path = 'cvs/'.$profileId.'/'.$filename;
         Storage::disk('public')->put($path, file_get_contents($file));
+
         return $path;
     }
 
@@ -1047,7 +1060,7 @@ class ApplicantProfileController extends Controller
 
         foreach ($profile->cvs as $cv) {
             $cv->cv_url = $cv->cv_path && Storage::disk('public')->exists($cv->cv_path)
-                ? asset('storage/' . $cv->cv_path)
+                ? asset('storage/'.$cv->cv_path)
                 : null;
             $cv->file_size = $cv->cv_path && Storage::disk('public')->exists($cv->cv_path)
                 ? Storage::disk('public')->size($cv->cv_path)
@@ -1067,6 +1080,7 @@ class ApplicantProfileController extends Controller
         $profile->experience_level_label = $this->getExperienceLevelLabel($profile->experience_years);
         $profile->applications_count = $profile->applications()->count();
         $profile->active_cvs_count = $profile->cvs()->where('status', 'active')->count();
+
         return $profile;
     }
 
@@ -1075,12 +1089,12 @@ class ApplicantProfileController extends Controller
      */
     private function getPublicStorageUrl(?string $path): ?string
     {
-        if (!$path) {
+        if (! $path) {
             return null;
         }
 
         return Storage::disk('public')->exists($path)
-            ? asset('storage/' . $path)
+            ? asset('storage/'.$path)
             : null;
     }
 
@@ -1101,6 +1115,7 @@ class ApplicantProfileController extends Controller
         if ($years <= 10) {
             return 'Senior';
         }
+
         return 'Expert';
     }
 
@@ -1113,7 +1128,7 @@ class ApplicantProfileController extends Controller
                 $q->where('first_name', 'like', "%{$search}%")
                     ->orWhere('last_name', 'like', "%{$search}%")
                     ->orWhereRaw("CONCAT(first_name, ' ', last_name) LIKE ?", ["%{$search}%"])
-                    ->orWhereHas('user', fn($u) => $u->where('email', 'like', "%{$search}%"));
+                    ->orWhereHas('user', fn ($u) => $u->where('email', 'like', "%{$search}%"));
             });
         }
 
@@ -1154,9 +1169,9 @@ class ApplicantProfileController extends Controller
         // Has CV
         if ($request->filled('has_cv')) {
             if ($request->has_cv === 'yes') {
-                $query->whereHas('cvs', fn($q) => $q->where('status', 'active'));
+                $query->whereHas('cvs', fn ($q) => $q->where('status', 'active'));
             } else {
-                $query->whereDoesntHave('cvs', fn($q) => $q->where('status', 'active'));
+                $query->whereDoesntHave('cvs', fn ($q) => $q->where('status', 'active'));
             }
         }
 
@@ -1216,7 +1231,7 @@ class ApplicantProfileController extends Controller
         } elseif ($field === 'full_name') {
             $query->orderBy('first_name', $direction)->orderBy('last_name', $direction);
         } elseif ($field === 'email') {
-            $query->whereHas('user', fn($q) => $q->orderBy('email', $direction));
+            $query->whereHas('user', fn ($q) => $q->orderBy('email', $direction));
         } else {
             $query->orderBy('created_at', 'desc');
         }
@@ -1250,7 +1265,7 @@ class ApplicantProfileController extends Controller
                     });
                 }
             })->count(),
-            'has_cv' => (clone $statsQuery)->whereHas('cvs', fn($q) => $q->where('status', 'active'))->count(),
+            'has_cv' => (clone $statsQuery)->whereHas('cvs', fn ($q) => $q->where('status', 'active'))->count(),
             'has_applied' => (clone $statsQuery)->whereHas('applications')->count(),
             'deleted' => ApplicantProfile::onlyTrashed()->count(),
         ];
@@ -1295,7 +1310,7 @@ class ApplicantProfileController extends Controller
         ];
     }
 
-    private function jsonError(string $message, int $status = 400): \Illuminate\Http\JsonResponse
+    private function jsonError(string $message, int $status = 400): JsonResponse
     {
         return response()->json([
             'success' => false,

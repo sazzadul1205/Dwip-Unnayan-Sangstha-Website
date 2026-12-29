@@ -80,29 +80,29 @@ class SecurityHeaders
         // (default http://localhost:5173) and hot-reloads over a WebSocket, so
         // that origin has to be allowed explicitly — 'self' only covers the
         // Laravel host. These are never added in production.
-        $devSources = $isProduction ? '' : ' ' . $this->buildDevSources();
+        $devSources = $isProduction ? '' : ' '.$this->buildDevSources();
 
         // Production CSP: strict nonce-based, no unsafe-inline/unsafe-eval
         // Development CSP: allows unsafe-inline/unsafe-eval for Vite HMR
         $scriptSrc = $isProduction
             ? "script-src 'self'{$nonceSource} https://cdn.jsdelivr.net https://unpkg.com https://cdn.tailwindcss.com"
-            : "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://unpkg.com https://cdn.tailwindcss.com" . $devSources;
+            : "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://unpkg.com https://cdn.tailwindcss.com".$devSources;
 
         $styleSrc = $isProduction
             ? "style-src 'self'{$nonceSource} https://fonts.googleapis.com https://fonts.bunny.net https://cdn.jsdelivr.net https://unpkg.com"
-            : "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://fonts.bunny.net https://cdn.jsdelivr.net https://unpkg.com" . $devSources;
+            : "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://fonts.bunny.net https://cdn.jsdelivr.net https://unpkg.com".$devSources;
 
         $styleSrcElem = $isProduction
             ? "style-src-elem 'self'{$nonceSource} https://fonts.googleapis.com https://fonts.bunny.net https://cdn.jsdelivr.net https://unpkg.com"
-            : "style-src-elem 'self' 'unsafe-inline' https://fonts.googleapis.com https://fonts.bunny.net https://cdn.jsdelivr.net https://unpkg.com" . $devSources;
+            : "style-src-elem 'self' 'unsafe-inline' https://fonts.googleapis.com https://fonts.bunny.net https://cdn.jsdelivr.net https://unpkg.com".$devSources;
 
         $fontSrc = $isProduction
             ? "font-src 'self' data: https://fonts.gstatic.com https://fonts.bunny.net https://cdn.jsdelivr.net"
-            : "font-src 'self' data: https://fonts.gstatic.com https://fonts.bunny.net https://cdn.jsdelivr.net" . $devSources;
+            : "font-src 'self' data: https://fonts.gstatic.com https://fonts.bunny.net https://cdn.jsdelivr.net".$devSources;
 
         $connectSrc = $isProduction
             ? "connect-src 'self' https://api.mapbox.com https://*.mapbox.com"
-            : "connect-src 'self' https://api.mapbox.com https://*.mapbox.com" . $devSources;
+            : "connect-src 'self' https://api.mapbox.com https://*.mapbox.com".$devSources;
 
         $directives = [
             "default-src 'self'",
@@ -124,8 +124,8 @@ class SecurityHeaders
         ];
 
         if ($isProduction) {
-            $directives[] = "upgrade-insecure-requests";
-            $directives[] = "block-all-mixed-content";
+            $directives[] = 'upgrade-insecure-requests';
+            $directives[] = 'block-all-mixed-content';
         }
 
         return implode('; ', $directives);

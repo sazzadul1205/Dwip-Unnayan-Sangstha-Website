@@ -1,4 +1,5 @@
 <?php
+
 // app/Models/NewsletterCampaignRecipient.php
 
 namespace App\Models;
@@ -7,29 +8,35 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 /**
  * One delivery attempt of a campaign to one recipient.
  *
- * @property int         $id
- * @property int         $newsletter_campaign_id
- * @property int|null    $newsletter_subscription_id
- * @property string      $email
+ * @property int $id
+ * @property int $newsletter_campaign_id
+ * @property int|null $newsletter_subscription_id
+ * @property string $email
  * @property string|null $name
- * @property string      $status            pending|sent|failed|bounced|skipped
+ * @property string $status pending|sent|failed|bounced|skipped
  * @property string|null $error_message
  * @property string|null $message_id
- * @property int         $attempts
- * @property \Illuminate\Support\Carbon|null $sent_at
+ * @property int $attempts
+ * @property Carbon|null $sent_at
  */
 class NewsletterCampaignRecipient extends Model
 {
     use HasFactory;
 
     public const STATUS_PENDING = 'pending';
+
     public const STATUS_SENT = 'sent';
+
     public const STATUS_FAILED = 'failed';
+
     public const STATUS_BOUNCED = 'bounced';
+
     public const STATUS_SKIPPED = 'skipped';
 
     protected $fillable = [
@@ -97,7 +104,7 @@ class NewsletterCampaignRecipient extends Model
             return $query;
         }
 
-        $like = '%' . $term . '%';
+        $like = '%'.$term.'%';
 
         return $query->where(function (Builder $q) use ($like): void {
             $q->where('email', 'like', $like)
@@ -141,7 +148,7 @@ class NewsletterCampaignRecipient extends Model
     {
         $this->forceFill([
             'status' => $hardBounce ? self::STATUS_BOUNCED : self::STATUS_FAILED,
-            'error_message' => \Illuminate\Support\Str::limit($error, 1000, ''),
+            'error_message' => Str::limit($error, 1000, ''),
             'attempts' => $this->attempts + 1,
         ])->save();
     }

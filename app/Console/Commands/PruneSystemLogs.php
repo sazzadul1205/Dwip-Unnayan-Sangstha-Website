@@ -4,7 +4,6 @@ namespace App\Console\Commands;
 
 use App\Services\SimpleLogger;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\File;
 
 /**
  * Logs are append-only, so without pruning the files grow without bound.
@@ -39,7 +38,7 @@ class PruneSystemLogs extends Command
         foreach (array_keys($logTypes) as $type) {
             $filePath = storage_path("logs/{$type}.log");
 
-            if (!file_exists($filePath)) {
+            if (! file_exists($filePath)) {
                 continue;
             }
 
@@ -63,6 +62,7 @@ class PruneSystemLogs extends Command
 
                 if (empty($matches)) {
                     $kept[] = $line;
+
                     continue;
                 }
 
@@ -70,6 +70,7 @@ class PruneSystemLogs extends Command
 
                 if ($entryTs === false) {
                     $kept[] = $line;
+
                     continue;
                 }
 
@@ -86,8 +87,8 @@ class PruneSystemLogs extends Command
                 $filesPruned[$type] = $pruned;
                 $totalPruned += $pruned;
 
-                if (!$this->option('dry-run')) {
-                    file_put_contents($filePath, implode("\n", $kept) . "\n", LOCK_EX);
+                if (! $this->option('dry-run')) {
+                    file_put_contents($filePath, implode("\n", $kept)."\n", LOCK_EX);
                 }
             }
         }
@@ -100,15 +101,15 @@ class PruneSystemLogs extends Command
 
         if ($this->option('dry-run')) {
             foreach ($filesPruned as $type => $count) {
-                $this->line("Would prune {$count} entr" . ($count === 1 ? 'y' : 'ies') . " from {$type}.log");
+                $this->line("Would prune {$count} entr".($count === 1 ? 'y' : 'ies')." from {$type}.log");
             }
-            $this->line("Total: {$totalPruned} entries across " . count($filesPruned) . " file(s).");
+            $this->line("Total: {$totalPruned} entries across ".count($filesPruned).' file(s).');
 
             return self::SUCCESS;
         }
 
         foreach ($filesPruned as $type => $count) {
-            $this->line("Pruned {$count} entr" . ($count === 1 ? 'y' : 'ies') . " from {$type}.log");
+            $this->line("Pruned {$count} entr".($count === 1 ? 'y' : 'ies')." from {$type}.log");
         }
 
         $this->info("Pruned {$totalPruned} entries older than {$cutoff->toDateTimeString()}.");

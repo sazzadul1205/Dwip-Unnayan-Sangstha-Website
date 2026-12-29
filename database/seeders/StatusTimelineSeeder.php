@@ -1,4 +1,5 @@
 <?php
+
 // database/seeders/StatusTimelineSeeder.php
 
 namespace Database\Seeders;

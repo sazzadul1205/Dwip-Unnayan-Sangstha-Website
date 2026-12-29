@@ -1,4 +1,5 @@
 <?php
+
 // database/seeders/pages/CmsSeeder.php
 
 namespace Database\Seeders\pages;
@@ -84,6 +85,6 @@ class CmsSeeder extends Seeder
             $summary[] = sprintf('%s: %d', self::TABLE_LABELS[$index], DB::table($table)->count());
         }
 
-        $this->command->info('CMS content — ' . implode(', ', $summary) . '.');
+        $this->command->info('CMS content — '.implode(', ', $summary).'.');
     }
 }

@@ -36,7 +36,7 @@ class LocationController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('locations.view')) {
+        if (! $user->hasPermission('locations.view')) {
             return redirect()->route('unauthorized.access')
                 ->with('error', 'You do not have permission to view locations.');
         }
@@ -88,6 +88,7 @@ class LocationController extends Controller
 
         return Inertia::render('Backend/Locations/Index', $data);
     }
+
     /**
      * Store a newly created location – with rate limiting.
      */
@@ -95,7 +96,7 @@ class LocationController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('locations.create')) {
+        if (! $user->hasPermission('locations.create')) {
             return redirect()->back()->with('error', 'You do not have permission to create locations.');
         }
 
@@ -132,8 +133,9 @@ class LocationController extends Controller
         } catch (ValidationException $e) {
             return back()->withErrors($e->errors())->withInput();
         } catch (\Exception $e) {
-            Log::error('Failed to create location: ' . $e->getMessage());
-            return back()->with('error', 'Failed to create location: ' . $e->getMessage())->withInput();
+            Log::error('Failed to create location: '.$e->getMessage());
+
+            return back()->with('error', 'Failed to create location: '.$e->getMessage())->withInput();
         }
     }
 
@@ -144,7 +146,7 @@ class LocationController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('locations.edit')) {
+        if (! $user->hasPermission('locations.edit')) {
             return redirect()->back()->with('error', 'You do not have permission to edit locations.');
         }
 
@@ -152,7 +154,7 @@ class LocationController extends Controller
 
         try {
             $validated = $request->validate([
-                'name' => 'required|string|max:255|unique:locations,name,' . $location->id,
+                'name' => 'required|string|max:255|unique:locations,name,'.$location->id,
                 'address' => 'nullable|string|max:500',
                 'is_active' => 'nullable|boolean',
             ]);
@@ -191,8 +193,9 @@ class LocationController extends Controller
         } catch (ValidationException $e) {
             return back()->withErrors($e->errors())->withInput();
         } catch (\Exception $e) {
-            Log::error('Failed to update location: ' . $e->getMessage());
-            return back()->with('error', 'Failed to update location: ' . $e->getMessage())->withInput();
+            Log::error('Failed to update location: '.$e->getMessage());
+
+            return back()->with('error', 'Failed to update location: '.$e->getMessage())->withInput();
         }
     }
 
@@ -203,14 +206,14 @@ class LocationController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('locations.toggle_active')) {
+        if (! $user->hasPermission('locations.toggle_active')) {
             return redirect()->back()->with('error', 'You do not have permission to change location status.');
         }
 
         $this->checkRateLimit('location_toggle', $user->id);
 
         try {
-            $newStatus = !$location->is_active;
+            $newStatus = ! $location->is_active;
             $location->update(['is_active' => $newStatus]);
 
             // ✅ Clear ALL cache keys
@@ -230,9 +233,10 @@ class LocationController extends Controller
                 ]
             );
 
-            return redirect()->back()->with('success', "Location has been " . $statusText . ".");
+            return redirect()->back()->with('success', 'Location has been '.$statusText.'.');
         } catch (\Exception $e) {
-            Log::error('Failed to toggle location status: ' . $e->getMessage());
+            Log::error('Failed to toggle location status: '.$e->getMessage());
+
             return redirect()->back()->with('error', 'Failed to update location status.');
         }
     }
@@ -244,7 +248,7 @@ class LocationController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('locations.delete')) {
+        if (! $user->hasPermission('locations.delete')) {
             return redirect()->back()->with('error', 'You do not have permission to delete locations.');
         }
 
@@ -276,8 +280,9 @@ class LocationController extends Controller
 
             return redirect()->back()->with('success', "Location '{$locationName}' moved to trash.");
         } catch (\Exception $e) {
-            Log::error('Failed to delete location: ' . $e->getMessage());
-            return redirect()->back()->with('error', 'Failed to delete location: ' . $e->getMessage());
+            Log::error('Failed to delete location: '.$e->getMessage());
+
+            return redirect()->back()->with('error', 'Failed to delete location: '.$e->getMessage());
         }
     }
 
@@ -288,7 +293,7 @@ class LocationController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('locations.restore')) {
+        if (! $user->hasPermission('locations.restore')) {
             return redirect()->back()->with('error', 'You do not have permission to restore locations.');
         }
 
@@ -315,8 +320,9 @@ class LocationController extends Controller
 
             return redirect()->back()->with('success', "Location '{$locationName}' restored successfully.");
         } catch (\Exception $e) {
-            Log::error('Failed to restore location: ' . $e->getMessage());
-            return redirect()->back()->with('error', 'Failed to restore location: ' . $e->getMessage());
+            Log::error('Failed to restore location: '.$e->getMessage());
+
+            return redirect()->back()->with('error', 'Failed to restore location: '.$e->getMessage());
         }
     }
 
@@ -327,7 +333,7 @@ class LocationController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('locations.force_delete')) {
+        if (! $user->hasPermission('locations.force_delete')) {
             return redirect()->back()->with('error', 'You do not have permission to permanently delete locations.');
         }
 
@@ -360,8 +366,9 @@ class LocationController extends Controller
 
             return redirect()->back()->with('success', "Location '{$locationName}' has been permanently deleted.");
         } catch (\Exception $e) {
-            Log::error('Failed to force delete location: ' . $e->getMessage());
-            return redirect()->back()->with('error', 'Failed to permanently delete location: ' . $e->getMessage());
+            Log::error('Failed to force delete location: '.$e->getMessage());
+
+            return redirect()->back()->with('error', 'Failed to permanently delete location: '.$e->getMessage());
         }
     }
 
@@ -373,7 +380,7 @@ class LocationController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('locations.bulk_delete')) {
+        if (! $user->hasPermission('locations.bulk_delete')) {
             return redirect()->back()->with('error', 'You do not have permission to bulk delete locations.');
         }
 
@@ -389,14 +396,16 @@ class LocationController extends Controller
 
         foreach ($validated['location_ids'] as $locationId) {
             $location = Location::find($locationId);
-            if (!$location) {
+            if (! $location) {
                 $failed[] = "Location ID {$locationId} not found";
+
                 continue;
             }
 
             $jobCount = $location->jobListings()->count();
             if ($jobCount > 0) {
                 $failed[] = "{$location->name} (used in {$jobCount} job(s))";
+
                 continue;
             }
 
@@ -415,12 +424,12 @@ class LocationController extends Controller
         RateLimiter::clear($this->getThrottleKey('location_bulk_delete', $user->id));
 
         $message = "{$deletedCount} location(s) moved to trash successfully.";
-        if (!empty($failed)) {
-            $message .= " Failed: " . implode(', ', $failed);
+        if (! empty($failed)) {
+            $message .= ' Failed: '.implode(', ', $failed);
         }
 
         SimpleLogger::cms(
-            "Bulk delete locations",
+            'Bulk delete locations',
             [
                 'deleted_count' => $deletedCount,
                 'failed' => $failed,
@@ -436,7 +445,7 @@ class LocationController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('locations.bulk_restore')) {
+        if (! $user->hasPermission('locations.bulk_restore')) {
             return redirect()->back()->with('error', 'You do not have permission to bulk restore locations.');
         }
 
@@ -457,7 +466,7 @@ class LocationController extends Controller
         RateLimiter::clear($this->getThrottleKey('location_bulk_restore', $user->id));
 
         SimpleLogger::cms(
-            "Bulk restore locations",
+            'Bulk restore locations',
             [
                 'restored_count' => $restoredCount,
                 'location_ids' => $validated['location_ids'],
@@ -473,7 +482,7 @@ class LocationController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('locations.bulk_activate')) {
+        if (! $user->hasPermission('locations.bulk_activate')) {
             return redirect()->back()->with('error', 'You do not have permission to bulk activate locations.');
         }
 
@@ -494,7 +503,7 @@ class LocationController extends Controller
         RateLimiter::clear($this->getThrottleKey('location_bulk_activate', $user->id));
 
         SimpleLogger::cms(
-            "Bulk activate locations",
+            'Bulk activate locations',
             [
                 'activated_count' => $updatedCount,
                 'location_ids' => $validated['location_ids'],
@@ -510,7 +519,7 @@ class LocationController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('locations.bulk_deactivate')) {
+        if (! $user->hasPermission('locations.bulk_deactivate')) {
             return redirect()->back()->with('error', 'You do not have permission to bulk deactivate locations.');
         }
 
@@ -531,7 +540,7 @@ class LocationController extends Controller
         RateLimiter::clear($this->getThrottleKey('location_bulk_deactivate', $user->id));
 
         SimpleLogger::cms(
-            "Bulk deactivate locations",
+            'Bulk deactivate locations',
             [
                 'deactivated_count' => $updatedCount,
                 'location_ids' => $validated['location_ids'],
@@ -550,7 +559,7 @@ class LocationController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('locations.bulk_force_delete')) {
+        if (! $user->hasPermission('locations.bulk_force_delete')) {
             return redirect()->back()->with('error', 'You do not have permission to permanently delete locations.');
         }
 
@@ -566,14 +575,16 @@ class LocationController extends Controller
 
         foreach ($validated['location_ids'] as $locationId) {
             $location = Location::onlyTrashed()->find($locationId);
-            if (!$location) {
+            if (! $location) {
                 $failed[] = "Location ID {$locationId} not found or not in trash";
+
                 continue;
             }
 
             $jobCount = $location->jobListings()->count();
             if ($jobCount > 0) {
                 $failed[] = "{$location->name} (used in {$jobCount} job(s))";
+
                 continue;
             }
 
@@ -592,12 +603,12 @@ class LocationController extends Controller
         RateLimiter::clear($this->getThrottleKey('location_bulk_force_delete', $user->id));
 
         $message = "{$deletedCount} location(s) permanently deleted.";
-        if (!empty($failed)) {
-            $message .= " Failed: " . implode(', ', $failed);
+        if (! empty($failed)) {
+            $message .= ' Failed: '.implode(', ', $failed);
         }
 
         SimpleLogger::cms(
-            "Bulk force delete locations",
+            'Bulk force delete locations',
             [
                 'deleted_count' => $deletedCount,
                 'failed' => $failed,
@@ -616,7 +627,7 @@ class LocationController extends Controller
     {
         $user = $this->getAuthUser();
 
-        if (!$user->hasPermission('locations.get_active')) {
+        if (! $user->hasPermission('locations.get_active')) {
             return response()->json(['error' => 'Unauthorized'], 403);
         }
 
@@ -637,9 +648,10 @@ class LocationController extends Controller
     private function getAuthUser(): User
     {
         $user = Auth::user();
-        if (!$user instanceof User) {
+        if (! $user instanceof User) {
             abort(401, 'Unauthenticated');
         }
+
         return $user;
     }
 
@@ -677,13 +689,5 @@ class LocationController extends Controller
 
         // No flush here – only specific keys
         Log::info('Location cache cleared', ['action' => 'specific']);
-    }
-
-    /**
-     * Clear location cache keys (legacy method - kept for compatibility).
-     */
-    private function clearCache(): void
-    {
-        $this->clearAllCache();
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth\Shared;
 
 use App\Http\Controllers\Controller;
+use App\Services\SimpleLogger;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -12,7 +13,6 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules;
 use Illuminate\Validation\ValidationException;
-use App\Services\SimpleLogger;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -34,7 +34,7 @@ class NewPasswordController extends Controller
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
         ]);
 
-        $throttleKey = 'password_reset|' . $request->email . '|' . $request->ip();
+        $throttleKey = 'password_reset|'.$request->email.'|'.$request->ip();
         if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
             SimpleLogger::security(
                 "Password reset rate limit exceeded for email {$request->email}",
@@ -63,6 +63,7 @@ class NewPasswordController extends Controller
                 "Password reset successful for email {$request->email}",
                 ['email' => $request->email, 'ip' => $request->ip()]
             );
+
             return to_route('login')->with('status', __($status));
         }
 

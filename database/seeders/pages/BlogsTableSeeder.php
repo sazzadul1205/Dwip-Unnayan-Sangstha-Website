@@ -1,11 +1,11 @@
 <?php
+
 // database/seeders/pages/BlogsTableSeeder.php
 
 namespace Database\Seeders\pages;
 
-use Illuminate\Database\Seeder;
 use Database\Seeders\Concerns\SeedsTable;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Database\Seeder;
 
 class BlogsTableSeeder extends Seeder
 {

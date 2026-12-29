@@ -28,7 +28,7 @@ class AuditLogController extends Controller
 {
     public function index(Request $request): Response|RedirectResponse
     {
-        if (!$this->can('audit.view')) {
+        if (! $this->can('audit.view')) {
             return $this->deny('You do not have permission to view the audit trail.');
         }
 
@@ -56,13 +56,13 @@ class AuditLogController extends Controller
      */
     public function show(int $id): JsonResponse
     {
-        if (!$this->can('audit.view')) {
+        if (! $this->can('audit.view')) {
             return response()->json(['error' => 'Unauthorized'], 403);
         }
 
         $log = AuditLog::with('user')->find($id);
 
-        if (!$log) {
+        if (! $log) {
             return response()->json(['error' => 'Not found'], 404);
         }
 
@@ -77,13 +77,13 @@ class AuditLogController extends Controller
      */
     public function export(Request $request): StreamedResponse|JsonResponse
     {
-        if (!$this->can('audit.export')) {
+        if (! $this->can('audit.export')) {
             return response()->json(['error' => 'Unauthorized'], 403);
         }
 
         $rows = $this->query($request)->latest('id')->limit(10000)->get();
 
-        $filename = 'audit-trail-' . now()->format('Ymd-His') . '.csv';
+        $filename = 'audit-trail-'.now()->format('Ymd-His').'.csv';
 
         app(AuditLogger::class)->record(
             AuditLog::EXPORTED,
@@ -103,7 +103,7 @@ class AuditLogController extends Controller
                     $row->event,
                     $row->user_name,
                     $row->user_email,
-                    $row->subject_type ? class_basename($row->subject_type) . '#' . $row->subject_id : '',
+                    $row->subject_type ? class_basename($row->subject_type).'#'.$row->subject_id : '',
                     $row->description,
                     $row->route_name,
                     $row->method,
@@ -124,7 +124,7 @@ class AuditLogController extends Controller
      */
     public function stats(): JsonResponse
     {
-        if (!$this->can('audit.view')) {
+        if (! $this->can('audit.view')) {
             return response()->json(['error' => 'Unauthorized'], 403);
         }
 

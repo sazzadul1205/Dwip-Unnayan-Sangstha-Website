@@ -1,4 +1,5 @@
 <?php
+
 // app/Jobs/SendNewsletterBulkEmail.php
 
 namespace App\Jobs;
@@ -23,6 +24,7 @@ class SendNewsletterBulkEmail implements ShouldQueue
     use Batchable, Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public $timeout = 60;
+
     public $tries = 3;
 
     public function __construct(
@@ -71,10 +73,10 @@ class SendNewsletterBulkEmail implements ShouldQueue
 
             Log::error('Newsletter email failed', [
                 'subscriber_id' => $this->subscriber->id,
-                'campaign_id'   => $this->campaign->id,
-                'email'         => $this->subscriber->email,
-                'hard_bounce'   => $hardBounce,
-                'error'         => $e->getMessage(),
+                'campaign_id' => $this->campaign->id,
+                'email' => $this->subscriber->email,
+                'hard_bounce' => $hardBounce,
+                'error' => $e->getMessage(),
             ]);
 
             // A permanent failure will never succeed on retry, so mark the
@@ -120,4 +122,3 @@ class SendNewsletterBulkEmail implements ShouldQueue
         return false;
     }
 }
-

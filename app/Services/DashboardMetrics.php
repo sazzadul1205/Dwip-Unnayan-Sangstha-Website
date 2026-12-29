@@ -116,39 +116,39 @@ class DashboardMetrics
 
         return [
             'users' => [
-                'total'        => (int) $users->total,
-                'verified'     => (int) $users->verified,
-                'unverified'   => (int) $users->total - (int) $users->verified,
-                'new_30d'      => (int) $users->new_30d,
-                'dormant_30d'  => $dormantUsers,
-                'job_seekers'  => self::countByRoleSlug('job-seeker'),
-                'employers'    => self::countByRoleSlugs(self::EMPLOYER_ROLE_SLUGS),
+                'total' => (int) $users->total,
+                'verified' => (int) $users->verified,
+                'unverified' => (int) $users->total - (int) $users->verified,
+                'new_30d' => (int) $users->new_30d,
+                'dormant_30d' => $dormantUsers,
+                'job_seekers' => self::countByRoleSlug('job-seeker'),
+                'employers' => self::countByRoleSlugs(self::EMPLOYER_ROLE_SLUGS),
             ],
             'jobs' => [
-                'total'        => (int) $jobs->total,
-                'active'       => (int) $jobs->active,
-                'inactive'     => (int) $jobs->total - (int) $jobs->active,
-                'expired'      => (int) $jobs->expired,
-                'expiring_7d'  => (int) $jobs->expiring_7d,
-                'trashed'      => $trashedJobs,
+                'total' => (int) $jobs->total,
+                'active' => (int) $jobs->active,
+                'inactive' => (int) $jobs->total - (int) $jobs->active,
+                'expired' => (int) $jobs->expired,
+                'expiring_7d' => (int) $jobs->expiring_7d,
+                'trashed' => $trashedJobs,
             ],
             'applications' => [
-                'total'        => (int) $applications->total,
-                'pending'      => (int) $applications->pending,
-                'shortlisted'  => (int) $applications->shortlisted,
-                'rejected'     => (int) $applications->rejected,
-                'hired'        => (int) $applications->hired,
-                'hired_rate'   => self::rate($applications->hired, $applications->total),
-                'pending_30d'  => Application::where('status', Application::STATUS_PENDING)
+                'total' => (int) $applications->total,
+                'pending' => (int) $applications->pending,
+                'shortlisted' => (int) $applications->shortlisted,
+                'rejected' => (int) $applications->rejected,
+                'hired' => (int) $applications->hired,
+                'hired_rate' => self::rate($applications->hired, $applications->total),
+                'pending_30d' => Application::where('status', Application::STATUS_PENDING)
                     ->where('created_at', '>=', now()->subDays(30))
                     ->count(),
             ],
             'engagement' => [
-                'total_views'        => $totalViews,
-                'views_30d'          => JobView::where('created_at', '>=', now()->subDays(30))->count(),
+                'total_views' => $totalViews,
+                'views_30d' => JobView::where('created_at', '>=', now()->subDays(30))->count(),
                 'view_to_apply_rate' => $viewToApply,
-                'avg_ats'            => $ats->avg_ats !== null ? (float) $ats->avg_ats : null,
-                'ats_scored_count'   => (int) $ats->scored,
+                'avg_ats' => $ats->avg_ats !== null ? (float) $ats->avg_ats : null,
+                'ats_scored_count' => (int) $ats->scored,
             ],
         ];
     }
@@ -166,9 +166,9 @@ class DashboardMetrics
     {
         return [
             'applications' => self::dailySeries(Application::query(), $days),
-            'views'        => self::dailySeries(JobView::query(), $days),
-            'jobs'         => self::dailySeries(JobListing::query(), $days),
-            'signups'      => self::dailySeries(User::query(), $days),
+            'views' => self::dailySeries(JobView::query(), $days),
+            'jobs' => self::dailySeries(JobListing::query(), $days),
+            'signups' => self::dailySeries(User::query(), $days),
         ];
     }
 
@@ -208,9 +208,9 @@ class DashboardMetrics
     {
         return [
             'overall' => self::funnelFor(self::applicationFunnelQuery()),
-            'by_job_type'     => self::funnelBreakdown('job_listings.job_type', 'job_type'),
-            'by_category'     => self::funnelBreakdown('job_categories.name', 'category_id'),
-            'by_experience'   => self::funnelBreakdown('job_listings.experience_level', 'experience_level'),
+            'by_job_type' => self::funnelBreakdown('job_listings.job_type', 'job_type'),
+            'by_category' => self::funnelBreakdown('job_categories.name', 'category_id'),
+            'by_experience' => self::funnelBreakdown('job_listings.experience_level', 'experience_level'),
         ];
     }
 
@@ -248,14 +248,14 @@ class DashboardMetrics
         $hired = (int) $row->hired;
 
         return [
-            'applied'          => (int) $row->total,
-            'pending'          => (int) $row->pending,
-            'shortlisted'      => $shortlisted,
-            'hired'            => $hired,
-            'rejected'         => (int) $row->rejected,
-            'shortlist_rate'   => self::rate($shortlisted, (int) $row->total),
-            'hire_rate'        => self::rate($hired, (int) $row->total),
-            'reject_rate'      => self::rate((int) $row->rejected, (int) $row->total),
+            'applied' => (int) $row->total,
+            'pending' => (int) $row->pending,
+            'shortlisted' => $shortlisted,
+            'hired' => $hired,
+            'rejected' => (int) $row->rejected,
+            'shortlist_rate' => self::rate($shortlisted, (int) $row->total),
+            'hire_rate' => self::rate($hired, (int) $row->total),
+            'reject_rate' => self::rate((int) $row->rejected, (int) $row->total),
         ];
     }
 
@@ -279,14 +279,14 @@ class DashboardMetrics
             ->orderByDesc('total')
             ->get()
             ->map(fn ($row) => [
-                'label'          => (string) ($row->bucket ?? 'Unspecified'),
-                'key'            => $labelKey,
-                'total'          => (int) $row->total,
-                'shortlisted'    => (int) $row->shortlisted,
-                'hired'          => (int) $row->hired,
-                'rejected'       => (int) $row->rejected,
+                'label' => (string) ($row->bucket ?? 'Unspecified'),
+                'key' => $labelKey,
+                'total' => (int) $row->total,
+                'shortlisted' => (int) $row->shortlisted,
+                'hired' => (int) $row->hired,
+                'rejected' => (int) $row->rejected,
                 'shortlist_rate' => self::rate((int) $row->shortlisted, (int) $row->total),
-                'hire_rate'      => self::rate((int) $row->hired, (int) $row->total),
+                'hire_rate' => self::rate((int) $row->hired, (int) $row->total),
             ])
             ->values();
     }
@@ -316,16 +316,16 @@ class DashboardMetrics
                 $applications = (int) $job->applications_count;
 
                 return [
-                    'id'              => $job->id,
-                    'title'           => $job->title,
-                    'slug'            => $job->slug,
-                    'company'         => $job->employer?->name ?? 'N/A',
-                    'category'        => $job->category?->name ?? 'N/A',
-                    'job_type'        => $job->job_type,
+                    'id' => $job->id,
+                    'title' => $job->title,
+                    'slug' => $job->slug,
+                    'company' => $job->employer?->name ?? 'N/A',
+                    'category' => $job->category?->name ?? 'N/A',
+                    'job_type' => $job->job_type,
                     'experience_level' => $job->experience_level,
-                    'is_active'       => (bool) $job->is_active,
-                    'deadline'        => $job->application_deadline?->toDateString(),
-                    'views_count'     => $views,
+                    'is_active' => (bool) $job->is_active,
+                    'deadline' => $job->application_deadline?->toDateString(),
+                    'views_count' => $views,
                     'applications_count' => $applications,
                     // Null below the floor rather than reporting a misleading 100%.
                     'conversion_rate' => $views >= self::MIN_VIEWS_FOR_CONVERSION
@@ -369,13 +369,13 @@ class DashboardMetrics
             ->limit($limit)
             ->get()
             ->map(fn (User $employer) => [
-                'id'                => $employer->id,
-                'name'              => $employer->name ?? 'N/A',
-                'avatar'            => $employer->google_avatar,
+                'id' => $employer->id,
+                'name' => $employer->name ?? 'N/A',
+                'avatar' => $employer->google_avatar,
                 'job_listings_count' => (int) $employer->job_listings_count,
-                'active_jobs'       => (int) $employer->active_jobs,
+                'active_jobs' => (int) $employer->active_jobs,
                 'applications_count' => (int) $employer->received_applications_count,
-                'response_rate'     => self::rate(
+                'response_rate' => self::rate(
                     (int) $employer->received_applications_count,
                     (int) $employer->job_listings_count
                 ),
@@ -424,7 +424,7 @@ class DashboardMetrics
             ->all();
 
         return [
-            'jobs_by_type'       => $grouped(
+            'jobs_by_type' => $grouped(
                 'job_type',
                 fn ($v) => ucfirst(str_replace('-', ' ', $v))
             ),
@@ -432,8 +432,8 @@ class DashboardMetrics
                 'experience_level',
                 fn ($v) => ucfirst(str_replace('-', ' ', $v))
             ),
-            'jobs_by_category'   => $jobsByCategory,
-            'jobs_by_location'   => $jobsByLocation,
+            'jobs_by_category' => $jobsByCategory,
+            'jobs_by_location' => $jobsByLocation,
         ];
     }
 
@@ -471,14 +471,14 @@ class DashboardMetrics
             ->first();
 
         return [
-            'window_days'               => $windowDays,
-            'avg_hours_to_shortlist'    => $velocity !== null ? round((float) $velocity, 1) : null,
-            'avg_days_to_shortlist'     => $velocity !== null ? round((float) $velocity / 24, 2) : null,
-            'pending_total'             => (int) $backlog->total,
-            'pending_older_7d'          => (int) $backlog->older_7d,
-            'pending_older_30d'         => (int) $backlog->older_30d,
-            'pending_unreviewed'        => (int) $backlog->unreviewed,
-            'stale_rate'                => self::rate((int) $backlog->older_7d, (int) $backlog->total),
+            'window_days' => $windowDays,
+            'avg_hours_to_shortlist' => $velocity !== null ? round((float) $velocity, 1) : null,
+            'avg_days_to_shortlist' => $velocity !== null ? round((float) $velocity / 24, 2) : null,
+            'pending_total' => (int) $backlog->total,
+            'pending_older_7d' => (int) $backlog->older_7d,
+            'pending_older_30d' => (int) $backlog->older_30d,
+            'pending_unreviewed' => (int) $backlog->unreviewed,
+            'stale_rate' => self::rate((int) $backlog->older_7d, (int) $backlog->total),
         ];
     }
 
@@ -515,15 +515,15 @@ class DashboardMetrics
         $total = (int) $counts->total;
 
         return [
-            'total'           => $total,
-            'completed'       => (int) $counts->completed,
-            'failed'          => (int) $counts->failed,
-            'pending'         => (int) $counts->pending,
-            'processing'      => (int) $counts->processing,
-            'retried'         => (int) $counts->retried,
-            'stuck'           => $stuck,
-            'success_rate'    => self::rate((int) $counts->completed, $total),
-            'failure_rate'    => self::rate((int) $counts->failed, $total),
+            'total' => $total,
+            'completed' => (int) $counts->completed,
+            'failed' => (int) $counts->failed,
+            'pending' => (int) $counts->pending,
+            'processing' => (int) $counts->processing,
+            'retried' => (int) $counts->retried,
+            'stuck' => $stuck,
+            'success_rate' => self::rate((int) $counts->completed, $total),
+            'failure_rate' => self::rate((int) $counts->failed, $total),
         ];
     }
 
@@ -565,31 +565,31 @@ class DashboardMetrics
 
         return [
             'pages' => [
-                'total'   => $countContent(Page::class),
-                'active'  => $countActive(Page::class),
-                'drafts'  => $countContent(Page::class) - $countActive(Page::class),
+                'total' => $countContent(Page::class),
+                'active' => $countActive(Page::class),
+                'drafts' => $countContent(Page::class) - $countActive(Page::class),
             ],
             'sections' => [
-                'total'            => $countContent(SectionConfig::class),
-                'enabled'          => $sectionEnabled(),
-                'disabled'         => $countContent(SectionConfig::class) - $sectionEnabled(),
+                'total' => $countContent(SectionConfig::class),
+                'enabled' => $sectionEnabled(),
+                'disabled' => $countContent(SectionConfig::class) - $sectionEnabled(),
                 'disabled_by_page' => $disabledSections,
             ],
             'blogs' => [
-                'total'    => $countContent(Blog::class),
-                'active'   => $countActive(Blog::class),
+                'total' => $countContent(Blog::class),
+                'active' => $countActive(Blog::class),
                 'featured' => Blog::query()->whereNull('deleted_at')->where('is_featured', true)->count(),
             ],
             'programs' => [
-                'total'  => $countContent(Program::class),
+                'total' => $countContent(Program::class),
                 'active' => $countActive(Program::class),
             ],
             'publications' => [
-                'total'  => $countContent(Publication::class),
+                'total' => $countContent(Publication::class),
                 'active' => $countActive(Publication::class),
             ],
             'integrity' => [
-                'orphan_pages'    => count($orphanPages),
+                'orphan_pages' => count($orphanPages),
                 'orphan_page_list' => $orphanPages,
             ],
             'recent_content' => Blog::query()
@@ -598,9 +598,9 @@ class DashboardMetrics
                 ->limit(5)
                 ->get(['id', 'title', 'is_active', 'updated_at'])
                 ->map(fn ($b) => [
-                    'id'         => $b->id,
-                    'title'      => $b->title,
-                    'is_active'  => (bool) $b->is_active,
+                    'id' => $b->id,
+                    'title' => $b->title,
+                    'is_active' => (bool) $b->is_active,
                     'updated_at' => $b->updated_at?->toDateTimeString(),
                 ])
                 ->values()
@@ -643,21 +643,21 @@ class DashboardMetrics
 
         return [
             'subscribers' => [
-                'total'        => (int) $subscribers->total,
-                'subscribed'   => (int) $subscribers->subscribed,
+                'total' => (int) $subscribers->total,
+                'subscribed' => (int) $subscribers->subscribed,
                 'unsubscribed' => (int) $subscribers->unsubscribed,
-                'bounced'      => (int) $subscribers->bounced,
-                'new_30d'      => (int) $subscribers->new_30d,
+                'bounced' => (int) $subscribers->bounced,
+                'new_30d' => (int) $subscribers->new_30d,
                 'unsubscribe_rate' => self::rate(
                     (int) $subscribers->unsubscribed,
                     (int) $subscribers->total
                 ),
             ],
             'campaigns' => [
-                'total'         => (int) $totals->campaigns,
-                'attempted'     => (int) $totals->attempted,
-                'sent'          => (int) $totals->sent,
-                'failed'        => (int) $totals->failed,
+                'total' => (int) $totals->campaigns,
+                'attempted' => (int) $totals->attempted,
+                'sent' => (int) $totals->sent,
+                'failed' => (int) $totals->failed,
                 'delivery_rate' => self::rate((int) $totals->sent, (int) $totals->attempted),
             ],
             'recent_campaigns' => NewsletterCampaign::query()
@@ -665,12 +665,12 @@ class DashboardMetrics
                 ->limit(5)
                 ->get()
                 ->map(fn ($c) => [
-                    'id'         => $c->id,
-                    'subject'    => $c->subject,
-                    'status'     => $c->status,
-                    'sent'       => (int) $c->sent_count,
-                    'failed'     => (int) $c->failed_count,
-                    'progress'   => $c->progress,
+                    'id' => $c->id,
+                    'subject' => $c->subject,
+                    'status' => $c->status,
+                    'sent' => (int) $c->sent_count,
+                    'failed' => (int) $c->failed_count,
+                    'progress' => $c->progress,
                     'created_at' => $c->created_at?->toDateTimeString(),
                 ])
                 ->values()
@@ -721,14 +721,14 @@ class DashboardMetrics
             ->count();
 
         return [
-            'profiles_total'        => $total,
-            'with_active_cv'        => $withCv,
-            'cv_upload_rate'        => self::rate($withCv, $total),
-            'with_phone'            => (int) $profiles->with_phone,
-            'with_photo'            => (int) $profiles->with_photo,
-            'with_job_title'        => (int) $profiles->with_title,
-            'with_birth_date'       => (int) $profiles->with_birth_date,
-            'photo_rate'            => self::rate((int) $profiles->with_photo, $total),
+            'profiles_total' => $total,
+            'with_active_cv' => $withCv,
+            'cv_upload_rate' => self::rate($withCv, $total),
+            'with_phone' => (int) $profiles->with_phone,
+            'with_photo' => (int) $profiles->with_photo,
+            'with_job_title' => (int) $profiles->with_title,
+            'with_birth_date' => (int) $profiles->with_birth_date,
+            'photo_rate' => self::rate((int) $profiles->with_photo, $total),
             'repeat_applicants_30d' => $repeatApplicants,
             'applications_per_seeker' => self::safeDiv(
                 Application::whereNull('deleted_at')->count(),
@@ -754,9 +754,9 @@ class DashboardMetrics
             ->limit($limit)
             ->get()
             ->map(fn (JobListing $job) => [
-                'type'      => 'job_posted',
-                'actor'     => $job->employer?->name ?? 'Unknown',
-                'title'     => $job->title,
+                'type' => 'job_posted',
+                'actor' => $job->employer?->name ?? 'Unknown',
+                'title' => $job->title,
                 'occurred_at' => $job->created_at?->toDateTimeString(),
             ]);
 
@@ -766,12 +766,12 @@ class DashboardMetrics
             ->limit($limit)
             ->get()
             ->map(fn (Application $app) => [
-                'type'        => 'application_submitted',
-                'actor'       => $app->name,
-                'title'       => $app->jobListing?->title ?? 'Removed job',
-                'company'     => $app->jobListing?->employer?->name ?? 'N/A',
-                'status'      => $app->status,
-                'ats_score'   => $app->ats_score_percentage,
+                'type' => 'application_submitted',
+                'actor' => $app->name,
+                'title' => $app->jobListing?->title ?? 'Removed job',
+                'company' => $app->jobListing?->employer?->name ?? 'N/A',
+                'status' => $app->status,
+                'ats_score' => $app->ats_score_percentage,
                 'occurred_at' => $app->created_at?->toDateTimeString(),
             ]);
 
@@ -780,10 +780,10 @@ class DashboardMetrics
             ->limit($limit)
             ->get()
             ->map(fn (User $user) => [
-                'type'        => 'user_registered',
-                'actor'       => $user->name,
-                'title'       => $user->email,
-                'roles'       => $user->roles?->pluck('slug')->all() ?? [],
+                'type' => 'user_registered',
+                'actor' => $user->name,
+                'title' => $user->email,
+                'roles' => $user->roles?->pluck('slug')->all() ?? [],
                 'occurred_at' => $user->created_at?->toDateTimeString(),
             ]);
 
@@ -815,23 +815,23 @@ class DashboardMetrics
             ->whereBetween('created_at', [$from, $to])
             ->count();
 
-        $metric = function (Builder $model) use ($count, $current, $previous, $days) {
+        $metric = function (Builder $model) use ($count, $current, $previous) {
             $now = $count($model, $current, now());
             $before = $count($model, $previous, $current);
 
             return [
-                'current'  => $now,
+                'current' => $now,
                 'previous' => $before,
-                'change'   => $before > 0 ? round(($now - $before) / $before * 100, 1) : null,
+                'change' => $before > 0 ? round(($now - $before) / $before * 100, 1) : null,
             ];
         };
 
         return [
             'applications' => $metric(Application::query()),
-            'views'        => $metric(JobView::query()),
-            'jobs'         => $metric(JobListing::query()),
-            'signups'      => $metric(User::query()),
-            'days'         => $days,
+            'views' => $metric(JobView::query()),
+            'jobs' => $metric(JobListing::query()),
+            'signups' => $metric(User::query()),
+            'days' => $days,
         ];
     }
 
@@ -887,7 +887,7 @@ class DashboardMetrics
     public static function resolveDateRange(?string $range): ?CarbonInterface
     {
         return match ($range) {
-            '7d'  => now()->subDays(7)->startOfDay(),
+            '7d' => now()->subDays(7)->startOfDay(),
             '30d' => now()->subDays(30)->startOfDay(),
             '90d' => now()->subDays(90)->startOfDay(),
             '12m' => now()->subMonths(12)->startOfDay(),
@@ -901,7 +901,7 @@ class DashboardMetrics
     public static function rangeToDays(?string $range): int
     {
         return match ($range) {
-            '7d'  => 7,
+            '7d' => 7,
             '90d' => 90,
             '12m' => 365,
             default => 30,
