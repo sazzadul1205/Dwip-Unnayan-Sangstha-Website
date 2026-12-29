@@ -320,7 +320,83 @@ class CmsImageService
     }
 
     /**
-     * Optimize and convert supported raster images to WebP using Intervention/Image v3 + GD.
+     * Encode supported raster image bytes to WebP, resizing down to `$maxWidth`.
+     * Uses Intervention/Image v3 when available and falls back seamlessly to pure PHP GD
+     * so shared-hosting deployments without `intervention/image` in vendor/ still convert to WebP.
+     */
+    public function encodeToWebp(string $bytes, int $maxWidth = 1920, int $quality = 85): ?string
+    {
+        if (! extension_loaded('gd') || ! function_exists('imagewebp')) {
+            return null;
+        }
+
+        if (class_exists(ImageManager::class) && class_exists(GdDriver::class)) {
+            try {
+                $manager = new ImageManager(new GdDriver);
+                $image = $manager->read($bytes);
+
+                if ($maxWidth > 0 && $image->width() > $maxWidth) {
+                    $image->scaleDown(width: $maxWidth);
+                }
+
+                $encoded = (string) $image->toWebp(quality: $quality);
+                if ($encoded !== '') {
+                    return $encoded;
+                }
+            } catch (\Throwable $e) {
+                Log::warning('Intervention WebP encode failed, falling back to pure GD: '.$e->getMessage());
+            }
+        }
+
+        return $this->encodeWebpWithGd($bytes, $maxWidth, $quality);
+    }
+
+    /**
+     * Pure PHP GD WebP encoder with palette-to-truecolor conversion and alpha preservation.
+     */
+    private function encodeWebpWithGd(string $bytes, int $maxWidth = 1920, int $quality = 85): ?string
+    {
+        if (! extension_loaded('gd') || ! function_exists('imagewebp') || ! function_exists('imagecreatefromstring')) {
+            return null;
+        }
+
+        $gd = @imagecreatefromstring($bytes);
+        if ($gd === false) {
+            return null;
+        }
+
+        if (! imageistruecolor($gd) && function_exists('imagepalettetotruecolor')) {
+            imagepalettetotruecolor($gd);
+        }
+
+        if ($maxWidth > 0 && imagesx($gd) > $maxWidth) {
+            $scaled = imagescale($gd, $maxWidth);
+            unset($gd);
+
+            if ($scaled === false) {
+                return null;
+            }
+
+            $gd = $scaled;
+        }
+
+        imagealphablending($gd, false);
+        imagesavealpha($gd, true);
+
+        ob_start();
+        $ok = imagewebp($gd, null, $quality);
+        $encoded = ob_get_clean();
+        unset($gd);
+
+        if ($ok && is_string($encoded) && $encoded !== '') {
+            return $encoded;
+        }
+
+        return null;
+    }
+
+    /**
+     * Optimize and convert supported raster images to WebP (Intervention/Image v3 with pure GD fallback).
      * Preserves `.ico` favicons and animated GIFs, and always keeps the filename extension in sync with encoded bytes.
      *
      * @return array{0: string, 1: string, 2: string} [bytes, mime, extension]
@@ -335,30 +411,20 @@ class CmsImageService
             return [$bytes, $mimeType, $extension];
         }
 
-        if (! extension_loaded('gd') || ! function_exists('gd_info') || ! function_exists('imagewebp')) {
-            return [$bytes, $mimeType, $extension];
-        }
-
-        if (! class_exists(ImageManager::class) || ! class_exists(GdDriver::class)) {
+        if (! extension_loaded('gd') || ! function_exists('imagewebp')) {
             return [$bytes, $mimeType, $extension];
         }
 
         try {
-            $manager = new ImageManager(new GdDriver);
-            $image = $manager->read($bytes);
-
-            $resized = false;
-            if ($image->width() > 1920) {
-                $image->scaleDown(width: 1920);
-                $resized = true;
+            if ($extension === 'webp') {
+                $info = @getimagesizefromstring($bytes);
+                if (is_array($info) && ($info[0] ?? 0) <= 1920) {
+                    return [$bytes, 'image/webp', 'webp'];
+                }
             }
 
-            if ($extension === 'webp' && ! $resized) {
-                return [$bytes, 'image/webp', 'webp'];
-            }
-
-            $encoded = (string) $image->toWebp(quality: 85);
-            if ($encoded !== '') {
+            $encoded = $this->encodeToWebp($bytes, 1920, 85);
+            if ($encoded !== null && $encoded !== '') {
                 return [$encoded, 'image/webp', 'webp'];
             }
 

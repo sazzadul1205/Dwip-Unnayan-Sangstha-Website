@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Services\CmsImageService;
 use App\Services\ImagePreviewService;
 use App\Services\SiteIconResolver;
 use Illuminate\Console\Command;
@@ -11,8 +12,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
-use Intervention\Image\Drivers\Gd\Driver as GdDriver;
-use Intervention\Image\ImageManager;
 use Throwable;
 
 class ConvertLegacyImagesToWebp extends Command
@@ -108,7 +107,7 @@ class ConvertLegacyImagesToWebp extends Command
         $remainingCandidates = 0;
 
         if (! $dbOnly) {
-            $manager = new ImageManager(new GdDriver);
+            $imageService = app(CmsImageService::class);
             $allFiles = $disk->allFiles();
             $candidates = [];
 
@@ -177,16 +176,11 @@ class ConvertLegacyImagesToWebp extends Command
                         continue;
                     }
 
-                    $image = $manager->read($bytes);
-                    if ($image->width() > 1920) {
-                        $image->scaleDown(width: 1920);
-                    }
-
-                    $encoded = (string) $image->toWebp(quality: 85);
-                    if ($encoded === '') {
+                    $encoded = $imageService->encodeToWebp($bytes, 1920, 85);
+                    if ($encoded === null || $encoded === '') {
                         $this->warn("[{$displayIndex}/{$totalCandidates}] Failed to encode WebP (empty output), keeping original: {$normalized}");
                         $failedFiles++;
-                        unset($bytes, $image, $encoded);
+                        unset($bytes, $encoded);
 
                         continue;
                     }
@@ -194,7 +188,7 @@ class ConvertLegacyImagesToWebp extends Command
                     if (! $disk->put($targetPath, $encoded)) {
                         $this->warn("[{$displayIndex}/{$totalCandidates}] Failed to write {$targetPath}, keeping original: {$normalized}");
                         $failedFiles++;
-                        unset($bytes, $image, $encoded);
+                        unset($bytes, $encoded);
 
                         continue;
                     }
@@ -202,7 +196,7 @@ class ConvertLegacyImagesToWebp extends Command
                     if (! $disk->exists($targetPath)) {
                         $this->warn("[{$displayIndex}/{$totalCandidates}] Missing {$targetPath} after write, keeping original: {$normalized}");
                         $failedFiles++;
-                        unset($bytes, $image, $encoded);
+                        unset($bytes, $encoded);
 
                         continue;
                     }
@@ -212,7 +206,7 @@ class ConvertLegacyImagesToWebp extends Command
                         $disk->delete($targetPath);
                         $this->warn("[{$displayIndex}/{$totalCandidates}] Encoded file is not valid WebP ({$detectedMime}), keeping original: {$normalized}");
                         $failedFiles++;
-                        unset($bytes, $image, $encoded);
+                        unset($bytes, $encoded);
 
                         continue;
                     }
@@ -233,7 +227,7 @@ class ConvertLegacyImagesToWebp extends Command
                         $this->formatBytes($webpSize)
                     ));
 
-                    unset($bytes, $image, $encoded);
+                    unset($bytes, $encoded);
 
                     if ($processedCount % 10 === 0) {
                         gc_collect_cycles();

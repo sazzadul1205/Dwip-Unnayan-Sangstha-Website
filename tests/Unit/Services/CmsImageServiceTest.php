@@ -191,6 +191,42 @@ describe('CmsImageService::storeUploadedImage', function () {
     });
 });
 
+describe('CmsImageService::encodeToWebp pure GD fallback', function () {
+    it('encodes opaque JPEG, transparent PNG, and oversized images using pure PHP GD without Intervention', function () {
+        if (! extension_loaded('gd') || ! function_exists('imagewebp')) {
+            $this->markTestSkipped('GD with WebP support is required.');
+        }
+
+        $method = new ReflectionMethod($this->service, 'encodeWebpWithGd');
+        $finfo = finfo_open(FILEINFO_MIME_TYPE);
+
+        // Opaque JPEG -> WebP
+        $jpegData = base64_decode(explode(',', makeBase64Raster('jpeg', 400, 200), 2)[1]);
+        $jpegWebp = $method->invoke($this->service, $jpegData, 1920, 85);
+        expect($jpegWebp)->toBeString()->not->toBe('')
+            ->and(finfo_buffer($finfo, $jpegWebp))->toBe('image/webp');
+
+        // Transparent PNG -> WebP preserving alpha
+        $pngData = base64_decode(explode(',', makeBase64Raster('png', 80, 60, true), 2)[1]);
+        $pngWebp = $method->invoke($this->service, $pngData, 1920, 85);
+        expect($pngWebp)->toBeString()->not->toBe('')
+            ->and(finfo_buffer($finfo, $pngWebp))->toBe('image/webp');
+        $decoded = imagecreatefromstring($pngWebp);
+        $rgba = imagecolorsforindex($decoded, imagecolorat($decoded, 10, 10));
+        imagedestroy($decoded);
+        expect($rgba['alpha'])->toBeGreaterThan(0);
+
+        // Oversized (>1920px) -> scaled down to 1920px WebP
+        $bigData = base64_decode(explode(',', makeBase64Raster('jpeg', 2400, 1200), 2)[1]);
+        $bigWebp = $method->invoke($this->service, $bigData, 1920, 85);
+        $dims = getimagesizefromstring($bigWebp);
+        expect($dims[0])->toBe(1920)->and($dims[1])->toBe(960);
+
+        // Public entry point works identically
+        expect($this->service->encodeToWebp($jpegData, 1920, 85))->toBeString()->not->toBe('');
+    });
+});
+
 describe('CmsImageService path normalization and deletion', function () {
     it('rejects traversal, backslashes, null bytes, and external URLs', function () {
         expect($this->service->normalizePublicRelativePath('/storage/../.env'))->toBeNull();
