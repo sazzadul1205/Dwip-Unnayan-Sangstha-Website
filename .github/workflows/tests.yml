@@ -97,7 +97,7 @@ jobs:
           cache: 'npm'
 
       - name: Composer Security Audit
-        run: composer audit --no-interaction
+        run: composer audit --locked --no-interaction
 
       - name: NPM Security Audit
         run: npm audit --audit-level=high
