@@ -30,9 +30,9 @@ class UpdateJobStatuses extends Command
 
         try {
             $controller = app(JobListingController::class);
-            $controller->updateJobStatuses();
+            $result = $controller->syncScheduledStatuses();
 
-            $this->info('Job statuses updated successfully!');
+            $this->info("Job statuses updated successfully! ({$result['activated']} activated, {$result['deactivated']} deactivated)");
 
             return Command::SUCCESS;
         } catch (\Exception $e) {

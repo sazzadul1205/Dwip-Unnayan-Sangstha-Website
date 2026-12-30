@@ -181,3 +181,60 @@
         transition: none;
     }
 }
+
+/* =========================
+   CODE PANE (HTML / CSS EDITOR)
+========================= */
+.code-pane-gutter,
+.code-pane-gutter *,
+.code-pane-layer,
+.code-pane-layer *,
+.code-pane-textarea {
+    font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace !important;
+    font-variant-ligatures: none;
+}
+
+.code-tok-tag,
+.code-tok-doctype,
+.code-tok-entity,
+.code-tok-keyword {
+    color: #569cd6;
+}
+
+.code-tok-attr,
+.code-tok-property,
+.code-tok-variable {
+    color: #9cdcfe;
+}
+
+.code-tok-string,
+.code-tok-value,
+.code-tok-hex {
+    color: #ce9178;
+}
+
+.code-tok-comment {
+    color: #6a9955;
+    font-style: italic;
+}
+
+.code-tok-selector,
+.code-tok-pseudo {
+    color: #d7ba7d;
+}
+
+.code-tok-function {
+    color: #dcdcaa;
+}
+
+.code-tok-number {
+    color: #b5cea8;
+}
+
+.code-tok-atrule {
+    color: #c586c0;
+}
+
+.code-tok-punct {
+    color: #808080;
+}

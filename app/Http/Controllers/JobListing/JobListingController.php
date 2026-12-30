@@ -507,6 +507,17 @@ class JobListingController extends Controller
             return response()->json(['error' => 'Unauthorized'], 403);
         }
 
+        return $this->syncScheduledStatuses();
+    }
+
+    /**
+     * Activate scheduled job listings and deactivate expired ones without requiring an HTTP user.
+     * Safe to invoke from CLI / scheduled cron jobs as well as the authorized controller action.
+     *
+     * @return array{activated: int, deactivated: int}
+     */
+    public function syncScheduledStatuses(): array
+    {
         $now = Carbon::now();
 
         $activated = JobListing::where('is_active', false)

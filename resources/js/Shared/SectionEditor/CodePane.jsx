@@ -99,6 +99,60 @@ const shiftLines = (text, start, end, outdent) => {
   };
 };
 
+/** Toggle line comments (`<!-- ... -->` or `/* ... *\/`) across touched lines. */
+const toggleLineComments = (text, start, end, language) => {
+  const effectiveEnd = end > start && text[end - 1] === '\n' ? end - 1 : end;
+  const from = lineStartOf(text, start);
+  const newline = text.indexOf('\n', effectiveEnd);
+  const to = newline === -1 ? text.length : newline;
+
+  const open = language === 'css' ? '/* ' : '<!-- ';
+  const close = language === 'css' ? ' */' : ' -->';
+  const isCommented = (line) => {
+    const trimmed = line.trim();
+    if (trimmed === '') return true;
+    return language === 'css'
+      ? /^\/\*[\s\S]*\*\/$/.test(trimmed)
+      : /^<!--[\s\S]*-->$/.test(trimmed);
+  };
+
+  const rawLines = text.slice(from, to).split('\n');
+  const hasContent = rawLines.some((line) => line.trim() !== '');
+  const shouldUncomment = hasContent && rawLines.every(isCommented);
+
+  let firstDelta = 0;
+  let total = 0;
+
+  const nextLines = rawLines.map((line, index) => {
+    let next = line;
+
+    if (line.trim() !== '') {
+      if (shouldUncomment) {
+        next =
+          language === 'css'
+            ? line.replace(/^([ \t]*)\/\* ?/, '$1').replace(/ ?\*\/([ \t]*)$/, '$1')
+            : line.replace(/^([ \t]*)<!-- ?/, '$1').replace(/ ?-->([ \t]*)$/, '$1');
+      } else {
+        const indent = leadingWhitespace(line);
+        next = `${indent}${open}${line.slice(indent.length)}${close}`;
+      }
+    }
+
+    const delta = next.length - line.length;
+    if (index === 0) firstDelta = delta;
+    total += delta;
+    return next;
+  });
+
+  return {
+    from,
+    to,
+    text: nextLines.join('\n'),
+    selStart: Math.max(from, start + firstDelta),
+    selEnd: Math.max(from, end + total),
+  };
+};
+
 // ------------------------------------------------------------------
 // Line-number gutter (memoised: only re-renders when its props change)
 // ------------------------------------------------------------------
@@ -106,7 +160,7 @@ const Gutter = memo(function Gutter({ count, active }) {
   return (
     <div
       aria-hidden="true"
-      className="sticky left-0 z-10 min-w-12 shrink-0 select-none border-r border-[#3c3c3c] bg-[#1e1e1e] px-2 py-3 text-right text-[#6a737d]"
+      className="code-pane-gutter sticky left-0 z-10 min-w-12 shrink-0 select-none border-r border-[#3c3c3c] bg-[#1e1e1e] px-2 py-3 text-right text-[#6a737d]"
       style={CODE_FONT}
     >
       {Array.from({ length: count }, (_, i) => (
@@ -234,16 +288,67 @@ const CodePane = ({
     [onCaret, updateStatus]
   );
 
+  // ------------------------------------------------------------------
+  // Format
+  // ------------------------------------------------------------------
+  const handleFormat = useCallback(async () => {
+    if (busy) return;
+    const snapshot = source;
+    if (snapshot.trim() === '') return;
+
+    setBusy(true);
+    setError('');
+
+    try {
+      const formatted = await formatCode(snapshot, language);
+      const el = internalRef.current;
+      if (!el) return;
+
+      if (el.value !== snapshot) {
+        setError('The code changed while formatting, so the result was discarded. Run Format again.');
+        return;
+      }
+
+      if (formatted !== snapshot) {
+        const caret = Math.min(el.selectionStart ?? 0, formatted.length);
+        applyEdit(0, snapshot.length, formatted, caret);
+      }
+    } catch (e) {
+      setError(
+        e instanceof Error && e.message
+          ? `Could not format — ${e.message.split('\n')[0]}`
+          : 'Could not format this code. Check for an unclosed tag or brace.'
+      );
+    } finally {
+      setBusy(false);
+    }
+  }, [applyEdit, busy, language, source]);
+
   const handleKeyDown = useCallback(
     (event) => {
       if (event.nativeEvent.isComposing || event.keyCode === 229) return;
 
-      const altGraph = event.getModifierState?.('AltGraph');
-      if ((event.ctrlKey || event.metaKey || event.altKey) && !altGraph) return;
-
       const el = event.currentTarget;
       const { selectionStart: start, selectionEnd: end, value: text } = el;
       const { key } = event;
+
+      // ---- Format shortcut: Alt + Shift + F --------------------------
+      if (event.altKey && event.shiftKey && !event.ctrlKey && !event.metaKey && event.code === 'KeyF') {
+        event.preventDefault();
+        handleFormat();
+        return;
+      }
+
+      // ---- Toggle comment shortcut: Ctrl/Cmd + / ---------------------
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && key === '/') {
+        event.preventDefault();
+        const result = toggleLineComments(text, start, end, language);
+        applyEdit(result.from, result.to, result.text, result.selStart, result.selEnd);
+        return;
+      }
+
+      const altGraph = event.getModifierState?.('AltGraph');
+      if ((event.ctrlKey || event.metaKey || event.altKey) && !altGraph) return;
 
       // ---- Tab / Shift+Tab -------------------------------------------
       if (key === 'Tab') {
@@ -310,6 +415,29 @@ const CodePane = ({
 
       if (key.length !== 1) return;
 
+      // ---- Smart auto-dedent on `}` and HTML `</` ---------------------
+      if (start === end && key === '}' && text[start] !== '}') {
+        const lineStart = lineStartOf(text, start);
+        const beforeCaret = text.slice(lineStart, start);
+        const dedented = beforeCaret.replace(/^(?: {1,2}|\t)/, '');
+        if (dedented !== beforeCaret && /^[ \t]*$/.test(beforeCaret)) {
+          event.preventDefault();
+          applyEdit(lineStart, start, `${dedented}}`, lineStart + dedented.length + 1);
+          return;
+        }
+      }
+
+      if (start === end && language === 'html' && key === '/') {
+        const lineStart = lineStartOf(text, start);
+        const beforeCaret = text.slice(lineStart, start);
+        if (/^(?: {2,}|\t+)<$/.test(beforeCaret)) {
+          const dedented = beforeCaret.replace(/^(?: {1,2}|\t)/, '');
+          event.preventDefault();
+          applyEdit(lineStart, start, `${dedented}/`, lineStart + dedented.length + 1);
+          return;
+        }
+      }
+
       // ---- Type over a closer that is already there -------------------
       if (CLOSERS.has(key) && start === end && text[start] === key) {
         event.preventDefault();
@@ -337,44 +465,8 @@ const CodePane = ({
       event.preventDefault();
       applyEdit(start, start, `${key}${closer}`, start + 1);
     },
-    [applyEdit, language, moveCaret]
+    [applyEdit, handleFormat, language, moveCaret]
   );
-
-  // ------------------------------------------------------------------
-  // Format
-  // ------------------------------------------------------------------
-  const handleFormat = useCallback(async () => {
-    if (busy) return;
-    const snapshot = source;
-    if (snapshot.trim() === '') return;
-
-    setBusy(true);
-    setError('');
-
-    try {
-      const formatted = await formatCode(snapshot, language);
-      const el = internalRef.current;
-      if (!el) return;
-
-      if (el.value !== snapshot) {
-        setError('The code changed while formatting, so the result was discarded. Run Format again.');
-        return;
-      }
-
-      if (formatted !== snapshot) {
-        const caret = Math.min(el.selectionStart ?? 0, formatted.length);
-        applyEdit(0, snapshot.length, formatted, caret);
-      }
-    } catch (e) {
-      setError(
-        e instanceof Error && e.message
-          ? `Could not format â€” ${e.message.split('\n')[0]}`
-          : 'Could not format this code. Check for an unclosed tag or brace.'
-      );
-    } finally {
-      setBusy(false);
-    }
-  }, [applyEdit, busy, language, source]);
 
   // ------------------------------------------------------------------
   // Render
@@ -399,7 +491,7 @@ const CodePane = ({
           className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-[#cccccc] transition hover:bg-[#3c3c3c] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
         >
           <FaWandMagicSparkles size={10} />
-          {busy ? 'Formattingâ€¦' : 'Format'}
+          {busy ? 'Formatting…' : 'Format'}
         </button>
 
         {actions}
@@ -415,9 +507,15 @@ const CodePane = ({
             <Gutter count={lineCount} active={status.line} />
 
             <div className="relative flex-1">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 bg-white/[0.04]"
+                style={{ top: `${12 + (status.line - 1) * 20}px`, height: '20px' }}
+              />
+
               <pre
                 aria-hidden="true"
-                className="pointer-events-none m-0 block p-3 pr-6 text-[#d4d4d4]"
+                className="code-pane-layer pointer-events-none relative m-0 block p-3 pr-6 text-[#d4d4d4]"
                 style={CODE_FONT}
               >
                 <code style={CODE_FONT} dangerouslySetInnerHTML={{ __html: layerHtml }} />
@@ -441,7 +539,7 @@ const CodePane = ({
                 data-gramm_editor="false"
                 data-enable-grammarly="false"
                 aria-label={label}
-                className="absolute inset-0 m-0 block h-full w-full resize-none overflow-hidden border-0 bg-transparent p-3 pr-6 text-transparent caret-[#d4d4d4] outline-none selection:bg-[#264f78]/70 selection:text-transparent"
+                className="code-pane-textarea absolute inset-0 m-0 block h-full w-full resize-none overflow-hidden border-0 bg-transparent p-3 pr-6 text-transparent caret-[#d4d4d4] outline-none selection:bg-[#264f78]/70 selection:text-transparent"
                 style={CODE_FONT}
               />
             </div>

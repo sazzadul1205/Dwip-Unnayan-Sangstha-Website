@@ -10,6 +10,8 @@ const suites = [
   'tests/js/verify-pro-mode.mjs',
   'tests/js/verify-scope-css.mjs',
   'tests/js/verify-csp-styles.mjs',
+  'tests/js/verify-code-highlight.mjs',
+  'tests/js/verify-format-code.mjs',
   'tests/js/verify-utils.mjs',
   'tests/js/verify-progressive-image.mjs',
   'tests/js/verify-section-registry.mjs',
