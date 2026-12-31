@@ -122,7 +122,7 @@ const SectionRow = ({
     }).then((r) => {
       if (!r.isConfirmed) return;
       setIsDeleting(true);
-      router.delete(route('backend.cms.sections.destroy', { section: section.id }), {
+      router.delete(route('backend.cms.sections.destroy', { id: section.id }), {
         preserveScroll: true, preserveState: true,
         onSuccess: () => {
           setIsDeleting(false);
@@ -152,7 +152,7 @@ const SectionRow = ({
     }).then((r) => {
       if (!r.isConfirmed) return;
       setIsDeleting(true);
-      router.post(route('backend.cms.sections.restore', { section: section.id }), {}, {
+      router.post(route('backend.cms.sections.restore', { id: section.id }), {}, {
         preserveScroll: true, preserveState: true,
         onSuccess: () => {
           setIsDeleting(false);
@@ -186,7 +186,7 @@ const SectionRow = ({
     }).then((r) => {
       if (!r.isConfirmed) return;
       setIsDeleting(true);
-      router.delete(route('backend.cms.sections.force-delete', { section: section.id }), {
+      router.delete(route('backend.cms.sections.force-delete', { id: section.id }), {
         preserveScroll: true, preserveState: true,
         onSuccess: () => {
           setIsDeleting(false);

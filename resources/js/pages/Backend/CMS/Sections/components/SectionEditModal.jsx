@@ -186,7 +186,7 @@ const SectionEditModal = ({ isOpen, onClose, section, onSuccess }) => {
 
     savedPayloadRef.current = submitData;
 
-    router.put(route('backend.cms.sections.update', { section: section.id }), submitData, {
+    router.put(route('backend.cms.sections.update', { id: section.id }), submitData, {
       preserveScroll: true,
       preserveState: true,
       onSuccess: () => {

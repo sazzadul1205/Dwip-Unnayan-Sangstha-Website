@@ -34,10 +34,10 @@ Route::prefix('cms')->name('cms.')->group(function () {
         Route::get('/page/{pageId}', [CmsSectionController::class, 'index'])->name('page.sections');
         Route::post('/', [CmsSectionController::class, 'store'])->name('store');
         Route::post('/{pageId}/update-order', [CmsSectionController::class, 'updateOrder'])->name('update-order');
-        Route::put('/update/{section}', [CmsSectionController::class, 'update'])->name('update');
-        Route::delete('/{section}', [CmsSectionController::class, 'destroy'])->name('destroy');
-        Route::post('/{section}/restore', [CmsSectionController::class, 'restore'])->name('restore');
-        Route::delete('/{section}/force-delete', [CmsSectionController::class, 'forceDelete'])->name('force-delete');
+        Route::put('/update/{id}', [CmsSectionController::class, 'update'])->name('update');
+        Route::delete('/{id}', [CmsSectionController::class, 'destroy'])->name('destroy');
+        Route::post('/{id}/restore', [CmsSectionController::class, 'restore'])->name('restore');
+        Route::delete('/{id}/force-delete', [CmsSectionController::class, 'forceDelete'])->name('force-delete');
         Route::get('/about-content-options', [CmsSectionController::class, 'getAboutContentOptions'])->name('about-content-options');
     });
 
