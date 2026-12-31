@@ -41,11 +41,20 @@ const SectionTable = ({
   }
 
   return (
-    <div className="overflow-x-auto">
-      <table className="min-w-full">
+    <div className="w-full overflow-x-auto">
+      <table className="w-full table-fixed border-collapse">
+        <colgroup>
+          <col className="w-18" />   {/* # */}
+          <col />                         {/* Section — takes remaining space */}
+          <col className="w-55" />  {/* Component */}
+          <col className="w-30" />  {/* Status */}
+          <col className="w-32.5" />  {/* Type / Deleted At */}
+          <col className="w-45" />  {/* Actions */}
+        </colgroup>
+
         <thead className="border-b border-slate-100 bg-slate-50/70">
           <tr className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-            <th className="w-16 px-4 py-3.5 text-left">#</th>
+            <th className="px-4 py-3.5 text-left">#</th>
             <th className="px-4 py-3.5 text-left">Section</th>
             <th className="px-4 py-3.5 text-left">Component</th>
             <th className="px-4 py-3.5 text-left">Status</th>
@@ -53,6 +62,7 @@ const SectionTable = ({
             <th className="px-4 py-3.5 text-right">Actions</th>
           </tr>
         </thead>
+
         <tbody className="divide-y divide-slate-100 bg-white">
           {sections.map((section, index) => (
             <SectionRow

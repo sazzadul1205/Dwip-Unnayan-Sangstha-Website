@@ -251,7 +251,7 @@ export default function Index({ items, protectedPages = [] }) {
     });
   };
 
-  const confirmDelete = (item) => {
+  const confirmDelete = () => {
     Swal.fire({
       icon: 'info', title: 'Cannot delete',
       text: 'Pages cannot be deleted. You can deactivate them instead.',
@@ -469,7 +469,14 @@ export default function Index({ items, protectedPages = [] }) {
         {/* ── Table ──────────────────────────────── */}
         <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
           <div className="overflow-x-auto">
-            <table className="min-w-full">
+            <table className="w-full table-fixed border-collapse">
+              <colgroup>
+                <col />                          {/* Page — flexible */}
+                <col className="w-45" />    {/* Slug */}
+                <col className="w-35" />    {/* Type */}
+                <col className="w-30" />    {/* Status */}
+                <col className="w-37.5" />    {/* Actions */}
+              </colgroup>
               <thead className="border-b border-slate-100 bg-slate-50/70">
                 <tr className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                   <th className="px-4 py-3.5 pl-5 text-left">Page</th>
@@ -482,7 +489,7 @@ export default function Index({ items, protectedPages = [] }) {
               <tbody className="divide-y divide-slate-100">
                 {filteredItems.length === 0 ? (
                   <tr>
-                    <td colSpan="6" className="px-6 py-16 text-center">
+                    <td colSpan="5" className="px-6 py-16 text-center">
                       <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-slate-100 text-slate-400">
                         <MdOutlineInbox size={26} />
                       </div>
@@ -529,7 +536,7 @@ export default function Index({ items, protectedPages = [] }) {
                           }`}
                       >
                         {/* Page */}
-                        <td className="px-4 py-3.5 pl-5">
+                        <td className="px-4 py-3.5 pl-5 align-top">
                           <div className="flex items-start gap-3">
                             <PageIcon slug={item.slug} />
                             <div className="min-w-0">
@@ -569,19 +576,19 @@ export default function Index({ items, protectedPages = [] }) {
                         </td>
 
                         {/* Slug */}
-                        <td className="hidden px-4 py-3.5 md:table-cell">
-                          <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-mono text-slate-600">
+                        <td className="hidden px-4 py-3.5 align-top md:table-cell">
+                          <code className="inline-block max-w-full truncate rounded bg-slate-100 px-1.5 py-0.5 text-xs font-mono text-slate-600">
                             /{item.slug || '—'}
                           </code>
                         </td>
 
                         {/* Type */}
-                        <td className="hidden px-4 py-3.5 text-xs text-slate-600 lg:table-cell">
+                        <td className="hidden px-4 py-3.5 align-top text-xs text-slate-600 lg:table-cell">
                           {getPageTypeLabel(item.slug)}
                         </td>
 
                         {/* Status */}
-                        <td className="px-4 py-3.5">
+                        <td className="px-4 py-3.5 align-top">
                           {!isDeleted ? (
                             <button
                               type="button"
@@ -616,8 +623,8 @@ export default function Index({ items, protectedPages = [] }) {
                         </td>
 
                         {/* Actions */}
-                        <td className="px-4 py-3.5 text-right">
-                          <div className="inline-flex items-center gap-0.5 opacity-70 transition group-hover:opacity-100">
+                        <td className="px-4 py-3.5 align-top">
+                          <div className="flex items-center justify-end gap-0.5 opacity-70 transition group-hover:opacity-100">
                             {isDeleted ? (
                               <>
                                 <button

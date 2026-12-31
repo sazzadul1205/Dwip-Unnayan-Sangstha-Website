@@ -1,7 +1,7 @@
 // resources/js/Sections/BannerSection/HomeBanner/HomeBannerEditor.jsx
 
 // React
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, memo } from 'react';
 
 // Icons
 import { FaTrash, FaPlus, FaImage, FaArrowLeft, FaArrowRight, FaCopy } from 'react-icons/fa';
@@ -43,6 +43,331 @@ const createEmptyButton = () => ({
   className: '',
 });
 
+// ─── Memoized sub-components ───
+
+const SlideButton = memo(({ btn, bIdx, slideIndex, updateButtonField, removeButton }) => {
+  const handleTextChange = useCallback((e) => updateButtonField(slideIndex, bIdx, 'text', e.target.value), [slideIndex, bIdx, updateButtonField]);
+  const handleLinkChange = useCallback((e) => updateButtonField(slideIndex, bIdx, 'link', e.target.value), [slideIndex, bIdx, updateButtonField]);
+  const handleClassNameChange = useCallback((e) => updateButtonField(slideIndex, bIdx, 'className', e.target.value), [slideIndex, bIdx, updateButtonField]);
+  const handleIconChange = useCallback((e) => updateButtonField(slideIndex, bIdx, 'icon', e.target.checked), [slideIndex, bIdx, updateButtonField]);
+
+  return (
+    <div key={bIdx} className="p-3 bg-gray-50 rounded-lg border border-gray-200">
+      <div className="flex items-center justify-between mb-2">
+        <span className="text-xs font-medium text-gray-500">Button #{bIdx + 1}</span>
+        <button
+          type="button"
+          onClick={() => removeButton(slideIndex, bIdx)}
+          className="text-xs text-red-500 hover:text-red-700 flex items-center gap-1"
+        >
+          <FaTrash size={11} /> Remove
+        </button>
+      </div>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+        <TextField
+          label="Text"
+          value={btn.text || ''}
+          onChange={handleTextChange}
+          placeholder="Button text"
+        />
+        <TextField
+          label="Link"
+          value={btn.link || ''}
+          onChange={handleLinkChange}
+          placeholder="/about or https://..."
+        />
+        <div className="md:col-span-2">
+          <TextField
+            label="Additional Class Name"
+            value={btn.className || ''}
+            onChange={handleClassNameChange}
+            placeholder="Additional CSS classes"
+          />
+        </div>
+        <div className="md:col-span-2 flex items-center gap-2">
+          <input
+            type="checkbox"
+            id={`btn-icon-${slideIndex}-${bIdx}`}
+            checked={!!btn.icon}
+            onChange={handleIconChange}
+            className="rounded"
+          />
+          <label htmlFor={`btn-icon-${slideIndex}-${bIdx}`} className="text-xs text-gray-600">
+            Show arrow icon
+          </label>
+        </div>
+      </div>
+    </div>
+  );
+});
+
+const SlideButtonsSection = memo(({ activeSlide, activeSlideIndex, addButton, removeButton, updateButtonField }) => {
+  return (
+    <div className="mb-4">
+      <div className="flex items-center justify-between mb-2">
+        <h5 className="text-xs font-medium text-gray-500">Buttons (max {MAX_BUTTONS})</h5>
+        <button
+          type="button"
+          onClick={() => addButton(activeSlideIndex)}
+          disabled={(activeSlide.buttons?.length || 0) >= MAX_BUTTONS}
+          className={`text-xs flex items-center gap-1 ${(activeSlide.buttons?.length || 0) >= MAX_BUTTONS
+            ? 'text-gray-300 cursor-not-allowed'
+            : 'text-blue-600 hover:text-blue-700'
+            }`}
+        >
+          <FaPlus size={11} /> Add Button
+        </button>
+      </div>
+
+      {(activeSlide.buttons?.length || 0) === 0 && (
+        <p className="text-xs text-gray-400 italic py-2">
+          No buttons. Click "Add Button" to create one.
+        </p>
+      )}
+
+      <div className="space-y-3">
+        {(activeSlide.buttons || []).map((btn, bIdx) => (
+          <SlideButton
+            key={bIdx}
+            btn={btn}
+            bIdx={bIdx}
+            slideIndex={activeSlideIndex}
+            updateButtonField={updateButtonField}
+            removeButton={removeButton}
+          />
+        ))}
+      </div>
+    </div>
+  );
+});
+
+SlideButtonsSection.displayName = 'SlideButtonsSection';
+
+const SlideContentSection = memo(({ activeSlide, activeSlideIndex, updateSlideField }) => {
+  const handleTaglineText = useCallback((e) => updateSlideField(activeSlideIndex, 'content.tagline.text', e.target.value), [activeSlideIndex, updateSlideField]);
+  const handleTaglineClass = useCallback((e) => updateSlideField(activeSlideIndex, 'content.tagline.className', e.target.value), [activeSlideIndex, updateSlideField]);
+  const handleTitleText = useCallback((e) => updateSlideField(activeSlideIndex, 'content.title.text', e.target.value), [activeSlideIndex, updateSlideField]);
+  const handleTitleClass = useCallback((e) => updateSlideField(activeSlideIndex, 'content.title.className', e.target.value), [activeSlideIndex, updateSlideField]);
+  const handleDescriptionText = useCallback((e) => updateSlideField(activeSlideIndex, 'content.description.text', e.target.value), [activeSlideIndex, updateSlideField]);
+  const handleDescriptionClass = useCallback((e) => updateSlideField(activeSlideIndex, 'content.description.className', e.target.value), [activeSlideIndex, updateSlideField]);
+
+  return (
+    <div className="mb-4">
+      <h5 className="text-xs font-medium text-gray-500 mb-2">Content</h5>
+
+      <div className="mb-3">
+        <h6 className="text-xs font-medium text-gray-500 mb-1">Tagline</h6>
+        <div className="space-y-2">
+          <TextField
+            label="Text"
+            value={activeSlide.content?.tagline?.text || ''}
+            onChange={handleTaglineText}
+            placeholder="Tagline text"
+          />
+          <TextField
+            label="Class Name"
+            value={activeSlide.content?.tagline?.className || ''}
+            onChange={handleTaglineClass}
+            placeholder="CSS classes"
+            className="bg-gray-50"
+          />
+        </div>
+      </div>
+
+      <div className="mb-3">
+        <h6 className="text-xs font-medium text-gray-500 mb-1">Title</h6>
+        <div className="space-y-2">
+          <TextField
+            label="Text"
+            value={activeSlide.content?.title?.text || ''}
+            onChange={handleTitleText}
+            placeholder="Title text"
+          />
+          <TextField
+            label="Class Name"
+            value={activeSlide.content?.title?.className || ''}
+            onChange={handleTitleClass}
+            placeholder="CSS classes"
+            className="bg-gray-50"
+          />
+        </div>
+      </div>
+
+      <div>
+        <h6 className="text-xs font-medium text-gray-500 mb-1">Description</h6>
+        <div className="space-y-2">
+          <textarea
+            value={activeSlide.content?.description?.text || ''}
+            onChange={handleDescriptionText}
+            rows={3}
+            className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition"
+            placeholder="Description text"
+          />
+          <TextField
+            label="Class Name"
+            value={activeSlide.content?.description?.className || ''}
+            onChange={handleDescriptionClass}
+            placeholder="CSS classes"
+            className="bg-gray-50"
+          />
+        </div>
+      </div>
+    </div>
+  );
+});
+
+SlideContentSection.displayName = 'SlideContentSection';
+
+const SlideOverlaySection = memo(({ activeSlide, activeSlideIndex, updateSlideField, overlayOptions, gradientOptions }) => {
+  const handleDarkOverlayChange = useCallback((e) => updateSlideField(activeSlideIndex, 'overlay.darkOverlay', e.target.value), [activeSlideIndex, updateSlideField]);
+  const handleGradientChange = useCallback((e) => updateSlideField(activeSlideIndex, 'overlay.gradient', e.target.value), [activeSlideIndex, updateSlideField]);
+
+  return (
+    <div className="mb-4">
+      <h5 className="text-xs font-medium text-gray-500 mb-2">Overlay</h5>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <SelectField
+          label="Dark Overlay"
+          value={activeSlide.overlay?.darkOverlay || ''}
+          onChange={handleDarkOverlayChange}
+          options={overlayOptions}
+        />
+        <SelectField
+          label="Gradient"
+          value={activeSlide.overlay?.gradient || ''}
+          onChange={handleGradientChange}
+          options={gradientOptions}
+        />
+      </div>
+    </div>
+  );
+});
+
+SlideOverlaySection.displayName = 'SlideOverlaySection';
+
+const SlideImageSection = memo(({ activeSlide, activeSlideIndex, updateSlideField, onImageRemove }) => {
+  const handleImageChange = useCallback((src) => updateSlideField(activeSlideIndex, 'src', src), [activeSlideIndex, updateSlideField]);
+  const handleAltChange = useCallback((e) => updateSlideField(activeSlideIndex, 'alt', e.target.value), [activeSlideIndex, updateSlideField]);
+
+  return (
+    <div className="mb-4">
+      <h5 className="text-xs font-medium text-gray-500 mb-2">Slide Image</h5>
+      <ImageUpload
+        imageSrc={activeSlide.src || ''}
+        onImageChange={handleImageChange}
+        onImageRemove={onImageRemove}
+        oldImagePath=""
+        imageChanged={false}
+        uploadPath="/storage/Banner/"
+        label="Banner Image"
+      />
+      <div className="mt-2">
+        <TextField
+          label="Alt Text"
+          value={activeSlide.alt || ''}
+          onChange={handleAltChange}
+          placeholder="Describe this banner image"
+        />
+      </div>
+    </div>
+  );
+});
+
+SlideImageSection.displayName = 'SlideImageSection';
+
+const SlidePreview = memo(({ slide, previewIndex, slidesLength, prevSlide, nextSlide }) => {
+  if (!slide?.src) {
+    return (
+      <div className="w-full h-40 bg-gray-100 rounded-lg flex items-center justify-center text-gray-400">
+        <div className="text-center">
+          <FaImage className="w-8 h-8 mx-auto mb-2 opacity-50" />
+          <span className="text-sm">No image selected</span>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="relative w-full h-40 bg-gray-100 rounded-lg overflow-hidden">
+      <img
+        src={slide.src}
+        alt={slide.alt || `Slide ${previewIndex + 1}`}
+        className="w-full h-full object-cover"
+      />
+      {slide.overlay?.darkOverlay && (
+        <div className={`absolute inset-0 ${slide.overlay.darkOverlay}`} />
+      )}
+      {slide.overlay?.gradient && (
+        <div className={`absolute inset-0 ${slide.overlay.gradient}`} />
+      )}
+      <div className="absolute inset-0 flex flex-col justify-center px-4 text-white">
+        {slide.content?.tagline?.text && (
+          <p className="text-[10px] uppercase tracking-widest opacity-90">
+            {slide.content.tagline.text}
+          </p>
+        )}
+        {slide.content?.title?.text && (
+          <h3 className="text-sm font-bold leading-tight line-clamp-2">
+            {slide.content.title.text}
+          </h3>
+        )}
+        {slide.content?.description?.text && (
+          <p className="text-[10px] leading-tight line-clamp-2 opacity-90">
+            {slide.content.description.text}
+          </p>
+        )}
+        {slide.buttons?.length > 0 && (
+          <div className="flex gap-1 mt-1 flex-wrap">
+            {slide.buttons.map((b, i) =>
+              b.text && (
+                <span
+                  key={i}
+                  className={`text-[9px] px-2 py-0.5 rounded ${i === 0 ? 'bg-[#009BE2] text-white' : 'bg-white/90 text-black'}`}
+                >
+                  {b.text}
+                </span>
+              )
+            )}
+          </div>
+        )}
+      </div>
+
+      {slidesLength > 1 && (
+        <>
+          <button
+            type="button"
+            onClick={prevSlide}
+            className="absolute left-2 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white rounded-full p-1 transition-colors"
+          >
+            <FaArrowLeft size={10} />
+          </button>
+          <button
+            type="button"
+            onClick={nextSlide}
+            className="absolute right-2 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white rounded-full p-1 transition-colors"
+          >
+            <FaArrowRight size={10} />
+          </button>
+          <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1">
+            {Array.from({ length: slidesLength }).map((_, idx) => (
+              <button
+                key={idx}
+                type="button"
+                onClick={() => { }}
+                className={`w-1.5 h-1.5 rounded-full transition-colors ${idx === previewIndex ? 'bg-white' : 'bg-white/50 hover:bg-white/80'}`}
+              />
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+});
+
+SlidePreview.displayName = 'SlidePreview';
+
+// ─── Main editor ───
+
 const HomeBannerEditor = ({ section, hasData, onDataChange }) => {
   // STATE MANAGEMENT
   const initialData = section?.data?.data || section?.data || {};
@@ -81,6 +406,9 @@ const HomeBannerEditor = ({ section, hasData, onDataChange }) => {
       setPreviewIndex(Math.max(0, slides.length - 1));
     }
   }, [slides.length, activeSlideIndex, previewIndex]);
+
+  // MEMOIZED DERIVED VALUES
+  const activeSlide = useMemo(() => slides[activeSlideIndex], [slides, activeSlideIndex]);
 
   // SLIDE MANAGEMENT
   const addSlide = useCallback(() => {
@@ -237,103 +565,7 @@ const HomeBannerEditor = ({ section, hasData, onDataChange }) => {
     { value: 15000, label: '15 seconds' },
   ], []);
 
-  // RENDER HELPERS
-  const renderSlidePreview = () => {
-    const slide = slides[previewIndex];
-    if (!slide?.src) {
-      return (
-        <div className="w-full h-40 bg-gray-100 rounded-lg flex items-center justify-center text-gray-400">
-          <div className="text-center">
-            <FaImage className="w-8 h-8 mx-auto mb-2 opacity-50" />
-            <span className="text-sm">No image selected</span>
-          </div>
-        </div>
-      );
-    }
-
-    return (
-      <div className="relative w-full h-40 bg-gray-100 rounded-lg overflow-hidden">
-        <img
-          src={slide.src}
-          alt={slide.alt || `Slide ${previewIndex + 1}`}
-          className="w-full h-full object-cover"
-        />
-        {slide.overlay?.darkOverlay && (
-          <div className={`absolute inset-0 ${slide.overlay.darkOverlay}`} />
-        )}
-        {slide.overlay?.gradient && (
-          <div className={`absolute inset-0 ${slide.overlay.gradient}`} />
-        )}
-        <div className="absolute inset-0 flex flex-col justify-center px-4 text-white">
-          {slide.content?.tagline?.text && (
-            <p className="text-[10px] uppercase tracking-widest opacity-90">
-              {slide.content.tagline.text}
-            </p>
-          )}
-          {slide.content?.title?.text && (
-            <h3 className="text-sm font-bold leading-tight line-clamp-2">
-              {slide.content.title.text}
-            </h3>
-          )}
-          {slide.content?.description?.text && (
-            <p className="text-[10px] leading-tight line-clamp-2 opacity-90">
-              {slide.content.description.text}
-            </p>
-          )}
-          {slide.buttons?.length > 0 && (
-            <div className="flex gap-1 mt-1 flex-wrap">
-              {slide.buttons.map(
-                (b, i) =>
-                  b.text && (
-                    <span
-                      key={i}
-                      className={`text-[9px] px-2 py-0.5 rounded ${i === 0 ? 'bg-[#009BE2] text-white' : 'bg-white/90 text-black'
-                        }`}
-                    >
-                      {b.text}
-                    </span>
-                  )
-              )}
-            </div>
-          )}
-        </div>
-
-        {slides.length > 1 && (
-          <>
-            <button
-              type="button"
-              onClick={prevSlide}
-              className="absolute left-2 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white rounded-full p-1 transition-colors"
-            >
-              <FaArrowLeft size={10} />
-            </button>
-            <button
-              type="button"
-              onClick={nextSlide}
-              className="absolute right-2 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white rounded-full p-1 transition-colors"
-            >
-              <FaArrowRight size={10} />
-            </button>
-            <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1">
-              {slides.map((_, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  onClick={() => setPreviewIndex(idx)}
-                  className={`w-1.5 h-1.5 rounded-full transition-colors ${idx === previewIndex ? 'bg-white' : 'bg-white/50 hover:bg-white/80'
-                    }`}
-                />
-              ))}
-            </div>
-          </>
-        )}
-      </div>
-    );
-  };
-
   // MAIN RENDER
-  const activeSlide = slides[activeSlideIndex];
-
   return (
     <div className="bg-white rounded-lg border border-gray-200 p-4">
       <div className="flex items-center justify-between mb-3">
@@ -373,7 +605,15 @@ const HomeBannerEditor = ({ section, hasData, onDataChange }) => {
           </button>
         </div>
 
-        {slides.length > 0 && renderSlidePreview()}
+        {slides.length > 0 && (
+          <SlidePreview
+            slide={slides[previewIndex]}
+            previewIndex={previewIndex}
+            slidesLength={slides.length}
+            prevSlide={prevSlide}
+            nextSlide={nextSlide}
+          />
+        )}
 
         <div className="flex flex-wrap gap-1.5 mt-3">
           {slides.map((slide, index) => (
@@ -421,191 +661,34 @@ const HomeBannerEditor = ({ section, hasData, onDataChange }) => {
             </div>
           </div>
 
-          {/* --- SLIDE IMAGE --- */}
-          <div className="mb-4">
-            <h5 className="text-xs font-medium text-gray-500 mb-2">Slide Image</h5>
-            <ImageUpload
-              imageSrc={activeSlide.src || ''}
-              onImageChange={(src) => updateSlideField(activeSlideIndex, 'src', src)}
-              onImageRemove={() => updateSlideField(activeSlideIndex, 'src', '')}
-              oldImagePath=""
-              imageChanged={false}
-              uploadPath="/storage/Banner/"
-              label="Banner Image"
-            />
-            <div className="mt-2">
-              <TextField
-                label="Alt Text"
-                value={activeSlide.alt || ''}
-                onChange={(e) => updateSlideField(activeSlideIndex, 'alt', e.target.value)}
-                placeholder="Describe this banner image"
-              />
-            </div>
-          </div>
+          <SlideImageSection
+            activeSlide={activeSlide}
+            activeSlideIndex={activeSlideIndex}
+            updateSlideField={updateSlideField}
+            onImageRemove={() => updateSlideField(activeSlideIndex, 'src', '')}
+          />
 
-          {/* --- OVERLAY --- */}
-          <div className="mb-4">
-            <h5 className="text-xs font-medium text-gray-500 mb-2">Overlay</h5>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <SelectField
-                label="Dark Overlay"
-                value={activeSlide.overlay?.darkOverlay || ''}
-                onChange={(e) => updateSlideField(activeSlideIndex, 'overlay.darkOverlay', e.target.value)}
-                options={overlayOptions}
-              />
-              <SelectField
-                label="Gradient"
-                value={activeSlide.overlay?.gradient || ''}
-                onChange={(e) => updateSlideField(activeSlideIndex, 'overlay.gradient', e.target.value)}
-                options={gradientOptions}
-              />
-            </div>
-          </div>
+          <SlideOverlaySection
+            activeSlide={activeSlide}
+            activeSlideIndex={activeSlideIndex}
+            updateSlideField={updateSlideField}
+            overlayOptions={overlayOptions}
+            gradientOptions={gradientOptions}
+          />
 
-          {/* --- CONTENT --- */}
-          <div className="mb-4">
-            <h5 className="text-xs font-medium text-gray-500 mb-2">Content</h5>
+          <SlideContentSection
+            activeSlide={activeSlide}
+            activeSlideIndex={activeSlideIndex}
+            updateSlideField={updateSlideField}
+          />
 
-            <div className="mb-3">
-              <h6 className="text-xs font-medium text-gray-500 mb-1">Tagline</h6>
-              <div className="space-y-2">
-                <TextField
-                  label="Text"
-                  value={activeSlide.content?.tagline?.text || ''}
-                  onChange={(e) => updateSlideField(activeSlideIndex, 'content.tagline.text', e.target.value)}
-                  placeholder="Tagline text"
-                />
-                <TextField
-                  label="Class Name"
-                  value={activeSlide.content?.tagline?.className || ''}
-                  onChange={(e) => updateSlideField(activeSlideIndex, 'content.tagline.className', e.target.value)}
-                  placeholder="CSS classes"
-                  className="bg-gray-50"
-                />
-              </div>
-            </div>
-
-            <div className="mb-3">
-              <h6 className="text-xs font-medium text-gray-500 mb-1">Title</h6>
-              <div className="space-y-2">
-                <TextField
-                  label="Text"
-                  value={activeSlide.content?.title?.text || ''}
-                  onChange={(e) => updateSlideField(activeSlideIndex, 'content.title.text', e.target.value)}
-                  placeholder="Title text"
-                />
-                <TextField
-                  label="Class Name"
-                  value={activeSlide.content?.title?.className || ''}
-                  onChange={(e) => updateSlideField(activeSlideIndex, 'content.title.className', e.target.value)}
-                  placeholder="CSS classes"
-                  className="bg-gray-50"
-                />
-              </div>
-            </div>
-
-            <div>
-              <h6 className="text-xs font-medium text-gray-500 mb-1">Description</h6>
-              <div className="space-y-2">
-                <textarea
-                  value={activeSlide.content?.description?.text || ''}
-                  onChange={(e) => updateSlideField(activeSlideIndex, 'content.description.text', e.target.value)}
-                  rows={3}
-                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition"
-                  placeholder="Description text"
-                />
-                <TextField
-                  label="Class Name"
-                  value={activeSlide.content?.description?.className || ''}
-                  onChange={(e) => updateSlideField(activeSlideIndex, 'content.description.className', e.target.value)}
-                  placeholder="CSS classes"
-                  className="bg-gray-50"
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* --- BUTTONS (MAX 2) --- */}
-          <div className="mb-4">
-            <div className="flex items-center justify-between mb-2">
-              <h5 className="text-xs font-medium text-gray-500">
-                Buttons (max {MAX_BUTTONS})
-              </h5>
-              <button
-                type="button"
-                onClick={() => addButton(activeSlideIndex)}
-                disabled={(activeSlide.buttons?.length || 0) >= MAX_BUTTONS}
-                className={`text-xs flex items-center gap-1 ${(activeSlide.buttons?.length || 0) >= MAX_BUTTONS
-                  ? 'text-gray-300 cursor-not-allowed'
-                  : 'text-blue-600 hover:text-blue-700'
-                  }`}
-              >
-                <FaPlus size={11} /> Add Button
-              </button>
-            </div>
-
-            {(activeSlide.buttons?.length || 0) === 0 && (
-              <p className="text-xs text-gray-400 italic py-2">
-                No buttons. Click "Add Button" to create one.
-              </p>
-            )}
-
-            <div className="space-y-3">
-              {(activeSlide.buttons || []).map((btn, bIdx) => (
-                <div key={bIdx} className="p-3 bg-gray-50 rounded-lg border border-gray-200">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-medium text-gray-500">
-                      Button #{bIdx + 1}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => removeButton(activeSlideIndex, bIdx)}
-                      className="text-xs text-red-500 hover:text-red-700 flex items-center gap-1"
-                    >
-                      <FaTrash size={11} /> Remove
-                    </button>
-                  </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                    <TextField
-                      label="Text"
-                      value={btn.text || ''}
-                      onChange={(e) => updateButtonField(activeSlideIndex, bIdx, 'text', e.target.value)}
-                      placeholder="Button text"
-                    />
-                    <TextField
-                      label="Link"
-                      value={btn.link || ''}
-                      onChange={(e) => updateButtonField(activeSlideIndex, bIdx, 'link', e.target.value)}
-                      placeholder="/about or https://..."
-                    />
-                    <div className="md:col-span-2">
-                      <TextField
-                        label="Additional Class Name"
-                        value={btn.className || ''}
-                        onChange={(e) => updateButtonField(activeSlideIndex, bIdx, 'className', e.target.value)}
-                        placeholder="Additional CSS classes"
-                      />
-                    </div>
-                    <div className="md:col-span-2 flex items-center gap-2">
-                      <input
-                        type="checkbox"
-                        id={`btn-icon-${activeSlideIndex}-${bIdx}`}
-                        checked={!!btn.icon}
-                        onChange={(e) => updateButtonField(activeSlideIndex, bIdx, 'icon', e.target.checked)}
-                        className="rounded"
-                      />
-                      <label
-                        htmlFor={`btn-icon-${activeSlideIndex}-${bIdx}`}
-                        className="text-xs text-gray-600"
-                      >
-                        Show arrow icon
-                      </label>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+          <SlideButtonsSection
+            activeSlide={activeSlide}
+            activeSlideIndex={activeSlideIndex}
+            addButton={addButton}
+            removeButton={removeButton}
+            updateButtonField={updateButtonField}
+          />
         </div>
       )}
 
