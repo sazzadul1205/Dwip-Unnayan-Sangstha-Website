@@ -96,7 +96,7 @@ const SectionRow = ({
             : isPublications ? 'before:bg-indigo-400'
               : 'before:bg-slate-200';
 
-  let rowClasses = `group relative transition-colors before:absolute before:inset-y-0 before:left-0 before:w-1 before:content-[''] ${accent} ${isTrashed ? 'bg-red-50/30 hover:bg-red-50/50' : 'hover:bg-slate-50/70'
+  let rowClasses = `group transition-colors ${isTrashed ? 'bg-red-50/30 hover:bg-red-50/50' : 'hover:bg-slate-50/70'
     } ${isReordering ? 'opacity-75' : ''}`;
   if (isDragging) rowClasses += ' opacity-60 shadow-lg ring-2 ring-blue-400 z-10 relative';
   if (isDragOver) rowClasses += ' border-t-2 border-blue-500 bg-blue-50/60';
@@ -204,9 +204,9 @@ const SectionRow = ({
   // ---------- TRASHED ROW ----------
   if (isTrashed) {
     return (
-      <tr className="group relative bg-red-50/30 transition-colors before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-red-400 before:content-[''] hover:bg-red-50/50">
+      <tr className="group bg-red-50/30 transition-colors hover:bg-red-50/50">
         {/* # */}
-        <td className="px-4 py-3.5 align-top text-sm text-slate-400">
+        <td className="relative px-4 py-3.5 align-top text-sm text-slate-400 before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-red-400 before:content-['']">
           <span className="font-mono tabular-nums">#{index + 1}</span>
         </td>
 
@@ -297,7 +297,7 @@ const SectionRow = ({
         onDrop={(e) => onDrop(e, index)}
       >
         {/* Index */}
-        <td className="px-4 py-3.5 align-top">
+        <td className={`relative px-4 py-3.5 align-top before:absolute before:inset-y-0 before:left-0 before:w-1 before:content-[''] ${accent}`}>
           <div className="flex items-center gap-1.5">
             {isMovable ? (
               <span

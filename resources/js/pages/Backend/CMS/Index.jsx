@@ -532,11 +532,11 @@ export default function Index({ items, protectedPages = [] }) {
                     return (
                       <tr
                         key={item.id}
-                        className={`group relative transition-colors before:absolute before:inset-y-0 before:left-0 before:w-1 before:content-[''] ${accent} ${isDeleted ? 'bg-red-50/30 hover:bg-red-50/50' : 'hover:bg-slate-50/70'
+                        className={`group transition-colors ${isDeleted ? 'bg-red-50/30 hover:bg-red-50/50' : 'hover:bg-slate-50/70'
                           }`}
                       >
                         {/* Page */}
-                        <td className="px-4 py-3.5 pl-5 align-top">
+                        <td className={`relative px-4 py-3.5 pl-5 align-top before:absolute before:inset-y-0 before:left-0 before:w-1 before:content-[''] ${accent}`}>
                           <div className="flex items-start gap-3">
                             <PageIcon slug={item.slug} />
                             <div className="min-w-0">
