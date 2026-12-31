@@ -109,6 +109,7 @@ class SecurityHeaders
             $scriptSrc,
             $styleSrc,
             $styleSrcElem,
+            "style-src-attr 'self'{$nonceSource}",
             $fontSrc,
             "img-src 'self' data: https: blob:",
             $connectSrc,
