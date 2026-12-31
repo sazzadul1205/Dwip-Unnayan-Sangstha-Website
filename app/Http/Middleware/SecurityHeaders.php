@@ -89,11 +89,11 @@ class SecurityHeaders
             : "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://unpkg.com https://cdn.tailwindcss.com".$devSources;
 
         $styleSrc = $isProduction
-            ? "style-src 'self'{$nonceSource} https://fonts.googleapis.com https://fonts.bunny.net https://cdn.jsdelivr.net https://unpkg.com"
+            ? "style-src 'self' 'unsafe-inline'{$nonceSource} https://fonts.googleapis.com https://fonts.bunny.net https://cdn.jsdelivr.net https://unpkg.com"
             : "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://fonts.bunny.net https://cdn.jsdelivr.net https://unpkg.com".$devSources;
 
         $styleSrcElem = $isProduction
-            ? "style-src-elem 'self'{$nonceSource} https://fonts.googleapis.com https://fonts.bunny.net https://cdn.jsdelivr.net https://unpkg.com"
+            ? "style-src-elem 'self' 'unsafe-inline'{$nonceSource} https://fonts.googleapis.com https://fonts.bunny.net https://cdn.jsdelivr.net https://unpkg.com"
             : "style-src-elem 'self' 'unsafe-inline' https://fonts.googleapis.com https://fonts.bunny.net https://cdn.jsdelivr.net https://unpkg.com".$devSources;
 
         $fontSrc = $isProduction
@@ -109,7 +109,7 @@ class SecurityHeaders
             $scriptSrc,
             $styleSrc,
             $styleSrcElem,
-            "style-src-attr 'self'{$nonceSource}",
+            "style-src-attr 'self' 'unsafe-inline'",
             $fontSrc,
             "img-src 'self' data: https: blob:",
             $connectSrc,
