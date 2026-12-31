@@ -45,12 +45,12 @@ const SectionTable = ({
       <table className="min-w-full">
         <thead className="border-b border-slate-100 bg-slate-50/70">
           <tr className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-            <th className="w-16 px-4 py-3 text-left">#</th>
-            <th className="px-4 py-3 text-left">Section</th>
-            <th className="px-4 py-3 text-left">Component</th>
-            <th className="px-4 py-3 text-left">Status</th>
-            <th className="px-4 py-3 text-left">{showTrashed ? 'Deleted At' : 'Type'}</th>
-            <th className="px-4 py-3 text-left">Actions</th>
+            <th className="w-16 px-4 py-3.5 text-left">#</th>
+            <th className="px-4 py-3.5 text-left">Section</th>
+            <th className="px-4 py-3.5 text-left">Component</th>
+            <th className="px-4 py-3.5 text-left">Status</th>
+            <th className="px-4 py-3.5 text-left">{showTrashed ? 'Deleted At' : 'Type'}</th>
+            <th className="px-4 py-3.5 text-right">Actions</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100 bg-white">

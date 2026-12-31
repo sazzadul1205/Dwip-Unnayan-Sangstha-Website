@@ -91,30 +91,13 @@ class SectionController extends Controller
                 ->orderBy('display_order')
                 ->get();
 
-            $customSectionData = CustomSectionData::where('page_slug', $page->slug)
-                ->get()
-                ->keyBy('section_key');
-
-            $sharedData = SharedData::whereIn('type', $sectionConfigs->pluck('section_key'))
-                ->get()
-                ->keyBy('type');
-
-            $sections = [];
-
-            foreach ($sectionConfigs as $config) {
-                $section = $config->toArray();
-                try {
-                    $section['data'] = $this->loadSectionData($config, $customSectionData, $sharedData);
-                } catch (\Exception $e) {
-                    Log::error('Failed to load data for section: '.$config->section_key, [
-                        'error' => $e->getMessage(),
-                        'data_table' => $config->data_table,
-                    ]);
-                    $section['data'] = null;
-                    $section['data_error'] = 'Failed to load data: '.$e->getMessage();
-                }
-                $sections[] = $section;
-            }
+            $sections = $sectionConfigs->map(function ($config) {
+                return $config->only([
+                    'id', 'page_slug', 'section_key', 'component', 'data_table',
+                    'data_key', 'custom_props', 'is_enabled', 'is_fixed_section',
+                    'display_order', 'created_at', 'updated_at',
+                ]);
+            })->values()->all();
 
             $trashedSections = SectionConfig::onlyTrashed()
                 ->where('page_slug', $page->slug)
@@ -154,6 +137,51 @@ class SectionController extends Controller
                 'trashedCount' => 0,
                 'flash' => ['error' => 'Failed to load sections: '.$e->getMessage()],
             ]);
+        }
+    }
+
+    /**
+     * Get a single section with its full data payload (lazy-loaded on edit).
+     */
+    public function show(int $id): JsonResponse
+    {
+        $user = $this->getAuthUser();
+
+        if (! $user->hasPermission('sections.view')) {
+            return response()->json(['error' => 'Unauthorized'], 403);
+        }
+
+        try {
+            $sectionConfig = SectionConfig::withTrashed()->findOrFail($id);
+
+            $customSectionData = CustomSectionData::where('page_slug', $sectionConfig->page_slug)
+                ->get()
+                ->keyBy('section_key');
+
+            $sharedData = SharedData::whereIn('type', [$sectionConfig->section_key])
+                ->get()
+                ->keyBy('type');
+
+            $section = $sectionConfig->toArray();
+            try {
+                $section['data'] = $this->loadSectionData($sectionConfig, $customSectionData, $sharedData);
+            } catch (\Exception $e) {
+                Log::error('Failed to load data for section: '.$sectionConfig->section_key, [
+                    'error' => $e->getMessage(),
+                    'data_table' => $sectionConfig->data_table,
+                ]);
+                $section['data'] = null;
+                $section['data_error'] = 'Failed to load data: '.$e->getMessage();
+            }
+
+            return response()->json(['success' => true, 'section' => $section]);
+        } catch (\Exception $e) {
+            Log::error('Failed to load section: '.$e->getMessage(), [
+                'section_id' => $id,
+                'trace' => $e->getTraceAsString(),
+            ]);
+
+            return response()->json(['error' => 'Failed to load section: '.$e->getMessage()], 500);
         }
     }
 

@@ -65,7 +65,7 @@ const inputBase =
 const inputIdle = 'border-slate-200 hover:border-slate-300 focus:border-blue-500 focus:ring-4 focus:ring-blue-100/60';
 const inputError = 'border-red-300 focus:border-red-400 focus:ring-4 focus:ring-red-100/60';
 
-const SectionEditModal = ({ isOpen, onClose, section, onSuccess }) => {
+const SectionEditModal = ({ isOpen, onClose, section, onSuccess, isLoading = false }) => {
   const [activeTab, setActiveTab] = useState('basic');
   const [formData, setFormData] = useState({
     section_key: '', component: '', data_table: '', data_key: '',
@@ -133,7 +133,70 @@ const SectionEditModal = ({ isOpen, onClose, section, onSuccess }) => {
     }, {});
   }, [formData.custom_props, section?.component]);
 
-  if (!isOpen || !section) return null;
+  if (!isOpen) return null;
+
+  // Skeleton while fetching full section data
+  if (isLoading && !section) {
+    return (
+      <div
+        className="fixed inset-0 z-50 flex items-stretch justify-center bg-slate-900/40 backdrop-blur-sm sm:items-center sm:p-4"
+        onClick={(e) => { if (e.target === e.currentTarget) handleClose(); }}
+        role="dialog"
+        aria-modal="true"
+      >
+        <div className="flex max-h-screen w-full flex-col overflow-hidden bg-white shadow-2xl sm:max-h-[92vh] sm:max-w-3xl sm:rounded-2xl">
+          <header className="flex shrink-0 items-start gap-3 border-b border-slate-200 bg-slate-50/80 px-4 py-4 sm:px-5">
+            <div className="shrink-0 rounded-xl bg-blue-50 p-2.5 text-blue-600 ring-1 ring-blue-100">
+              <FaEdit size={16} />
+            </div>
+            <div className="min-w-0 flex-1">
+              <h2 className="truncate text-base font-semibold text-slate-800">Loading Section…</h2>
+            </div>
+            <button
+              type="button"
+              onClick={handleClose}
+              disabled={isSubmitting}
+              className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 disabled:opacity-50"
+              aria-label="Close"
+            >
+              <FaTimes size={18} />
+            </button>
+          </header>
+          <div className="flex-1 overflow-y-auto p-6">
+            <div className="space-y-4">
+              <div className="h-4 bg-slate-200 rounded w-3/4 animate-pulse" />
+              <div className="h-4 bg-slate-200 rounded w-1/2 animate-pulse" />
+              <div className="h-32 bg-slate-100 rounded-lg animate-pulse" />
+              <div className="space-y-2">
+                <div className="h-4 bg-slate-200 rounded w-2/3 animate-pulse" />
+                <div className="h-4 bg-slate-200 rounded w-1/3 animate-pulse" />
+                <div className="h-4 bg-slate-200 rounded w-1/2 animate-pulse" />
+                <div className="h-4 bg-slate-200 rounded w-full animate-pulse" />
+              </div>
+              <div className="h-32 bg-slate-100 rounded-lg animate-pulse" />
+            </div>
+          </div>
+          <footer className="flex shrink-0 items-center justify-end gap-2 border-t border-slate-200 bg-slate-50/80 px-4 py-3 sm:px-5">
+            <button
+              type="button"
+              onClick={handleClose}
+              disabled
+              className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 cursor-not-allowed opacity-60"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled
+              className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white cursor-not-allowed opacity-60"
+            >
+              <FaSpinner className="animate-spin" size={12} /> Loading…
+            </button>
+          </footer>
+        </div>
+      </div>
+    );
+  }
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;

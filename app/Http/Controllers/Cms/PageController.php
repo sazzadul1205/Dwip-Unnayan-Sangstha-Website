@@ -190,6 +190,38 @@ class PageController extends Controller
     }
 
     /**
+     * Get a single page with its full data payload (lazy-loaded on edit).
+     */
+    public function show(int $id): \Illuminate\Http\JsonResponse
+    {
+        $user = $this->getAuthUser();
+
+        if (! $user->hasPermission('pages.view')) {
+            return response()->json(['error' => 'Unauthorized'], 403);
+        }
+
+        try {
+            $page = Page::withTrashed()->findOrFail($id);
+
+            return response()->json([
+                'success' => true,
+                'page' => $page->only([
+                    'id', 'slug', 'name', 'title', 'description',
+                    'is_active', 'created_at', 'updated_at',
+                    'deleted_at',
+                ]),
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Failed to load page: '.$e->getMessage(), [
+                'page_id' => $id,
+                'trace' => $e->getTraceAsString(),
+            ]);
+
+            return response()->json(['error' => 'Failed to load page: '.$e->getMessage()], 500);
+        }
+    }
+
+    /**
      * Store a new page – with rate limiting.
      */
     public function store(Request $request): RedirectResponse
@@ -272,9 +304,9 @@ class PageController extends Controller
         try {
             $page = Page::withTrashed()->findOrFail($id);
 
-            // Prevent deactivating protected pages
-            if ($this->isProtected($page) && $request->has('is_active') && ! $request->boolean('is_active')) {
-                return back()->with('error', 'Cannot deactivate a protected page.');
+            // Prevent deactivating the home page
+            if ($page->slug === 'home' && $request->has('is_active') && ! $request->boolean('is_active')) {
+                return back()->with('error', 'Cannot deactivate the home page.');
             }
 
             $validated = $request->validate([
@@ -364,8 +396,8 @@ class PageController extends Controller
         try {
             $page = Page::findOrFail($id);
 
-            if ($this->isProtected($page)) {
-                return back()->with('error', 'Cannot deactivate a protected page.');
+            if ($page->slug === 'home') {
+                return back()->with('error', 'Cannot deactivate the home page.');
             }
 
             $page->is_active = ! $page->is_active;

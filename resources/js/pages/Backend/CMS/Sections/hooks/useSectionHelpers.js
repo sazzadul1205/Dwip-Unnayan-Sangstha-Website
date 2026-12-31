@@ -14,6 +14,7 @@ export const useSectionHelpers = (initialSections, pageId) => {
   const [isSaving, setIsSaving] = useState(false);
   const [editingSection, setEditingSection] = useState(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [fetchingSectionId, setFetchingSectionId] = useState(null);
   const [error, setError] = useState(null);
 
   // Drag state for visual feedback
@@ -80,9 +81,30 @@ export const useSectionHelpers = (initialSections, pageId) => {
     }
   }, []);
 
-  const handleEditClick = useCallback((section) => {
-    setEditingSection(section);
+  const handleEditClick = useCallback(async (section) => {
+    setFetchingSectionId(section.id);
+    setEditingSection(null);
     setIsEditModalOpen(true);
+
+    try {
+      const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
+      const response = await fetch(route('backend.cms.sections.show', { id: section.id }), {
+        headers: {
+          'Accept': 'application/json',
+          'X-CSRF-TOKEN': csrfToken,
+          'X-Requested-With': 'XMLHttpRequest',
+        },
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const data = await response.json();
+      if (!data.success) throw new Error(data.message || 'Failed to load section');
+      setEditingSection(data.section);
+    } catch (err) {
+      showToast('error', 'Load Failed', err.message || 'Failed to load section data.', 4000);
+      setIsEditModalOpen(false);
+    } finally {
+      setFetchingSectionId(null);
+    }
   }, []);
 
   const handleEditClose = useCallback(() => {
@@ -299,6 +321,7 @@ export const useSectionHelpers = (initialSections, pageId) => {
     editingSection,
     isEditModalOpen,
     error,
+    fetchingSectionId,
     draggedIndex,
     dragOverIndex,
     toggleExpand,
