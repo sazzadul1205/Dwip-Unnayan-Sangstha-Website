@@ -39,6 +39,7 @@ import { Can } from '../../../components/Auth/Can';
 
 // SweetAlert2
 import Swal from '@/lib/swal';
+import { getCspNonce } from '../../../utils/cspStyles';
 
 export default function UsersIndex({ users: initialUsers, filters: initialFilters = {}, roles }) {
   // Check if there are any users with flash messages
@@ -1170,7 +1171,7 @@ export default function UsersIndex({ users: initialUsers, filters: initialFilter
         }}
       />
 
-      <style>{`
+      <style nonce={getCspNonce()}>{`
         @keyframes fade-in {
           from { opacity: 0; transform: translateY(10px); }
           to { opacity: 1; transform: translateY(0); }

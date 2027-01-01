@@ -9,6 +9,7 @@ use App\Models\ApplicantProfile;
 use App\Models\EducationHistory;
 use App\Models\JobHistory;
 use App\Models\User;
+use App\Services\CmsImageService;
 use App\Services\SimpleLogger;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -241,10 +242,11 @@ class ApplicantProfileController extends Controller
         if ($request->hasFile('photo')) {
             $this->checkRateLimit('photo_upload', $user->id, 5);
 
-            if ($applicantProfile->photo_path) {
-                Storage::disk('public')->delete($applicantProfile->photo_path);
-            }
+            $oldPhotoPath = $applicantProfile->photo_path;
             $profileData['photo_path'] = $this->handlePhotoUpload($request->file('photo'));
+            if ($oldPhotoPath && $oldPhotoPath !== $profileData['photo_path']) {
+                Storage::disk('public')->delete($oldPhotoPath);
+            }
             RateLimiter::clear($this->getThrottleKey('photo_upload', $user->id));
         }
 
@@ -1023,11 +1025,20 @@ class ApplicantProfileController extends Controller
 
     private function handlePhotoUpload(UploadedFile $photo): string
     {
-        $filename = date('Ymd').'_'.Str::uuid().'.'.$photo->getClientOriginalExtension();
-        $path = 'profile_photos/'.$filename;
-        Storage::disk('public')->put($path, file_get_contents($photo));
+        try {
+            $stored = app(CmsImageService::class)->storeUploadedImage(
+                $photo,
+                'profile_photos',
+                $this->maxPhotoSize * 1024,
+                true
+            );
 
-        return $path;
+            return $stored['path'];
+        } catch (\InvalidArgumentException $e) {
+            throw ValidationException::withMessages([
+                'photo' => $e->getMessage(),
+            ]);
+        }
     }
 
     private function storeCvFile(UploadedFile $file, int $profileId): string

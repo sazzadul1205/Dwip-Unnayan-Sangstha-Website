@@ -21,6 +21,7 @@ Route::prefix('cms')->name('cms.')->group(function () {
     // Page Management
     Route::prefix('pages')->name('pages.')->group(function () {
         Route::get('/', [CmsPageController::class, 'index'])->name('index');
+        Route::get('/{id}', [CmsPageController::class, 'show'])->name('show');
         Route::post('/store', [CmsPageController::class, 'store'])->name('store');
         Route::put('/update/{id}', [CmsPageController::class, 'update'])->name('update');
         Route::post('/toggle-status/{id}', [CmsPageController::class, 'toggleStatus'])->name('toggle-status');
@@ -32,12 +33,13 @@ Route::prefix('cms')->name('cms.')->group(function () {
     // Section Management
     Route::prefix('sections')->name('sections.')->group(function () {
         Route::get('/page/{pageId}', [CmsSectionController::class, 'index'])->name('page.sections');
+        Route::get('/{id}', [CmsSectionController::class, 'show'])->name('show');
         Route::post('/', [CmsSectionController::class, 'store'])->name('store');
         Route::post('/{pageId}/update-order', [CmsSectionController::class, 'updateOrder'])->name('update-order');
-        Route::put('/update/{section}', [CmsSectionController::class, 'update'])->name('update');
-        Route::delete('/{section}', [CmsSectionController::class, 'destroy'])->name('destroy');
-        Route::post('/{section}/restore', [CmsSectionController::class, 'restore'])->name('restore');
-        Route::delete('/{section}/force-delete', [CmsSectionController::class, 'forceDelete'])->name('force-delete');
+        Route::put('/update/{id}', [CmsSectionController::class, 'update'])->name('update');
+        Route::delete('/{id}', [CmsSectionController::class, 'destroy'])->name('destroy');
+        Route::post('/{id}/restore', [CmsSectionController::class, 'restore'])->name('restore');
+        Route::delete('/{id}/force-delete', [CmsSectionController::class, 'forceDelete'])->name('force-delete');
         Route::get('/about-content-options', [CmsSectionController::class, 'getAboutContentOptions'])->name('about-content-options');
     });
 

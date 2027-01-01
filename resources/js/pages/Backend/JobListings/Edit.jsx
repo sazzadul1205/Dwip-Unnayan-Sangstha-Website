@@ -27,6 +27,7 @@ import { CompensationStep } from '../../../components/JobListingSteps/Compensati
 
 // SweetAlert
 import Swal from '@/lib/swal';
+import { getCspNonce } from '../../../utils/cspStyles';
 
 export default function Edit({ jobListing, categories, locations }) {
   // ALL HOOKS MUST BE CALLED BEFORE ANY CONDITIONAL RETURNS
@@ -556,7 +557,7 @@ export default function Edit({ jobListing, categories, locations }) {
         </div>
       </div>
 
-      <style>{`
+      <style nonce={getCspNonce()}>{`
         @media (min-width: 480px) {
           .xs\\:inline {
             display: inline !important;

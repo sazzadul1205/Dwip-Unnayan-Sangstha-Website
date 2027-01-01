@@ -42,6 +42,7 @@ import {
 
 // SweetAlert
 import Swal from '@/lib/swal';
+import { getCspNonce } from '../../../utils/cspStyles';
 
 // ============================================
 // SKELETON LOADING COMPONENTS - ENHANCED
@@ -1236,7 +1237,7 @@ export default function PublicJobListingsIndex({
         </div>
       </div>
 
-      <style>{`
+      <style nonce={getCspNonce()}>{`
         /* Shimmer animation */
         @keyframes shimmer {
           0% {

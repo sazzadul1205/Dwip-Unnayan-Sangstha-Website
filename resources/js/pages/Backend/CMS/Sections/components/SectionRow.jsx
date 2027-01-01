@@ -96,7 +96,7 @@ const SectionRow = ({
             : isPublications ? 'before:bg-indigo-400'
               : 'before:bg-slate-200';
 
-  let rowClasses = `group relative transition-colors before:absolute before:inset-y-0 before:left-0 before:w-1 before:content-[''] ${accent} ${isTrashed ? 'bg-red-50/30 hover:bg-red-50/50' : 'hover:bg-slate-50/70'
+  let rowClasses = `group transition-colors ${isTrashed ? 'bg-red-50/30 hover:bg-red-50/50' : 'hover:bg-slate-50/70'
     } ${isReordering ? 'opacity-75' : ''}`;
   if (isDragging) rowClasses += ' opacity-60 shadow-lg ring-2 ring-blue-400 z-10 relative';
   if (isDragOver) rowClasses += ' border-t-2 border-blue-500 bg-blue-50/60';
@@ -122,7 +122,7 @@ const SectionRow = ({
     }).then((r) => {
       if (!r.isConfirmed) return;
       setIsDeleting(true);
-      router.delete(route('backend.cms.sections.destroy', { section: section.id }), {
+      router.delete(route('backend.cms.sections.destroy', { id: section.id }), {
         preserveScroll: true, preserveState: true,
         onSuccess: () => {
           setIsDeleting(false);
@@ -152,7 +152,7 @@ const SectionRow = ({
     }).then((r) => {
       if (!r.isConfirmed) return;
       setIsDeleting(true);
-      router.post(route('backend.cms.sections.restore', { section: section.id }), {}, {
+      router.post(route('backend.cms.sections.restore', { id: section.id }), {}, {
         preserveScroll: true, preserveState: true,
         onSuccess: () => {
           setIsDeleting(false);
@@ -186,7 +186,7 @@ const SectionRow = ({
     }).then((r) => {
       if (!r.isConfirmed) return;
       setIsDeleting(true);
-      router.delete(route('backend.cms.sections.force-delete', { section: section.id }), {
+      router.delete(route('backend.cms.sections.force-delete', { id: section.id }), {
         preserveScroll: true, preserveState: true,
         onSuccess: () => {
           setIsDeleting(false);
@@ -204,11 +204,14 @@ const SectionRow = ({
   // ---------- TRASHED ROW ----------
   if (isTrashed) {
     return (
-      <tr className="group relative bg-red-50/30 transition-colors before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-red-400 before:content-[''] hover:bg-red-50/50">
-        <td className="px-4 py-3.5 text-sm text-slate-400">
+      <tr className="group bg-red-50/30 transition-colors hover:bg-red-50/50">
+        {/* # */}
+        <td className="relative px-4 py-3.5 align-top text-sm text-slate-400 before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-red-400 before:content-['']">
           <span className="font-mono tabular-nums">#{index + 1}</span>
         </td>
-        <td className="px-4 py-3.5">
+
+        {/* Section */}
+        <td className="px-4 py-3.5 align-top">
           <div className="flex items-start gap-3">
             <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-red-50 text-red-500 ring-1 ring-red-200">
               <FaTrash size={12} />
@@ -221,21 +224,29 @@ const SectionRow = ({
             </div>
           </div>
         </td>
-        <td className="px-4 py-3.5">
+
+        {/* Component */}
+        <td className="px-4 py-3.5 align-top">
           <span className="text-sm text-slate-600">{getComponentLabel(section.component)}</span>
           <div className="text-xs font-mono text-slate-400">{section.component}</div>
         </td>
-        <td className="px-4 py-3.5">
+
+        {/* Status */}
+        <td className="px-4 py-3.5 align-top">
           <div className="flex items-center gap-2 text-sm text-slate-600">
             <FaDatabase size={11} className="text-slate-400" />
             {getDataTableLabel(section.data_table)}
           </div>
         </td>
-        <td className="px-4 py-3.5">
+
+        {/* Type / Deleted At */}
+        <td className="px-4 py-3.5 align-top">
           <Pill label="Deleted" tone="slate" />
         </td>
-        <td className="px-4 py-3.5">
-          <div className="flex items-center gap-0.5">
+
+        {/* Actions */}
+        <td className="px-4 py-3.5 align-top">
+          <div className="flex items-center justify-end gap-0.5">
             <Can permission="sections.restore">
               <button
                 type="button"
@@ -286,7 +297,7 @@ const SectionRow = ({
         onDrop={(e) => onDrop(e, index)}
       >
         {/* Index */}
-        <td className="px-4 py-3.5">
+        <td className={`relative px-4 py-3.5 align-top before:absolute before:inset-y-0 before:left-0 before:w-1 before:content-[''] ${accent}`}>
           <div className="flex items-center gap-1.5">
             {isMovable ? (
               <span
@@ -296,16 +307,16 @@ const SectionRow = ({
                 <FaGripVertical size={12} />
               </span>
             ) : (
-              <span className="w-5" />
+              <span className="inline-block w-5" />
             )}
-            <span className="w-6 text-center text-sm font-mono tabular-nums text-slate-400">
+            <span className="text-sm font-mono tabular-nums text-slate-400">
               {index + 1}
             </span>
           </div>
         </td>
 
         {/* Section Key + Pills */}
-        <td className="px-4 py-3.5">
+        <td className="px-4 py-3.5 align-top">
           <div className="flex items-start gap-3">
             <div className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md ring-1 ${section.is_enabled
                 ? 'bg-blue-50 text-blue-600 ring-blue-100'
@@ -332,13 +343,13 @@ const SectionRow = ({
         </td>
 
         {/* Component */}
-        <td className="px-4 py-3.5">
+        <td className="px-4 py-3.5 align-top">
           <span className="text-sm font-medium text-slate-700">{getComponentLabel(section.component)}</span>
           <div className="text-xs font-mono text-slate-400">{section.component}</div>
         </td>
 
         {/* Status */}
-        <td className="px-4 py-3.5">
+        <td className="px-4 py-3.5 align-top">
           <span
             className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium ring-1 ${section.is_enabled
                 ? 'bg-emerald-50 text-emerald-700 ring-emerald-200'
@@ -351,7 +362,7 @@ const SectionRow = ({
         </td>
 
         {/* Type */}
-        <td className="px-4 py-3.5">
+        <td className="px-4 py-3.5 align-top">
           <span className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium ring-1 ${typeInfo.color}`}>
             <span aria-hidden>{typeInfo.icon}</span>
             {typeInfo.label}
@@ -359,8 +370,8 @@ const SectionRow = ({
         </td>
 
         {/* Actions */}
-        <td className="px-4 py-3.5">
-          <div className="flex items-center gap-0.5 opacity-70 transition group-hover:opacity-100">
+        <td className="px-4 py-3.5 align-top">
+          <div className="flex items-center justify-end gap-0.5 opacity-70 transition group-hover:opacity-100">
             <Can permission="sections.update_order">
               <button
                 type="button"

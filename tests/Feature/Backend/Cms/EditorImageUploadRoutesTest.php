@@ -1,8 +1,9 @@
 <?php
 
 use Illuminate\Support\Facades\Storage;
+use Tests\Support\RouteTestHelpers;
 
-uses(Tests\Support\RouteTestHelpers::class);
+uses(RouteTestHelpers::class);
 
 /**
  * Valid 1x1 transparent PNG bytes.
@@ -27,6 +28,10 @@ describe('Editor Image Upload Routes', function () {
 
         // Host-relative URL so saved HTML survives a domain change.
         expect($response->json('url'))->toStartWith('/storage/editor-images/');
+
+        if (extension_loaded('gd') && function_exists('imagewebp')) {
+            expect($response->json('url'))->toEndWith('.webp');
+        }
 
         $url = $response->json('url');
         $relativePath = str_replace('/storage/', '', $url);

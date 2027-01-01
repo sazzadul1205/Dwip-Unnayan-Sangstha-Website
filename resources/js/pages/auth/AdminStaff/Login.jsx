@@ -21,6 +21,7 @@ import {
   ChevronUp, ChevronDown, ShieldCheck, Building2, ArrowLeft,
   Sparkles, Users, Briefcase, BarChart3, UserCheck, Zap,
 } from 'lucide-react';
+import { getCspNonce } from '../../../utils/cspStyles';
 
 export default function AdminLogin({ status, canResetPassword }) {
   // ---------------------------------------------------------------------------
@@ -535,7 +536,7 @@ export default function AdminLogin({ status, canResetPassword }) {
       </div>
 
       {/* Page-scoped keyframes for the demo card fade-in */}
-      <style>{`
+      <style nonce={getCspNonce()}>{`
         @keyframes fade-in {
           from { opacity: 0; transform: translateY(8px); }
           to   { opacity: 1; transform: translateY(0); }

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use Illuminate\Filesystem\Filesystem;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -90,7 +91,49 @@ class CmsImageService
             throw new InvalidArgumentException('Failed to decode base64 image data.');
         }
 
+        return $this->storeDecodedImage($decoded, $directory, $maxBytes, $optimize);
+    }
+
+    /**
+     * Validate, convert to WebP, and store a multipart uploaded raster image on the public disk.
+     *
+     * @return array{path: string, url: string, size: int, original_size: int, mime_type: string, extension: string}
+     *
+     * @throws InvalidArgumentException When the payload is malformed, oversized, or not an allowed raster image.
+     * @throws RuntimeException When the file cannot be written to disk.
+     */
+    public function storeUploadedImage(
+        UploadedFile $file,
+        string $directory,
+        int $maxBytes = self::DEFAULT_MAX_BYTES,
+        bool $optimize = true,
+        ?string $customBasename = null
+    ): array {
+        $bytes = $file->get();
+        if (! is_string($bytes) || $bytes === '') {
+            throw new InvalidArgumentException('Uploaded image file is empty or unreadable.');
+        }
+
+        return $this->storeDecodedImage($bytes, $directory, $maxBytes, $optimize, $customBasename);
+    }
+
+    /**
+     * Shared storage pipeline for decoded base64 and UploadedFile raster image bytes.
+     *
+     * @return array{path: string, url: string, size: int, original_size: int, mime_type: string, extension: string}
+     */
+    private function storeDecodedImage(
+        string $decoded,
+        string $directory,
+        int $maxBytes,
+        bool $optimize,
+        ?string $customBasename = null
+    ): array {
         $originalSize = strlen($decoded);
+        if ($originalSize === 0) {
+            throw new InvalidArgumentException('Image payload is empty.');
+        }
+
         if ($originalSize > $maxBytes) {
             $maxMb = round($maxBytes / 1024 / 1024, 1);
             throw new InvalidArgumentException("Image too large. Maximum size is {$maxMb}MB.");
@@ -116,7 +159,12 @@ class CmsImageService
             throw new RuntimeException('The server image folder is not writable.');
         }
 
-        $filename = date('Ymd').'_'.Str::uuid().'.'.$extension;
+        $safeBasename = $customBasename !== null
+            ? trim(preg_replace('/[^a-zA-Z0-9_-]+/', '-', $customBasename) ?? '', '-')
+            : '';
+        $filename = $safeBasename !== ''
+            ? $safeBasename.'.'.$extension
+            : date('Ymd').'_'.Str::uuid().'.'.$extension;
         $path = $safeDirectory.'/'.$filename;
 
         if (! $disk->put($path, $content)) {
@@ -125,6 +173,12 @@ class CmsImageService
 
         if (! $disk->exists($path)) {
             throw new RuntimeException('The uploaded image is missing after write.');
+        }
+
+        try {
+            app(ImagePreviewService::class)->warmPreviews($path);
+        } catch (\Throwable $e) {
+            Log::warning('Failed to warm progressive image previews: '.$e->getMessage(), ['path' => $path]);
         }
 
         return [
@@ -266,55 +320,112 @@ class CmsImageService
     }
 
     /**
-     * Optimize raster images using Intervention/Image v3 + GD.
-     * Always keeps the filename extension in sync with the encoded bytes.
+     * Encode supported raster image bytes to WebP, resizing down to `$maxWidth`.
+     * Uses Intervention/Image v3 when available and falls back seamlessly to pure PHP GD
+     * so shared-hosting deployments without `intervention/image` in vendor/ still convert to WebP.
+     */
+    public function encodeToWebp(string $bytes, int $maxWidth = 1920, int $quality = 85): ?string
+    {
+        if (! extension_loaded('gd') || ! function_exists('imagewebp')) {
+            return null;
+        }
+
+        if (class_exists(ImageManager::class) && class_exists(GdDriver::class)) {
+            try {
+                $manager = new ImageManager(new GdDriver);
+                $image = $manager->read($bytes);
+
+                if ($maxWidth > 0 && $image->width() > $maxWidth) {
+                    $image->scaleDown(width: $maxWidth);
+                }
+
+                $encoded = (string) $image->toWebp(quality: $quality);
+                if ($encoded !== '') {
+                    return $encoded;
+                }
+            } catch (\Throwable $e) {
+                Log::warning('Intervention WebP encode failed, falling back to pure GD: '.$e->getMessage());
+            }
+        }
+
+        return $this->encodeWebpWithGd($bytes, $maxWidth, $quality);
+    }
+
+    /**
+     * Pure PHP GD WebP encoder with palette-to-truecolor conversion and alpha preservation.
+     */
+    private function encodeWebpWithGd(string $bytes, int $maxWidth = 1920, int $quality = 85): ?string
+    {
+        if (! extension_loaded('gd') || ! function_exists('imagewebp') || ! function_exists('imagecreatefromstring')) {
+            return null;
+        }
+
+        $gd = @imagecreatefromstring($bytes);
+        if ($gd === false) {
+            return null;
+        }
+
+        if (! imageistruecolor($gd) && function_exists('imagepalettetotruecolor')) {
+            imagepalettetotruecolor($gd);
+        }
+
+        if ($maxWidth > 0 && imagesx($gd) > $maxWidth) {
+            $scaled = imagescale($gd, $maxWidth);
+            unset($gd);
+
+            if ($scaled === false) {
+                return null;
+            }
+
+            $gd = $scaled;
+        }
+
+        imagealphablending($gd, false);
+        imagesavealpha($gd, true);
+
+        ob_start();
+        $ok = imagewebp($gd, null, $quality);
+        $encoded = ob_get_clean();
+        unset($gd);
+
+        if ($ok && is_string($encoded) && $encoded !== '') {
+            return $encoded;
+        }
+
+        return null;
+    }
+
+    /**
+     * Optimize and convert supported raster images to WebP (Intervention/Image v3 with pure GD fallback).
+     * Preserves `.ico` favicons and animated GIFs, and always keeps the filename extension in sync with encoded bytes.
      *
      * @return array{0: string, 1: string, 2: string} [bytes, mime, extension]
      */
     private function optimize(string $bytes, string $mimeType, string $extension): array
     {
-        if (in_array($extension, ['gif', 'ico', 'webp'], true)) {
+        if ($extension === 'ico') {
             return [$bytes, $mimeType, $extension];
         }
 
-        if (! extension_loaded('gd') || ! function_exists('gd_info')) {
+        if ($extension === 'gif' && $this->isAnimatedGif($bytes)) {
             return [$bytes, $mimeType, $extension];
         }
 
-        if (! class_exists(ImageManager::class) || ! class_exists(GdDriver::class)) {
+        if (! extension_loaded('gd') || ! function_exists('imagewebp')) {
             return [$bytes, $mimeType, $extension];
         }
 
         try {
-            $manager = new ImageManager(new GdDriver);
-            $image = $manager->read($bytes);
-
-            if ($image->width() > 1920) {
-                $image->scaleDown(width: 1920);
-            }
-
-            $convertToWebp = $extension === 'jpg'
-                || ($extension === 'png' && ! $this->hasTransparency($image));
-
-            if ($convertToWebp) {
-                $encoded = (string) $image->toWebp(quality: 85);
-                if ($encoded !== '' && strlen($encoded) < strlen($bytes)) {
-                    return [$encoded, 'image/webp', 'webp'];
+            if ($extension === 'webp') {
+                $info = @getimagesizefromstring($bytes);
+                if (is_array($info) && ($info[0] ?? 0) <= 1920) {
+                    return [$bytes, 'image/webp', 'webp'];
                 }
             }
 
-            if ($extension === 'jpg') {
-                $encoded = (string) $image->toJpeg(quality: 85);
-                if ($encoded !== '' && strlen($encoded) < strlen($bytes)) {
-                    return [$encoded, 'image/jpeg', 'jpg'];
-                }
-            }
-
-            if ($extension === 'png') {
-                $encoded = (string) $image->toPng();
-                if ($encoded !== '' && strlen($encoded) < strlen($bytes)) {
-                    return [$encoded, 'image/png', 'png'];
-                }
+            $encoded = $this->encodeToWebp($bytes, 1920, 85);
+            if ($encoded !== null && $encoded !== '') {
+                return [$encoded, 'image/webp', 'webp'];
             }
 
             return [$bytes, $mimeType, $extension];
@@ -326,33 +437,13 @@ class CmsImageService
     }
 
     /**
-     * Sample corners and center pixels to detect PNG alpha transparency.
+     * Detect multi-frame animated GIFs by counting graphic control extension blocks.
      */
-    private function hasTransparency(object $image): bool
+    private function isAnimatedGif(string $bytes): bool
     {
-        try {
-            $width = max(1, (int) $image->width());
-            $height = max(1, (int) $image->height());
+        $matches = preg_match_all('#\x00\x21\xF9\x04.{4}\x00[\x2C\x21]#s', $bytes);
 
-            $points = [
-                [0, 0],
-                [$width - 1, 0],
-                [0, $height - 1],
-                [$width - 1, $height - 1],
-                [(int) ($width / 2), (int) ($height / 2)],
-            ];
-
-            foreach ($points as [$x, $y]) {
-                $color = $image->pickColor($x, $y);
-                if (method_exists($color, 'isTransparent') && $color->isTransparent()) {
-                    return true;
-                }
-            }
-
-            return false;
-        } catch (\Throwable) {
-            return false;
-        }
+        return is_int($matches) && $matches > 1;
     }
 
     /**

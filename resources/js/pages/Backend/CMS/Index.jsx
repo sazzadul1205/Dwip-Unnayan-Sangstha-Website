@@ -7,7 +7,7 @@ import AuthenticatedLayout from '../../../layouts/AuthenticatedLayout';
 
 import {
   FaPlus, FaEdit, FaTrash, FaUndo, FaSpinner, FaLock, FaSync,
-  FaExclamationCircle, FaSave, FaCalendarAlt, FaToggleOn, FaToggleOff,
+  FaExclamationCircle, FaSave, FaToggleOn, FaToggleOff,
   FaHashtag, FaCheckCircle, FaShieldAlt, FaSearch, FaTimes,
   FaRegListAlt,
 } from 'react-icons/fa';
@@ -86,6 +86,7 @@ export default function Index({ items, protectedPages = [] }) {
   const [formData, setFormData] = useState({});
   const [showModal, setShowModal] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
+  const [fetchingPageId, setFetchingPageId] = useState(null);
   const [loading, setLoading] = useState(false);
   const [toggling, setToggling] = useState(null);
   const [isRestoring, setIsRestoring] = useState(false);
@@ -134,17 +135,50 @@ export default function Index({ items, protectedPages = [] }) {
   };
 
   // ─── Modal ───
-  const openModal = (item = null) => {
+  const openModal = async (item = null) => {
     setValidationErrors({});
-    setEditingItem(item);
     setFormData(item ? { ...item } : getFields());
-    setShowModal(true);
+
+    if (item) {
+      setFetchingPageId(item.id);
+      setEditingItem(null);
+      setShowModal(true);
+
+      try {
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
+        const response = await fetch(route('backend.cms.pages.show', { id: item.id }), {
+          headers: {
+            'Accept': 'application/json',
+            'X-CSRF-TOKEN': csrfToken,
+            'X-Requested-With': 'XMLHttpRequest',
+          },
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const data = await response.json();
+        if (!data.success) throw new Error(data.message || 'Failed to load page');
+        setEditingItem(data.page);
+        setFormData({ ...data.page });
+      } catch (err) {
+        Swal.fire({
+          icon: 'error', title: 'Load Failed',
+          text: err.message || 'Failed to load page data.',
+          confirmButtonColor: '#3b82f6',
+        });
+        setIsRestoring(false);
+      } finally {
+        setFetchingPageId(null);
+      }
+    } else {
+      setEditingItem(null);
+      setShowModal(true);
+    }
   };
   const closeModal = () => {
     setShowModal(false);
     setEditingItem(null);
     setFormData({});
     setValidationErrors({});
+    setFetchingPageId(null);
   };
 
   // ─── CRUD ───
@@ -198,10 +232,10 @@ export default function Index({ items, protectedPages = [] }) {
   };
 
   const toggleStatus = (item) => {
-    if (isProtectedPage(item, protectedPages)) {
+    if (item.slug === 'home') {
       Swal.fire({
-        icon: 'info', title: 'Protected page',
-        text: 'This page is system-protected and cannot be deactivated.',
+        icon: 'info', title: 'Home page',
+        text: 'The home page cannot be deactivated.',
         confirmButtonColor: '#3b82f6',
       });
       return;
@@ -217,35 +251,13 @@ export default function Index({ items, protectedPages = [] }) {
     });
   };
 
-  const confirmDelete = (item) => {
-    if (isProtectedPage(item, protectedPages)) {
-      Swal.fire({
-        icon: 'info', title: 'Protected page',
-        text: 'This page is system-protected and cannot be deleted.',
-        confirmButtonColor: '#3b82f6',
-      });
-      return;
-    }
+  const confirmDelete = () => {
     Swal.fire({
-      title: 'Move to trash?',
-      html: `<p class="text-sm text-slate-600">Move "<strong>${item.name || item.slug}</strong>" to trash? You can restore it later.</p>`,
-      icon: 'warning', showCancelButton: true,
-      confirmButtonColor: '#dc2626', cancelButtonColor: '#64748b',
-      confirmButtonText: 'Move to trash', cancelButtonText: 'Cancel',
-      reverseButtons: true,
-      customClass: {
-        popup: 'rounded-xl shadow-2xl',
-        title: 'text-lg font-semibold text-slate-900',
-        htmlContainer: 'text-sm text-slate-600',
-      },
-    }).then((r) => {
-      if (r.isConfirmed) {
-        router.delete(route('backend.cms.pages.destroy', item.id), {
-          preserveScroll: true,
-          onError: () => Swal.fire({ icon: 'error', title: 'Error', text: 'Failed to delete page.', confirmButtonColor: '#3b82f6' }),
-        });
-      }
+      icon: 'info', title: 'Cannot delete',
+      text: 'Pages cannot be deleted. You can deactivate them instead.',
+      confirmButtonColor: '#3b82f6',
     });
+    return;
   };
 
   const confirmForceDelete = (item) => {
@@ -350,6 +362,16 @@ export default function Index({ items, protectedPages = [] }) {
     }
   }, [flash]);
 
+  // ─── Lock body scroll when modal is open ───
+  useEffect(() => {
+    if (showModal) {
+      document.body.style.overflow = 'hidden';
+    }
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [showModal]);
+
   const filteredItems = getFilteredItems();
   const activeCount = items.filter((p) => p.is_active && !p.deleted_at).length;
   const deletedCount = items.filter((p) => p.deleted_at !== null).length;
@@ -447,21 +469,27 @@ export default function Index({ items, protectedPages = [] }) {
         {/* ── Table ──────────────────────────────── */}
         <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
           <div className="overflow-x-auto">
-            <table className="min-w-full">
+            <table className="w-full table-fixed border-collapse">
+              <colgroup>
+                <col />                          {/* Page — flexible */}
+                <col className="w-45" />    {/* Slug */}
+                <col className="w-35" />    {/* Type */}
+                <col className="w-30" />    {/* Status */}
+                <col className="w-37.5" />    {/* Actions */}
+              </colgroup>
               <thead className="border-b border-slate-100 bg-slate-50/70">
                 <tr className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                  <th className="px-4 py-3 text-left">Page</th>
-                  <th className="hidden px-4 py-3 text-left md:table-cell">Slug</th>
-                  <th className="hidden px-4 py-3 text-left lg:table-cell">Type</th>
-                  <th className="px-4 py-3 text-left">Status</th>
-                  <th className="hidden px-4 py-3 text-left sm:table-cell">Created</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
+                  <th className="px-4 py-3.5 pl-5 text-left">Page</th>
+                  <th className="hidden px-4 py-3.5 text-left md:table-cell">Slug</th>
+                  <th className="hidden px-4 py-3.5 text-left lg:table-cell">Type</th>
+                  <th className="px-4 py-3.5 text-left">Status</th>
+                  <th className="px-4 py-3.5 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {filteredItems.length === 0 ? (
                   <tr>
-                    <td colSpan="6" className="px-6 py-16 text-center">
+                    <td colSpan="5" className="px-6 py-16 text-center">
                       <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-slate-100 text-slate-400">
                         <MdOutlineInbox size={26} />
                       </div>
@@ -504,11 +532,11 @@ export default function Index({ items, protectedPages = [] }) {
                     return (
                       <tr
                         key={item.id}
-                        className={`group relative transition-colors before:absolute before:inset-y-0 before:left-0 before:w-1 before:content-[''] ${accent} ${isDeleted ? 'bg-red-50/30 hover:bg-red-50/50' : 'hover:bg-slate-50/70'
+                        className={`group transition-colors ${isDeleted ? 'bg-red-50/30 hover:bg-red-50/50' : 'hover:bg-slate-50/70'
                           }`}
                       >
                         {/* Page */}
-                        <td className="px-4 py-3.5 pl-5">
+                        <td className={`relative px-4 py-3.5 pl-5 align-top before:absolute before:inset-y-0 before:left-0 before:w-1 before:content-[''] ${accent}`}>
                           <div className="flex items-start gap-3">
                             <PageIcon slug={item.slug} />
                             <div className="min-w-0">
@@ -548,19 +576,19 @@ export default function Index({ items, protectedPages = [] }) {
                         </td>
 
                         {/* Slug */}
-                        <td className="hidden px-4 py-3.5 md:table-cell">
-                          <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-mono text-slate-600">
+                        <td className="hidden px-4 py-3.5 align-top md:table-cell">
+                          <code className="inline-block max-w-full truncate rounded bg-slate-100 px-1.5 py-0.5 text-xs font-mono text-slate-600">
                             /{item.slug || '—'}
                           </code>
                         </td>
 
                         {/* Type */}
-                        <td className="hidden px-4 py-3.5 text-xs text-slate-600 lg:table-cell">
+                        <td className="hidden px-4 py-3.5 align-top text-xs text-slate-600 lg:table-cell">
                           {getPageTypeLabel(item.slug)}
                         </td>
 
                         {/* Status */}
-                        <td className="px-4 py-3.5">
+                        <td className="px-4 py-3.5 align-top">
                           {!isDeleted ? (
                             <button
                               type="button"
@@ -594,17 +622,9 @@ export default function Index({ items, protectedPages = [] }) {
                           )}
                         </td>
 
-                        {/* Created */}
-                        <td className="hidden px-4 py-3.5 text-xs text-slate-500 sm:table-cell">
-                          <div className="inline-flex items-center gap-1.5">
-                            <FaCalendarAlt size={10} className="text-slate-400" />
-                            {formatDate(item.created_at)}
-                          </div>
-                        </td>
-
                         {/* Actions */}
-                        <td className="px-4 py-3.5 text-right">
-                          <div className="inline-flex items-center gap-0.5 opacity-70 transition group-hover:opacity-100">
+                        <td className="px-4 py-3.5 align-top">
+                          <div className="flex items-center justify-end gap-0.5 opacity-70 transition group-hover:opacity-100">
                             {isDeleted ? (
                               <>
                                 <button
@@ -645,12 +665,9 @@ export default function Index({ items, protectedPages = [] }) {
                                 <button
                                   type="button"
                                   onClick={() => confirmDelete(item)}
-                                  disabled={protectedPage}
-                                  className={`rounded-md p-1.5 transition ${protectedPage
-                                      ? 'cursor-not-allowed text-slate-300'
-                                      : 'text-red-600 hover:bg-red-50'
-                                    }`}
-                                  title={protectedPage ? 'Protected page cannot be deleted' : 'Move to trash'}
+                                  disabled
+                                  className="rounded-md p-1.5 transition cursor-not-allowed text-slate-300"
+                                  title="Pages cannot be deleted"
                                 >
                                   <FaTrash size={12} />
                                 </button>
@@ -711,119 +728,135 @@ export default function Index({ items, protectedPages = [] }) {
 
             {/* Body */}
             <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
-              <div className="flex-1 space-y-5 overflow-y-auto p-4 sm:p-6">
-                <ErrorBanner errors={validationErrors} />
-
-                {/* Name */}
-                <div className="space-y-1.5">
-                  <label className="flex items-baseline gap-1 text-sm font-medium text-slate-700">
-                    Page Name <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.name || ''}
-                    onChange={handleNameChange}
-                    placeholder="e.g. About Us, Services, Contact"
-                    className={`${inputBase} ${validationErrors.name ? inputError : inputIdle}`}
-                  />
-                  {validationErrors.name ? (
-                    <p className="flex items-center gap-1.5 text-xs font-medium text-red-600">
-                      <FaExclamationCircle size={11} /> {validationErrors.name}
-                    </p>
-                  ) : (
-                    <p className="text-xs text-slate-400">The name is used to auto-generate the URL slug.</p>
-                  )}
-                </div>
-
-                {/* Slug */}
-                <div className="space-y-1.5">
-                  <label className="flex items-baseline gap-1 text-sm font-medium text-slate-700">
-                    URL Slug <span className="text-red-500">*</span>
-                  </label>
-                  <div className="flex gap-2">
-                    <div className="relative flex-1">
-                      <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">/</span>
-                      <input
-                        type="text"
-                        value={formData.slug || ''}
-                        onChange={handleSlugChange}
-                        placeholder="page-url-slug"
-                        className={`${inputBase} pl-6 font-mono ${validationErrors.slug ? inputError : inputIdle}`}
-                      />
-                    </div>
-                    <button
-                      type="button"
-                      onClick={regenerateSlug}
-                      className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50"
-                      title="Regenerate from name"
-                    >
-                      <FaSync size={11} /> Auto
-                    </button>
+              {fetchingPageId !== null && !editingItem ? (
+                <div className="flex-1 flex-col items-center justify-center py-16 space-y-4">
+                  <div className="flex flex-col items-center gap-3">
+                    <span className="inline-block h-8 w-8 animate-spin rounded-full border-2 border-blue-200 border-t-blue-600" />
+                    <p className="text-sm text-slate-500">Loading page…</p>
                   </div>
-                  {validationErrors.slug ? (
-                    <p className="flex items-center gap-1.5 text-xs font-medium text-red-600">
-                      <FaExclamationCircle size={11} /> {validationErrors.slug}
-                    </p>
-                  ) : (
-                    <p className="text-xs text-slate-400">What appears in the browser address bar.</p>
-                  )}
+                  <div className="w-full max-w-md space-y-3 px-4">
+                    <div className="h-4 bg-slate-200 rounded w-3/4 animate-pulse" />
+                    <div className="h-4 bg-slate-200 rounded w-1/2 animate-pulse" />
+                    <div className="h-4 bg-slate-200 rounded w-full animate-pulse" />
+                    <div className="h-32 bg-slate-100 rounded-lg animate-pulse" />
+                    <div className="h-32 bg-slate-100 rounded-lg animate-pulse" />
+                  </div>
                 </div>
+              ) : (
+                <div className="flex-1 space-y-5 overflow-y-auto p-4 sm:p-6">
+                  <ErrorBanner errors={validationErrors} />
 
-                {/* Title */}
-                <div className="space-y-1.5">
-                  <label className="flex items-baseline gap-1 text-sm font-medium text-slate-700">
-                    Page Title <span className="text-xs font-normal text-slate-400">(optional)</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.title || ''}
-                    onChange={(e) => {
-                      setFormData({ ...formData, title: e.target.value });
-                      if (validationErrors.title) setValidationErrors({ ...validationErrors, title: null });
-                    }}
-                    placeholder="e.g. Welcome to Our Website"
-                    className={`${inputBase} ${validationErrors.title ? inputError : inputIdle}`}
-                  />
-                  {validationErrors.title && (
-                    <p className="flex items-center gap-1.5 text-xs font-medium text-red-600">
-                      <FaExclamationCircle size={11} /> {validationErrors.title}
-                    </p>
-                  )}
-                </div>
+                  {/* Name */}
+                  <div className="space-y-1.5">
+                    <label className="flex items-baseline gap-1 text-sm font-medium text-slate-700">
+                      Page Name <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={formData.name || ''}
+                      onChange={handleNameChange}
+                      placeholder="e.g. About Us, Services, Contact"
+                      className={`${inputBase} ${validationErrors.name ? inputError : inputIdle}`}
+                    />
+                    {validationErrors.name ? (
+                      <p className="flex items-center gap-1.5 text-xs font-medium text-red-600">
+                        <FaExclamationCircle size={11} /> {validationErrors.name}
+                      </p>
+                    ) : (
+                      <p className="text-xs text-slate-400">The name is used to auto-generate the URL slug.</p>
+                    )}
+                  </div>
 
-                {/* Description */}
-                <div className="space-y-1.5">
-                  <label className="flex items-baseline gap-1 text-sm font-medium text-slate-700">
-                    Description <span className="text-xs font-normal text-slate-400">(optional)</span>
-                  </label>
-                  <textarea
-                    value={formData.description || ''}
-                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                    placeholder="A short description of this page…"
-                    rows={3}
-                    className={`${inputBase} ${inputIdle} min-h-20 resize-y`}
-                  />
-                </div>
+                  {/* Slug */}
+                  <div className="space-y-1.5">
+                    <label className="flex items-baseline gap-1 text-sm font-medium text-slate-700">
+                      URL Slug <span className="text-red-500">*</span>
+                    </label>
+                    <div className="flex gap-2">
+                      <div className="relative flex-1">
+                        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">/</span>
+                        <input
+                          type="text"
+                          value={formData.slug || ''}
+                          onChange={handleSlugChange}
+                          placeholder="page-url-slug"
+                          className={`${inputBase} pl-6 font-mono ${validationErrors.slug ? inputError : inputIdle}`}
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        onClick={regenerateSlug}
+                        className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50"
+                        title="Regenerate from name"
+                      >
+                        <FaSync size={11} /> Auto
+                      </button>
+                    </div>
+                    {validationErrors.slug ? (
+                      <p className="flex items-center gap-1.5 text-xs font-medium text-red-600">
+                        <FaExclamationCircle size={11} /> {validationErrors.slug}
+                      </p>
+                    ) : (
+                      <p className="text-xs text-slate-400">What appears in the browser address bar.</p>
+                    )}
+                  </div>
 
-                {/* Status */}
-                <div className="space-y-1.5">
-                  <label className="text-sm font-medium text-slate-700">Page Status</label>
-                  <select
-                    value={formData.is_active ? '1' : '0'}
-                    onChange={(e) => setFormData({ ...formData, is_active: e.target.value === '1' })}
-                    disabled={Boolean(editingItem) && isProtectedPage(editingItem, protectedPages)}
-                    className={`${inputBase} ${inputIdle} ${editingItem && isProtectedPage(editingItem, protectedPages) ? 'cursor-not-allowed opacity-60' : ''}`}
-                  >
-                    <option value="1">Active — visible on the site</option>
-                    <option value="0">Inactive — hidden from the site</option>
-                  </select>
-                  {editingItem && isProtectedPage(editingItem, protectedPages) && (
-                    <p className="flex items-center gap-1.5 text-xs font-medium text-amber-700">
-                      <FaLock size={10} /> Protected pages cannot be deactivated.
-                    </p>
-                  )}
+                  {/* Title */}
+                  <div className="space-y-1.5">
+                    <label className="flex items-baseline gap-1 text-sm font-medium text-slate-700">
+                      Page Title <span className="text-xs font-normal text-slate-400">(optional)</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={formData.title || ''}
+                      onChange={(e) => {
+                        setFormData({ ...formData, title: e.target.value });
+                        if (validationErrors.title) setValidationErrors({ ...validationErrors, title: null });
+                      }}
+                      placeholder="e.g. Welcome to Our Website"
+                      className={`${inputBase} ${validationErrors.title ? inputError : inputIdle}`}
+                    />
+                    {validationErrors.title && (
+                      <p className="flex items-center gap-1.5 text-xs font-medium text-red-600">
+                        <FaExclamationCircle size={11} /> {validationErrors.title}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Description */}
+                  <div className="space-y-1.5">
+                    <label className="flex items-baseline gap-1 text-sm font-medium text-slate-700">
+                      Description <span className="text-xs font-normal text-slate-400">(optional)</span>
+                    </label>
+                    <textarea
+                      value={formData.description || ''}
+                      onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                      placeholder="A short description of this page…"
+                      rows={3}
+                      className={`${inputBase} ${inputIdle} min-h-20 resize-y`}
+                    />
+                  </div>
+
+                  {/* Status */}
+                  <div className="space-y-1.5">
+                    <label className="text-sm font-medium text-slate-700">Page Status</label>
+                    <select
+                      value={formData.is_active ? '1' : '0'}
+                      onChange={(e) => setFormData({ ...formData, is_active: e.target.value === '1' })}
+                      disabled={Boolean(editingItem) && editingItem.slug === 'home'}
+                      className={`${inputBase} ${inputIdle} ${editingItem && editingItem.slug === 'home' ? 'cursor-not-allowed opacity-60' : ''}`}
+                    >
+                      <option value="1">Active — visible on the site</option>
+                      <option value="0">Inactive — hidden from the site</option>
+                    </select>
+                    {editingItem && editingItem.slug === 'home' && (
+                      <p className="flex items-center gap-1.5 text-xs font-medium text-amber-700">
+                        <FaLock size={10} /> Protected pages cannot be deactivated.
+                      </p>
+                    )}
+                  </div>
                 </div>
-              </div>
+              )}
 
               {/* Footer */}
               <footer className="flex shrink-0 items-center justify-end gap-2 border-t border-slate-200 bg-slate-50/80 px-4 py-3 sm:px-5">

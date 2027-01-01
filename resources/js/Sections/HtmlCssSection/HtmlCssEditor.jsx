@@ -840,7 +840,7 @@ const HtmlCssEditor = ({ section, hasData, onDataChange, onUploadsChange }) => {
                 textareaRef={htmlRef}
                 onCaret={rememberCaret('html')}
                 height={paneHeight}
-                headerHint='Tab indents Â· Enter auto-indents Â· {} " auto-close'
+                headerHint="Tab indents · Enter auto-indents · Ctrl+/ comment · Alt+Shift+F format"
                 actions={
                   storedImages.length > 0 ? (
                     <span className="rounded-full bg-[#3c3c3c] px-1.5 text-[10px] text-[#9cdcfe]">
@@ -902,7 +902,7 @@ const HtmlCssEditor = ({ section, hasData, onDataChange, onUploadsChange }) => {
                   textareaRef={cssRef}
                   onCaret={rememberCaret('css')}
                   height={paneHeight}
-                  headerHint="Tab indents Â· Enter auto-indents Â· {} auto-close"
+                  headerHint="Tab indents · Enter auto-indents · Ctrl+/ comment · Alt+Shift+F format"
                 />
               </div>
             </div>

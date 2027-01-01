@@ -37,6 +37,7 @@ import LocationModal from './LocationModal';
 
 // SweetAlert2
 import Swal from '@/lib/swal';
+import { getCspNonce } from '../../../utils/cspStyles';
 
 export default function LocationsIndex({ locations: initialLocations, filters: initialFilters = {}, stats = {} }) {
   const { flash } = usePage().props;
@@ -1347,7 +1348,7 @@ export default function LocationsIndex({ locations: initialLocations, filters: i
         canEditLocations={canEditLocations}
       />
 
-      <style>{`
+      <style nonce={getCspNonce()}>{`
         @keyframes fade-in {
           from {
             opacity: 0;

@@ -1,6 +1,6 @@
 // resources/js/Shared/SectionEditor/ImageUpload.jsx
 
-import React, { useState, useCallback, useEffect, useRef } from 'react';
+import React, { useState, useCallback, useEffect, useRef, memo } from 'react';
 import { FaUpload, FaTimes, FaCheckCircle, FaExclamationCircle } from 'react-icons/fa';
 import Swal from '@/lib/swal';
 
@@ -177,4 +177,4 @@ const ImageUpload = ({
   );
 };
 
-export default ImageUpload;
+export default memo(ImageUpload);

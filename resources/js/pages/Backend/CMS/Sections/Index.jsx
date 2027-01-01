@@ -41,6 +41,7 @@ const Index = ({ page, sections: initialSections, trashedSections: initialTrashe
     handleDragStart, handleDragEnd, handleDragOver, handleDragEnter,
     handleDragLeave, handleDrop, handleMoveUp, handleMoveDown,
     editingSection, isEditModalOpen, handleEditClick, handleEditClose, handleEditSuccess,
+    fetchingSectionId,
   } = useSectionHelpers(initialSections, page?.id);
 
   const [activeTab, setActiveTab] = useState('active');
@@ -57,6 +58,17 @@ const Index = ({ page, sections: initialSections, trashedSections: initialTrashe
   useEffect(() => {
     if (flash?.error) showErrorToast('Error', flash.error);
   }, [flash]);
+
+  // ─── Lock body scroll when any modal is open ───
+  useEffect(() => {
+    const modalOpen = isEditModalOpen || isAddModalOpen;
+    if (modalOpen) {
+      document.body.style.overflow = 'hidden';
+    }
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [isEditModalOpen, isAddModalOpen]);
 
   if (!page) {
     return (
@@ -230,6 +242,7 @@ const Index = ({ page, sections: initialSections, trashedSections: initialTrashe
           section={editingSection}
           pageId={page.id}
           onSuccess={handleEditSuccess}
+          isLoading={fetchingSectionId !== null}
         />
 
         <AddSectionModal

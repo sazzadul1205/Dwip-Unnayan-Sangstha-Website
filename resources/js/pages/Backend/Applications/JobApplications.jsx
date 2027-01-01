@@ -55,6 +55,7 @@ import {
 } from 'react-icons/fa';
 
 import Swal from '@/lib/swal';
+import { getCspNonce } from '../../../utils/cspStyles';
 
 export default function JobApplications({
   job,
@@ -1969,7 +1970,7 @@ export default function JobApplications({
         }}
       />
 
-      <style>{`
+      <style nonce={getCspNonce()}>{`
         @keyframes fade-in {
           from {
             opacity: 0;

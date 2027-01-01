@@ -10,6 +10,7 @@ import {
   FaBan,
 } from 'react-icons/fa';
 import Swal from '@/lib/swal';
+import { getCspNonce } from '../../../utils/cspStyles';
 
 const CategoryModal = ({
   isOpen,
@@ -207,7 +208,7 @@ const CategoryModal = ({
         </form>
       </div>
 
-      <style>{`
+      <style nonce={getCspNonce()}>{`
         @keyframes fade-in {
           from {
             opacity: 0;

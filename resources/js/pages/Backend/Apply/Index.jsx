@@ -39,6 +39,7 @@ import {
 
 // SweetAlert2
 import Swal from '@/lib/swal';
+import { getCspNonce } from '../../../utils/cspStyles';
 
 export default function ApplyIndex({ applications: initialApplications, stats: initialStats }) {
   const { flash } = usePage().props;
@@ -720,7 +721,7 @@ export default function ApplyIndex({ applications: initialApplications, stats: i
         </div>
       </div>
 
-      <style>{`
+      <style nonce={getCspNonce()}>{`
         @keyframes fade-in {
           from { opacity: 0; transform: translateY(8px); }
           to { opacity: 1; transform: translateY(0); }

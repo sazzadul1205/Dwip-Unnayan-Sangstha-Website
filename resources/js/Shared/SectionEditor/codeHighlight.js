@@ -1,8 +1,9 @@
 // resources/js/Shared/SectionEditor/codeHighlight.js
 //
 // Dependency-free tokenizers that colour HTML and CSS the way VS Code's
-// Dark+ theme does. The editor paints these tokens in a <pre> that sits behind
-// a transparent <textarea>, so the caret, selection and undo stack stay native.
+// Dark+ theme does using CSP-safe CSS classes defined in resources/css/app.css.
+// The editor paints these tokens in a <pre> behind a transparent <textarea>,
+// keeping caret, selection, and native undo stack intact without inline styles.
 
 const VOID_TAGS = new Set([
   'area',
@@ -20,6 +21,12 @@ const VOID_TAGS = new Set([
   'track',
   'wbr',
 ]);
+
+const NESTING_ATRULES =
+  /^@(-(webkit|moz|ms|o)-)?(media|supports|layer|container|document|scope|keyframes|starting-style)\b/i;
+
+const ENTITY_PATTERN = /(&(?:[a-zA-Z]+|#\d+|#x[0-9a-fA-F]+);)/g;
+const NUMBER_PATTERN = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[a-z%]+)?$/i;
 
 /** Index just past the `>` that closes the tag starting at `start`. */
 const findTagEnd = (source, start) => {
@@ -40,6 +47,27 @@ const findTagEnd = (source, start) => {
   }
 
   return -1;
+};
+
+const pushPlainWithEntities = (push, text) => {
+  if (!text) return;
+
+  let cursor = 0;
+  ENTITY_PATTERN.lastIndex = 0;
+  let match = ENTITY_PATTERN.exec(text);
+
+  while (match) {
+    if (match.index > cursor) {
+      push('plain', text.slice(cursor, match.index));
+    }
+    push('entity', match[1]);
+    cursor = match.index + match[1].length;
+    match = ENTITY_PATTERN.exec(text);
+  }
+
+  if (cursor < text.length) {
+    push('plain', text.slice(cursor));
+  }
 };
 
 const tokenizeTag = (raw) => {
@@ -102,10 +130,10 @@ export const tokenizeHtml = (source) => {
     const lt = source.indexOf('<', i);
 
     if (lt === -1) {
-      push('plain', source.slice(i));
+      pushPlainWithEntities(push, source.slice(i));
       break;
     }
-    push('plain', source.slice(i, lt));
+    pushPlainWithEntities(push, source.slice(i, lt));
 
     if (source.startsWith('<!--', lt)) {
       const end = source.indexOf('-->', lt);
@@ -125,7 +153,7 @@ export const tokenizeHtml = (source) => {
 
     const tagEnd = findTagEnd(source, lt);
     if (tagEnd === -1) {
-      push('plain', source.slice(lt));
+      pushPlainWithEntities(push, source.slice(lt));
       break;
     }
 
@@ -142,9 +170,12 @@ export const tokenizeCss = (source) => {
     if (value) tokens.push({ type, value });
   };
 
-  let i = 0;
-  let inBlock = false;
+  // Track block nesting so rules inside @media / @supports / @keyframes
+  // highlight their selectors and declarations properly.
+  const blockStack = [];
+  let currentPrelude = '';
   let afterColon = false;
+  let i = 0;
 
   while (i < source.length) {
     if (source.startsWith('/*', i)) {
@@ -156,29 +187,57 @@ export const tokenizeCss = (source) => {
     }
 
     const ch = source[i];
+    const inDecl = blockStack[blockStack.length - 1] === 'decl';
 
     if (ch === '{') {
       push('punct', ch);
-      inBlock = true;
+      const trimmedPrelude = currentPrelude.trim();
+      blockStack.push(NESTING_ATRULES.test(trimmedPrelude) ? 'nested' : 'decl');
+      currentPrelude = '';
       afterColon = false;
       i += 1;
       continue;
     }
+
     if (ch === '}') {
       push('punct', ch);
-      inBlock = false;
+      blockStack.pop();
+      currentPrelude = '';
       afterColon = false;
       i += 1;
       continue;
     }
-    if (ch === ':' || ch === ';') {
+
+    if (ch === ';') {
       push('punct', ch);
-      afterColon = ch === ':';
+      currentPrelude = '';
+      afterColon = false;
       i += 1;
       continue;
     }
+
+    if (ch === ':') {
+      if (inDecl) {
+        push('punct', ch);
+        afterColon = true;
+        i += 1;
+        continue;
+      }
+
+      // Selector pseudo-class / pseudo-element (e.g. :hover, ::before, :not(...)).
+      let j = i + 1;
+      if (source[j] === ':') j += 1;
+      while (j < source.length && /[a-zA-Z0-9_-]/.test(source[j])) j += 1;
+      const pseudo = source.slice(i, j);
+      push('pseudo', pseudo);
+      currentPrelude += pseudo;
+      i = j;
+      continue;
+    }
+
     if (ch === '(' || ch === ')' || ch === ',') {
       push('punct', ch);
+      if (!inDecl) currentPrelude += ch;
       i += 1;
       continue;
     }
@@ -189,7 +248,9 @@ export const tokenizeCss = (source) => {
         if (source[j] === '\\') j += 1;
         j += 1;
       }
-      push('string', source.slice(i, Math.min(j + 1, source.length)));
+      const str = source.slice(i, Math.min(j + 1, source.length));
+      push('string', str);
+      if (!inDecl) currentPrelude += str;
       i = j + 1;
       continue;
     }
@@ -197,7 +258,9 @@ export const tokenizeCss = (source) => {
     if (/\s/.test(ch)) {
       let j = i;
       while (j < source.length && /\s/.test(source[j])) j += 1;
-      push('plain', source.slice(i, j));
+      const ws = source.slice(i, j);
+      push('plain', ws);
+      if (!inDecl) currentPrelude += ws;
       i = j;
       continue;
     }
@@ -207,11 +270,13 @@ export const tokenizeCss = (source) => {
     const word = source.slice(i, j);
     i = j;
 
-    if (!inBlock) {
+    if (!inDecl) {
       push(word.startsWith('@') ? 'atrule' : 'selector', word);
+      currentPrelude += word;
     } else if (afterColon) {
-      if (word.startsWith('#')) push('hex', word);
-      else if (/^[+-]?[\d.]/.test(word)) push('number', word);
+      if (source[i] === '(') push('function', word);
+      else if (word.startsWith('#')) push('hex', word);
+      else if (NUMBER_PATTERN.test(word)) push('number', word);
       else if (word.startsWith('!')) push('keyword', word);
       else push('value', word);
     } else {
@@ -225,29 +290,31 @@ export const tokenizeCss = (source) => {
 const ESCAPE_LOOKUP = { '&': '&amp;', '<': '&lt;', '>': '&gt;' };
 const escapeHtml = (value) => value.replace(/[&<>]/g, (ch) => ESCAPE_LOOKUP[ch]);
 
-// VS Code's Dark+ palette. Colours are written as inline styles rather than
-// utility classes because the Tailwind build cannot see class names that only
-// exist inside this string and would purge them.
-const TOKEN_COLORS = {
-  tag: '#569cd6',
-  doctype: '#569cd6',
-  attr: '#9cdcfe',
-  property: '#9cdcfe',
-  variable: '#9cdcfe',
-  string: '#ce9178',
-  value: '#ce9178',
-  hex: '#ce9178',
-  comment: '#6a9955',
-  selector: '#d7ba7d',
-  number: '#b5cea8',
-  atrule: '#c586c0',
-  keyword: '#569cd6',
-  punct: '#808080',
+// VS Code Dark+ token classes (defined in resources/css/app.css).
+// Using CSS classes instead of inline style="" keeps syntax colours working
+// under strict production Content-Security-Policy (no 'unsafe-inline').
+const TOKEN_CLASSES = {
+  tag: 'code-tok-tag',
+  doctype: 'code-tok-doctype',
+  entity: 'code-tok-entity',
+  attr: 'code-tok-attr',
+  property: 'code-tok-property',
+  variable: 'code-tok-variable',
+  string: 'code-tok-string',
+  value: 'code-tok-value',
+  hex: 'code-tok-hex',
+  comment: 'code-tok-comment',
+  selector: 'code-tok-selector',
+  pseudo: 'code-tok-pseudo',
+  function: 'code-tok-function',
+  number: 'code-tok-number',
+  atrule: 'code-tok-atrule',
+  keyword: 'code-tok-keyword',
+  punct: 'code-tok-punct',
 };
 
 /**
- * HTML text runs are escaped, then the `<`, `>` and `&` that belong to real
- * tags are un-escaped again so the tokens land on the original characters.
+ * Tokenize HTML/CSS into CSP-safe `<span class="code-tok-*">` markup.
  */
 export const highlight = (source, language) => {
   if (!source) return '';
@@ -257,8 +324,8 @@ export const highlight = (source, language) => {
   return tokens
     .map(({ type, value }) => {
       const safe = escapeHtml(value);
-      const color = TOKEN_COLORS[type];
-      return color ? `<span style="color:${color};font:inherit">${safe}</span>` : safe;
+      const cls = TOKEN_CLASSES[type];
+      return cls ? `<span class="${cls}">${safe}</span>` : safe;
     })
     .join('');
 };

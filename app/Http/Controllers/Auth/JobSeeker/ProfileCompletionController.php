@@ -9,6 +9,7 @@ use App\Models\ApplicantProfile;
 use App\Models\EducationHistory;
 use App\Models\JobHistory;
 use App\Models\User;
+use App\Services\CmsImageService;
 use App\Services\SimpleLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -172,7 +173,7 @@ class ProfileCompletionController extends Controller
             'blood_type' => 'nullable|string|max:3',
             'phone' => 'required|string|max:20',
             'address' => 'nullable|string',
-            'photo' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
+            'photo' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
 
             // Professional Info
             'experience_years' => 'nullable|integer|min:0|max:60',
@@ -302,15 +303,20 @@ class ProfileCompletionController extends Controller
      */
     private function handlePhotoUpload(UploadedFile $photo, ?int $userId = null): string
     {
-        $datePrefix = date('Ymd');
-        $uuid = Str::uuid();
-        $extension = $photo->getClientOriginalExtension();
-        $filename = $datePrefix.'_'.$uuid.'.'.$extension;
+        try {
+            $stored = app(CmsImageService::class)->storeUploadedImage(
+                $photo,
+                'profile_photos',
+                2 * 1024 * 1024,
+                true
+            );
 
-        $path = 'profile_photos/'.$filename;
-        Storage::disk('public')->put($path, file_get_contents($photo));
-
-        return $path;
+            return $stored['path'];
+        } catch (\InvalidArgumentException $e) {
+            throw ValidationException::withMessages([
+                'photo' => $e->getMessage(),
+            ]);
+        }
     }
 
     /**
@@ -334,7 +340,7 @@ class ProfileCompletionController extends Controller
         }
 
         $request->validate([
-            'photo' => 'required|image|mimes:jpeg,png,jpg,gif|max:2048',
+            'photo' => 'required|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
         ]);
 
         $profile = ApplicantProfile::firstOrCreate(
@@ -342,17 +348,12 @@ class ProfileCompletionController extends Controller
             $this->placeholderProfileData($user)
         );
 
-        if ($profile->photo_path && Storage::disk('public')->exists($profile->photo_path)) {
-            Storage::disk('public')->delete($profile->photo_path);
+        $oldPhotoPath = $profile->photo_path;
+        $path = $this->handlePhotoUpload($request->file('photo'), $user->id);
+
+        if ($oldPhotoPath && $oldPhotoPath !== $path && Storage::disk('public')->exists($oldPhotoPath)) {
+            Storage::disk('public')->delete($oldPhotoPath);
         }
-
-        $datePrefix = date('Ymd');
-        $uuid = Str::uuid();
-        $extension = $request->file('photo')->getClientOriginalExtension();
-        $filename = $datePrefix.'_'.$uuid.'.'.$extension;
-
-        $path = 'profile_photos/'.$filename;
-        Storage::disk('public')->put($path, file_get_contents($request->file('photo')));
 
         $profile->photo_path = $path;
         $profile->save();

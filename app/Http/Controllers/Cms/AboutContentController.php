@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Cms;
 use App\Http\Controllers\Controller;
 use App\Models\pages\AboutContent;
 use App\Models\User;
+use App\Services\CmsImageService;
 use App\Services\ContentService;
 use App\Services\SimpleLogger;
 use Illuminate\Http\JsonResponse;
@@ -628,84 +629,24 @@ class AboutContentController extends Controller
     }
 
     /**
-     * Upload image and return the path.
+     * Upload image via CmsImageService (converts raster uploads to WebP and warms previews).
      */
     private function uploadImage(string $base64String, string $subPath = 'About'): ?string
     {
         try {
-            // Validate base64 format
-            if (! preg_match('/^data:image\/(\w+);base64,/', $base64String, $matches)) {
-                Log::warning('Invalid base64 image format');
-
-                return null;
-            }
-
-            $imageData = explode(',', $base64String);
-            if (count($imageData) < 2) {
-                Log::warning('Invalid base64 image data');
-
-                return null;
-            }
-
-            $imageContent = base64_decode($imageData[1]);
-            if ($imageContent === false) {
-                Log::warning('Failed to decode base64 image');
-
-                return null;
-            }
-
-            // Check file size
             $maxSize = str_contains($subPath, 'icons') ? $this->maxIconSize : $this->maxImageSize;
-            if (strlen($imageContent) > $maxSize) {
-                Log::warning('Image too large: '.strlen($imageContent).' bytes (max: '.$maxSize.')');
 
-                return null;
-            }
-
-            $extension = $this->getImageExtension($base64String);
-            $filename = date('Ymd').'_'.Str::uuid().'.'.$extension;
-            $path = $subPath.'/'.$filename;
-
-            $stored = Storage::disk('public')->put($path, $imageContent);
-
-            if (! $stored) {
-                Log::error('Failed to store image: '.$path);
-
-                return null;
-            }
-
-            return '/storage/'.$path;
-        } catch (\Exception $e) {
+            return app(CmsImageService::class)->storeBase64Image(
+                $base64String,
+                $subPath,
+                $maxSize,
+                true
+            )['url'];
+        } catch (\Throwable $e) {
             Log::error('Image upload failed: '.$e->getMessage());
 
             return null;
         }
-    }
-
-    /**
-     * Get image extension from base64 string.
-     */
-    private function getImageExtension(string $base64String): string
-    {
-        $mimeMap = [
-            'image/jpeg' => 'jpg',
-            'image/jpg' => 'jpg',
-            'image/png' => 'png',
-            'image/gif' => 'gif',
-            'image/webp' => 'webp',
-            'image/svg+xml' => 'svg',
-            'image/svg' => 'svg',
-            'image/bmp' => 'bmp',
-            'image/tiff' => 'tiff',
-            'image/x-icon' => 'ico',
-            'image/vnd.microsoft.icon' => 'ico',
-        ];
-
-        if (preg_match('/^data:([^;]+);base64,/', $base64String, $matches)) {
-            return $mimeMap[$matches[1]] ?? 'png';
-        }
-
-        return 'png';
     }
 
     /**

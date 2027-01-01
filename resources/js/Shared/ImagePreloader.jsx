@@ -1,18 +1,22 @@
 // resources/js/Shared/ImagePreloader.jsx
 
-import React, { useState, useEffect, useRef, memo } from 'react';
+import React, { useState, useEffect, useRef, useMemo, memo } from 'react';
 import { Skeleton } from './Skeletons/SkeletonPrimitives';
+import { getProgressiveImageSources } from '../utils/progressiveImage';
+
+const FADE_OUT_MS = 550;
 
 /**
  * <ImagePreloader />
  * ------------------------------------------------------------------
- * Drop-in replacement for <img> that shows a skeleton/blur preview
- * while the full image loads in parallel (no sequential waterfall).
+ * Drop-in replacement for <img> with multi-stage progressive blur-up
+ * loading (tiny LQIP -> medium preview -> crisp original) in parallel.
  *
  * Notes:
  *   - Passes `alt` through to the <img> (and to the error box as aria-label)
  *   - If `aspectRatio` is provided, wrapper reserves space (no CLS)
- *   - `priority` -> eager + fetchPriority="high", skips preview request for fast LCP
+ *   - `priority` -> eager + fetchPriority="high", uses tiny -> full (skips medium for fast LCP)
+ *   - `progressive` -> toggles progressive blur-up previews (default: true)
  *   - `fallbackSrc` is tried once before showing the error box
  */
 const ImagePreloader = ({
@@ -25,6 +29,7 @@ const ImagePreloader = ({
   objectFit = 'cover',
   eager = false,
   priority = false,
+  progressive = true,
   fallbackSrc,
   onLoad,
   onError,
@@ -32,48 +37,134 @@ const ImagePreloader = ({
   ...rest
 }) => {
   const [isLoaded, setIsLoaded] = useState(false);
+  const [fadeComplete, setFadeComplete] = useState(false);
   const [hasError, setHasError] = useState(false);
-  const [previewLoaded, setPreviewLoaded] = useState(false);
+  const [tinyLoaded, setTinyLoaded] = useState(false);
+  const [mediumLoaded, setMediumLoaded] = useState(false);
   const [currentSrc, setCurrentSrc] = useState(src);
   const imgRef = useRef(null);
-  const previewSrc = priority ? null : getPreviewSrc(src);
+  const activeSrcRef = useRef(src);
+  const fadeTimerRef = useRef(null);
+
+  // Don't show skeleton or previews for data: URIs (placeholders) — they load instantly
+  const isDataUri = typeof currentSrc === 'string' && currentSrc.startsWith('data:');
+
+  const sources = useMemo(() => {
+    if (!progressive || isDataUri) {
+      return { tiny: null, medium: null };
+    }
+    return getProgressiveImageSources(currentSrc);
+  }, [currentSrc, progressive, isDataUri]);
+
+  const tinySrc = sources.tiny;
+  const mediumSrc = priority ? null : sources.medium;
+  const resolvedObjectFit = style?.objectFit || objectFit;
+
+  const clearFadeTimer = () => {
+    if (fadeTimerRef.current !== null) {
+      clearTimeout(fadeTimerRef.current);
+      fadeTimerRef.current = null;
+    }
+  };
 
   // Reset when `src` changes
   useEffect(() => {
-    if (!src) return;
+    clearFadeTimer();
+    activeSrcRef.current = src;
+
+    if (!src) {
+      setCurrentSrc(src);
+      setHasError(false);
+      setIsLoaded(false);
+      setFadeComplete(false);
+      setTinyLoaded(false);
+      setMediumLoaded(false);
+      return undefined;
+    }
+
     setCurrentSrc(src);
     setHasError(false);
-    setIsLoaded(false);
-    setPreviewLoaded(false);
+    setTinyLoaded(false);
+    setMediumLoaded(false);
 
     // If cached, `onLoad` may not fire — check synchronously
     const img = imgRef.current;
     if (img && img.getAttribute('src') === src && img.complete && img.naturalHeight !== 0) {
       setIsLoaded(true);
+      setFadeComplete(true);
+    } else {
+      setIsLoaded(false);
+      setFadeComplete(false);
     }
+
+    return clearFadeTimer;
   }, [src]);
 
+  // Clear fade timer on unmount
+  useEffect(() => clearFadeTimer, []);
+
   const handleLoad = (e) => {
-    setIsLoaded(true);
-    onLoad?.(e);
+    const img = e.currentTarget;
+    const loadedSrc = currentSrc;
+    activeSrcRef.current = loadedSrc;
+
+    const finalize = () => {
+      if (activeSrcRef.current !== loadedSrc) return;
+      setIsLoaded(true);
+      clearFadeTimer();
+      fadeTimerRef.current = setTimeout(() => {
+        if (activeSrcRef.current === loadedSrc) {
+          setFadeComplete(true);
+        }
+      }, FADE_OUT_MS);
+      onLoad?.(e);
+    };
+
+    if (typeof img?.decode === 'function') {
+      img
+        .decode()
+        .catch(() => {})
+        .finally(finalize);
+    } else {
+      finalize();
+    }
   };
 
   const handleError = (e) => {
+    clearFadeTimer();
     if (fallbackSrc && currentSrc !== fallbackSrc) {
+      activeSrcRef.current = fallbackSrc;
       setCurrentSrc(fallbackSrc);
+      setIsLoaded(false);
+      setFadeComplete(false);
+      setTinyLoaded(false);
+      setMediumLoaded(false);
       return;
     }
     setHasError(true);
     onError?.(e);
   };
 
-  const handlePreviewLoad = () => {
-    setPreviewLoaded(true);
+  const handleTinyLoad = () => {
+    setTinyLoaded(true);
   };
 
-  // Don't show skeleton for data: URIs (placeholders) — they load instantly
-  const isDataUri = typeof src === 'string' && src.startsWith('data:');
-  const showSkeleton = !previewLoaded && !isLoaded && !hasError && !isDataUri;
+  const handleMediumLoad = () => {
+    if (!isLoaded) {
+      setMediumLoaded(true);
+    }
+  };
+
+  const showSkeleton = !tinyLoaded && !mediumLoaded && !isLoaded && !hasError && !isDataUri;
+  const showTinyLayer = Boolean(tinySrc) && !fadeComplete && !hasError;
+  const showMediumLayer = Boolean(mediumSrc) && !fadeComplete && !hasError && (mediumLoaded || !isLoaded);
+  const fullVisibilityClass = tinySrc
+    ? isLoaded || isDataUri
+      ? 'opacity-100'
+      : 'opacity-0'
+    : isLoaded || isDataUri
+      ? 'opacity-100 blur-0'
+      : 'opacity-0 blur-sm';
 
   return (
     <div
@@ -88,22 +179,38 @@ const ImagePreloader = ({
         />
       )}
 
-      {previewSrc && !isLoaded && !hasError && (
+      {showTinyLayer && (
         <img
-          src={previewSrc}
+          src={tinySrc}
+          alt=""
+          aria-hidden="true"
+          loading={eager || priority ? 'eager' : 'lazy'}
+          fetchPriority={priority ? 'high' : 'auto'}
+          decoding="async"
+          onLoad={handleTinyLoad}
+          className={`absolute inset-0 h-full w-full pointer-events-none select-none blur-lg scale-105 transition-opacity duration-300 ease-out motion-reduce:transition-none ${
+            tinyLoaded ? 'opacity-100' : 'opacity-0'
+          }`}
+          style={{ objectFit: resolvedObjectFit }}
+        />
+      )}
+
+      {showMediumLayer && (
+        <img
+          src={mediumSrc}
           alt=""
           aria-hidden="true"
           loading={eager ? 'eager' : 'lazy'}
           decoding="async"
-          onLoad={handlePreviewLoad}
-          className={`absolute inset-0 h-full w-full transition-opacity duration-300 ease-out ${
-            previewLoaded ? 'opacity-100 blur-sm scale-105' : 'opacity-0'
+          onLoad={handleMediumLoad}
+          className={`absolute inset-0 h-full w-full pointer-events-none select-none blur-[2px] scale-[1.01] transition-opacity duration-400 ease-out motion-reduce:transition-none ${
+            mediumLoaded ? 'opacity-100' : 'opacity-0'
           }`}
-          style={{ objectFit }}
+          style={{ objectFit: resolvedObjectFit }}
         />
       )}
 
-      {!hasError && src && (
+      {!hasError && currentSrc && (
         <img
           ref={imgRef}
           src={currentSrc}
@@ -113,11 +220,7 @@ const ImagePreloader = ({
           decoding="async"
           onLoad={handleLoad}
           onError={handleError}
-          className={`
-            ${className}
-            transition-opacity duration-300 ease-out
-            ${isLoaded || isDataUri ? 'opacity-100' : 'opacity-0'}
-          `}
+          className={`${className} transition-[opacity,transform,filter] duration-500 ease-out motion-reduce:transition-none ${fullVisibilityClass}`}
           style={{ objectFit, ...style }}
           {...rest}
         />
@@ -137,19 +240,3 @@ const ImagePreloader = ({
 };
 
 export default memo(ImagePreloader);
-
-function getPreviewSrc(src) {
-  if (typeof src !== 'string' || src.startsWith('data:')) return null;
-
-  try {
-    const isAbsolute = /^https?:\/\//i.test(src);
-    const url = new URL(src, 'http://localhost');
-    if (!url.pathname.startsWith('/storage/')) return null;
-    if (!/\.(?:jpe?g|png|webp|bmp)$/i.test(url.pathname)) return null;
-
-    url.pathname = url.pathname.replace(/^\/storage\//, '/image-preview/');
-    return isAbsolute ? url.href : `${url.pathname}${url.search}${url.hash}`;
-  } catch {
-    return null;
-  }
-}

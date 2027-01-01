@@ -313,6 +313,7 @@ describe('Public Content API & Frontend detail pages', function () {
         $html = $response->getContent();
         expect($nonce)->not->toBe('')
             ->and($html)->toContain('nonce="'.$nonce.'"')
+            ->and($html)->toContain('<meta name="csp-nonce" content="'.$nonce.'">')
             ->and($html)->not->toContain('onerror=');
     });
 

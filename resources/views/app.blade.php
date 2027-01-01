@@ -41,16 +41,24 @@
         $appleTouchUrl = $siteIcons['apple_touch'];
         $preloaderUrl = $siteIcons['preloader'];
         $ogImageFullUrl = $siteIcons['og_image'];
+        $ogImageExt = strtolower(pathinfo((string) parse_url($ogImageFullUrl, PHP_URL_PATH), PATHINFO_EXTENSION));
+        $ogImageType = match ($ogImageExt) {
+            'webp' => 'image/webp',
+            'png' => 'image/png',
+            'gif' => 'image/gif',
+            default => 'image/jpeg',
+        };
         $schemaLogo = $siteIcons['schema_logo'];
         $cspNonce = \Illuminate\Support\Facades\Vite::cspNonce();
     @endphp
+    <meta name="csp-nonce" content="{{ $cspNonce }}">
 
     <meta property="og:image" content="{{ $ogImageFullUrl }}">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta property="og:image:alt" content="Dwip Unnayan Songstha - Empowering Island Communities">
     <meta property="og:image:secure_url" content="{{ $ogImageFullUrl }}">
-    <meta property="og:image:type" content="image/jpeg">
+    <meta property="og:image:type" content="{{ $ogImageType }}">
 
     {{-- ============================================ --}}
     {{-- TWITTER CARD                                 --}}

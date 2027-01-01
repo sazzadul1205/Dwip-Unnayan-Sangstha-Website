@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Cms;
 use App\Http\Controllers\Controller;
 use App\Models\pages\Publication;
 use App\Models\User;
+use App\Services\CmsImageService;
 use App\Services\ContentService;
 use App\Services\SimpleLogger;
 use Illuminate\Http\RedirectResponse;
@@ -609,47 +610,19 @@ class PublicationController extends Controller
         return str_starts_with($string, 'data:application/pdf;base64,');
     }
 
+    /**
+     * Upload image via CmsImageService (converts raster uploads to WebP and warms previews).
+     */
     private function uploadImage(string $base64String): ?string
     {
         try {
-            if (! preg_match('/^data:image\/(\w+);base64,/', $base64String, $matches)) {
-                Log::warning('Invalid base64 image format');
-
-                return null;
-            }
-
-            $imageData = explode(',', $base64String);
-            if (count($imageData) < 2) {
-                Log::warning('Invalid base64 image data');
-
-                return null;
-            }
-
-            $imageContent = base64_decode($imageData[1]);
-            if ($imageContent === false) {
-                Log::warning('Failed to decode base64 image');
-
-                return null;
-            }
-
-            if (strlen($imageContent) > $this->maxImageSize) {
-                Log::warning('Image too large: '.strlen($imageContent).' bytes');
-
-                return null;
-            }
-
-            $extension = $this->getImageExtension($base64String);
-            $filename = date('Ymd').'_'.Str::uuid().'.'.$extension;
-            $path = 'Publications/'.$filename;
-
-            if (! Storage::disk('public')->put($path, $imageContent)) {
-                Log::error('Failed to store image: '.$path);
-
-                return null;
-            }
-
-            return '/storage/'.$path;
-        } catch (\Exception $e) {
+            return app(CmsImageService::class)->storeBase64Image(
+                $base64String,
+                'publications',
+                $this->maxImageSize,
+                true
+            )['url'];
+        } catch (\Throwable $e) {
             Log::error('Image upload failed: '.$e->getMessage());
 
             return null;
@@ -705,29 +678,6 @@ class PublicationController extends Controller
 
             return null;
         }
-    }
-
-    private function getImageExtension(string $base64String): string
-    {
-        $mimeMap = [
-            'image/jpeg' => 'jpg',
-            'image/jpg' => 'jpg',
-            'image/png' => 'png',
-            'image/gif' => 'gif',
-            'image/webp' => 'webp',
-            'image/svg+xml' => 'svg',
-            'image/svg' => 'svg',
-            'image/bmp' => 'bmp',
-            'image/tiff' => 'tiff',
-            'image/x-icon' => 'ico',
-            'image/vnd.microsoft.icon' => 'ico',
-        ];
-
-        if (preg_match('/^data:([^;]+);base64,/', $base64String, $matches)) {
-            return $mimeMap[$matches[1]] ?? 'png';
-        }
-
-        return 'png';
     }
 
     private function deleteImageFile(string $imagePath): void

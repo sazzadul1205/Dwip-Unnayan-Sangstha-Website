@@ -1,9 +1,10 @@
 <?php
 
-use App\Models\ApplicantProfile;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Tests\Support\RouteTestHelpers;
 
-uses(Tests\Support\RouteTestHelpers::class);
+uses(RouteTestHelpers::class);
 
 describe('Profile Completion Routes', function () {
     beforeEach(function () {
@@ -49,6 +50,27 @@ describe('Profile Completion Routes', function () {
         ]);
 
         expect($response->status())->toBeIn([200, 302, 422]);
+    });
+
+    it('converts uploaded profile photos to WebP and stores valid WebP bytes', function () {
+        if (! extension_loaded('gd') || ! function_exists('imagewebp')) {
+            $this->markTestSkipped('GD with WebP support is required.');
+        }
+
+        Storage::fake('public');
+
+        $response = $this->post('/profile/photo', [
+            'photo' => UploadedFile::fake()->image('avatar.jpg', 300, 300),
+        ]);
+
+        $response->assertOk();
+        $photoPath = $response->json('photo_path');
+        expect($photoPath)->toEndWith('.webp');
+        Storage::disk('public')->assertExists($photoPath);
+
+        $finfo = finfo_open(FILEINFO_MIME_TYPE);
+        $mime = finfo_buffer($finfo, Storage::disk('public')->get($photoPath));
+        expect($mime)->toBe('image/webp');
     });
 
     it('can upload CV', function () {

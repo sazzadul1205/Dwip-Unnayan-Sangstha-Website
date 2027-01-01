@@ -15,6 +15,7 @@ import {
   FaUserTag,
 } from 'react-icons/fa';
 import Swal from '@/lib/swal';
+import { getCspNonce } from '../../../../utils/cspStyles';
 
 export default function UserModal({ isOpen, onClose, editingUser, roles, onSuccess }) {
   const [formData, setFormData] = useState({
@@ -462,7 +463,7 @@ export default function UserModal({ isOpen, onClose, editingUser, roles, onSucce
         </form>
       </div>
 
-      <style>{`
+      <style nonce={getCspNonce()}>{`
         @keyframes fade-in {
           from { opacity: 0; }
           to { opacity: 1; }
