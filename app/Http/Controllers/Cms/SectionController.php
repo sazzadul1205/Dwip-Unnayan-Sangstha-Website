@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Cms;
 
 use App\Enums\SectionDataTable;
 use App\Http\Controllers\Controller;
+use App\Models\NewsletterCampaign;
 use App\Models\pages\AboutContent;
 use App\Models\pages\Blog;
 use App\Models\pages\CustomSectionData;
@@ -68,6 +69,7 @@ class SectionController extends Controller
         'TextContentSection',
         'HtmlCssSection',
         'PublicationsSection',
+        'NewsletterHistorySection',
         'ImageGallerySection',
         'VideoGallerySection',
     ];
@@ -791,6 +793,8 @@ class SectionController extends Controller
             'programs' => Program::active()->ordered()->get(['id', 'slug', 'title', 'breadcrumb', 'image', 'display_order', 'is_featured', 'is_active']),
             'about_content' => $this->loadAboutContent($config->section_key),
             'publications' => Publication::active()->latest()->get(['id', 'slug', 'title', 'excerpt', 'image', 'pdf_url', 'category', 'is_featured', 'is_active', 'created_at']),
+            'newsletter_campaigns' => NewsletterCampaign::latest()
+                ->get(['id', 'subject', 'html_content', 'content', 'status', 'sent_count', 'failed_count', 'total_subscribers', 'created_at']),
             default => null,
         };
     }

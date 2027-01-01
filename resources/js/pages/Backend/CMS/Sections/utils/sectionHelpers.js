@@ -42,6 +42,7 @@ export const getComponentLabel = (component) => {
     'BlogContentSection': 'Blog Content',
     'ContentSection': 'Content',
     'PublicationsSection': 'Publications',
+    'NewsletterHistorySection': 'Newsletter History',
     'TextContentSection': 'Text Content',
     'HtmlCssSection': 'HTML / CSS',
   };

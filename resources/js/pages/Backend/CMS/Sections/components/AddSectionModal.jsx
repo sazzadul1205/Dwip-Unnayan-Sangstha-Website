@@ -7,7 +7,7 @@ import {
   FaFileAlt, FaImages, FaVideo, FaBriefcase, FaNewspaper,
   FaQuestionCircle, FaCalendarAlt, FaHome, FaInfo, FaHands,
   FaMapMarkedAlt, FaUserFriends, FaAddressCard, FaPhoneAlt, FaGavel,
-  FaChartBar, FaStar, FaThLarge,
+  FaChartBar, FaStar, FaThLarge, FaEnvelope,
 } from 'react-icons/fa';
 import { showToast } from '../utils/toastHelper';
 
@@ -20,7 +20,7 @@ const SECTION_ICONS = {
   ContactOfficeSection: FaAddressCard, AddressSection: FaMapMarkedAlt,
   ContactReachSection: FaPhoneAlt, JobsSection: FaBriefcase, FollowUSSection: FaUserFriends,
   LegalSection: FaGavel, ProgramImpactSection: FaChartBar, ImageGallerySection: FaImages,
-  VideoGallerySection: FaVideo, TextContentSection: FaFileAlt, HtmlCssSection: FaCode,
+  VideoGallerySection: FaVideo, TextContentSection: FaFileAlt, HtmlCssSection: FaCode, NewsletterHistorySection: FaEnvelope,
 };
 
 // Same SECTION_OPTIONS map from your original file — unchanged
@@ -31,6 +31,7 @@ const SECTION_OPTIONS = {
   'UpcomingEventsSection': { label: 'Upcoming Events Section', data_table: 'shared_data', description: 'Display upcoming events and activities (Shared Data)', isSpecial: true, category: 'content', badge: 'Shared', badgeColor: 'emerald' },
   'TextContentSection': { label: 'Text Content Section', data_table: 'custom_section_data', description: 'Display rich text or HTML content from a custom section', isSpecial: false, category: 'content', badge: 'Custom', badgeColor: 'blue' },
   'PublicationsSection': { label: 'Publications Section', data_table: 'publications', description: 'Display publications from Publications Manager', isSpecial: true, category: 'content', badge: 'Dynamic', badgeColor: 'violet' },
+  'NewsletterHistorySection': { label: 'Newsletter History Section', data_table: 'newsletter_campaigns', description: 'Read-only newsletter campaign history from the Newsletter area (no editor)', isSpecial: false, category: 'content', badge: 'Dynamic', badgeColor: 'violet' },
   'StoriesSection': { label: 'Stories Section', data_table: 'shared_data', description: 'Display stories with images and descriptions (Shared Data)', isSpecial: true, category: 'content', badge: 'Shared', badgeColor: 'emerald' },
   'HomeBanner': { label: 'Home Banner', data_table: 'custom_section_data', description: 'Full-width hero banner with text, buttons, and background image', isSpecial: false, category: 'banner', badge: 'Custom', badgeColor: 'blue', isPopular: true },
   'PageBannerSection': { label: 'Page Banner', data_table: 'custom_section_data', description: 'Page header banner with title and description', isSpecial: false, category: 'banner', badge: 'Custom', badgeColor: 'blue' },

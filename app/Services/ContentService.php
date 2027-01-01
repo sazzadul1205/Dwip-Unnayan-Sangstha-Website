@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\NewsletterCampaign;
 use App\Models\JobListing;
 use App\Models\pages\AboutContent;
 use App\Models\pages\Blog;
@@ -72,6 +73,9 @@ class ContentService
                 'programs' => Program::active()->ordered()->get(),
 
                 'publications' => Publication::active()->latest()->get(),
+
+                'newsletter_campaigns' => NewsletterCampaign::latest()
+                    ->get(['id', 'subject', 'html_content', 'content', 'status', 'sent_count', 'failed_count', 'total_subscribers', 'created_at']),
 
                 'shared_data' => SharedData::ofType($sectionKey)->active()->first(),
 
@@ -259,6 +263,17 @@ class ContentService
                 ->when($limit, fn ($q) => $q->limit($limit))
                 ->get();
         });
+    }
+
+    /**
+     * Newsletter campaign history for the read-only CMS section.
+     *
+     * @return \Illuminate\Support\Collection
+     */
+    public function getNewsletterCampaigns()
+    {
+        return NewsletterCampaign::latest()
+            ->get(['id', 'subject', 'html_content', 'content', 'status', 'sent_count', 'failed_count', 'total_subscribers', 'created_at']);
     }
 
     public function getFeaturedPublications(?int $limit = null): Collection

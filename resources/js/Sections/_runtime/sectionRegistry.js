@@ -43,6 +43,9 @@ export const SECTION_COMPONENTS = {
   // --- Publications Section ---
   PublicationsSection: lazy(() => import('../PublicationsSection/PublicationsSection')),
 
+  // --- Newsletter History Section (read-only, no editor) ---
+  NewsletterHistorySection: lazy(() => import('../NewsletterHistorySection/NewsletterHistorySection')),
+
   // --- Gallery Sections ---
   ImageGallerySection: lazy(() => import('../ImageGallerySection/ImageGallerySection')),
   VideoGallerySection: lazy(() => import('../VideoGallerySection/VideoGallerySection')),
@@ -81,6 +84,9 @@ export const SECTION_CONFIGS = {
   
   // PublicationsSection consumes a single data prop
   PublicationsSection: { propName: 'data', isMultiProp: false },
+
+  // NewsletterHistorySection consumes a single data prop (read-only)
+  NewsletterHistorySection: { propName: 'data', isMultiProp: false },
 
   // ImageGallerySection consumes a single data prop
   ImageGallerySection: { propName: 'data', isMultiProp: false },

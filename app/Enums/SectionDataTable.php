@@ -24,6 +24,7 @@ enum SectionDataTable: string
     case Blogs = 'blogs';
     case Programs = 'programs';
     case Publications = 'publications';
+    case NewsletterCampaigns = 'newsletter_campaigns';
     case AboutContent = 'about_content';
     case Jobs = 'jobs';
     case JobDetails = 'job_details';
@@ -62,6 +63,7 @@ enum SectionDataTable: string
             self::Blogs, self::Blog => 'Blogs',
             self::Programs => 'Programs',
             self::Publications => 'Publications',
+            self::NewsletterCampaigns => 'Newsletter Campaigns',
             self::AboutContent => 'About Content',
             self::Jobs => 'Jobs',
             self::JobDetails => 'Job Details',

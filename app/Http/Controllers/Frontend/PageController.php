@@ -35,6 +35,7 @@ class PageController extends Controller
         'jobs' => 'fetchJobs',
         'job_details' => 'fetchJobDetails',
         'publications' => 'fetchPublications',
+        'newsletter_campaigns' => 'fetchNewsletterCampaigns',
         'custom_section_data' => 'fetchCustomSectionData',
         'pages' => 'fetchPages',
     ];
@@ -444,6 +445,11 @@ class PageController extends Controller
         // Publications
         if (! empty($needs['publications'])) {
             $data['publications'] = $this->contentService->getPublications();
+        }
+
+        // Newsletter campaign history (read-only CMS section)
+        if (! empty($needs['newsletter_campaigns'])) {
+            $data['newsletter_campaigns'] = $this->contentService->getNewsletterCampaigns();
         }
 
         // Pages (navigation)
