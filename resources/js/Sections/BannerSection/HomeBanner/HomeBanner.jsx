@@ -120,6 +120,11 @@ const HomeBanner = ({
   const handleMouseEnter = useCallback(() => setIsPaused(true), []);
   const handleMouseLeave = useCallback(() => setIsPaused(false), []);
 
+  // Staggered entrance animation for slide content (only while active).
+  const riseIn = (delay, duration = 800) => ({
+    animation: `home-banner-rise-in ${duration}ms cubic-bezier(0.22, 1, 0.36, 1) forwards ${delay}ms`,
+  });
+
   if (loading) {
     return (
       <div className="w-full flex justify-center overflow-hidden">
@@ -156,17 +161,26 @@ const HomeBanner = ({
                 className={`absolute inset-0 transition-opacity duration-700 ease-in-out ${isActive ? 'opacity-100 z-10' : 'opacity-0 z-0 pointer-events-none'}`}
                 aria-hidden={!isActive}
               >
-                {/* ImagePreloader in place of raw <img> */}
-                <ImagePreloader
-                  src={imageSrc}
-                  alt={imageAlt}
-                  wrapperClassName="absolute inset-0 w-full h-full"
-                  className="w-full h-full object-cover object-center"
-                  skeletonClassName="bg-white/10"
-                  eager={index === 0}
-                  priority={index === 0}
-                  draggable={false}
-                />
+                {/* Ken Burns zoom on the active slide */}
+                <div
+                  className="absolute inset-[-6%] w-full h-full home-banner-bg"
+                  style={
+                    isActive
+                      ? { animation: 'home-banner-ken-burns 16s ease-out forwards' }
+                      : undefined
+                  }
+                >
+                  <ImagePreloader
+                    src={imageSrc}
+                    alt={imageAlt}
+                    wrapperClassName="absolute inset-0 w-full h-full"
+                    className="w-full h-full object-cover object-center"
+                    skeletonClassName="bg-white/10"
+                    eager={index === 0}
+                    priority={index === 0}
+                    draggable={false}
+                  />
+                </div>
 
                 {hasValue(slide.overlay?.darkOverlay) && (
                   <div className={`absolute inset-0 ${slide.overlay.darkOverlay}`} />
@@ -183,25 +197,37 @@ const HomeBanner = ({
                 <div className={`absolute inset-0 flex items-center ${paddingX} ${paddingY}`}>
                   <div className="w-full text-white space-y-2 sm:space-y-3 md:space-y-4 lg:space-y-5">
                     {hasValue(slide.content?.tagline?.text) && (
-                      <p className={`bricolage-grotesque ${slide.content.tagline.className || ''} text-white text-center md:text-left text-[12px] sm:text-[14px] md:text-[18px] lg:text-[24px] xl:text-[30px] tracking-[1px] sm:tracking-[2px] md:tracking-[3px] lg:tracking-[4px]`}>
-                        {slide.content.tagline.text}
-                      </p>
+                      <p
+                      className={`home-banner-fade opacity-0 translate-y-7 bricolage-grotesque ${slide.content.tagline.className || ''} text-white text-center md:text-left text-[12px] sm:text-[14px] md:text-[18px] lg:text-[24px] xl:text-[30px] tracking-[1px] sm:tracking-[2px] md:tracking-[3px] lg:tracking-[4px]`}
+                      style={isActive ? riseIn(150, 700) : undefined}
+                    >
+                      {slide.content.tagline.text}
+                    </p>
                     )}
 
                     {hasValue(slide.content?.title?.text) && (
-                      <h1 className="bricolage-grotesque font-bold leading-tight text-[28px] sm:text-[36px] md:text-[48px] lg:text-[64px] xl:text-[80px] 2xl:text-[100px] text-center md:text-left w-full md:max-w-2xl lg:max-w-3xl xl:max-w-4xl 2xl:max-w-215.75">
+                      <h1
+                        className="home-banner-fade opacity-0 translate-y-7 bricolage-grotesque font-bold leading-tight text-[28px] sm:text-[36px] md:text-[48px] lg:text-[64px] xl:text-[80px] 2xl:text-[100px] text-center md:text-left w-full md:max-w-2xl lg:max-w-3xl xl:max-w-4xl 2xl:max-w-215.75"
+                        style={isActive ? riseIn(400, 800) : undefined}
+                      >
                         {slide.content.title.text}
                       </h1>
                     )}
 
                     {hasValue(slide.content?.description?.text) && (
-                      <p className="bricolage-grotesque font-normal text-[13px] sm:text-[15px] md:text-[18px] lg:text-[22px] xl:text-[28px] 2xl:text-[30px] leading-tight text-center md:text-left text-white w-full md:max-w-2xl lg:max-w-3xl xl:max-w-4xl 2xl:max-w-215.75 line-clamp-3 md:line-clamp-none">
+                      <p
+                        className="home-banner-fade opacity-0 translate-y-7 bricolage-grotesque font-normal text-[13px] sm:text-[15px] md:text-[18px] lg:text-[22px] xl:text-[28px] 2xl:text-[30px] leading-tight text-center md:text-left text-white w-full md:max-w-2xl lg:max-w-3xl xl:max-w-4xl 2xl:max-w-215.75 line-clamp-3 md:line-clamp-none"
+                        style={isActive ? riseIn(650, 800) : undefined}
+                      >
                         {slide.content.description.text}
                       </p>
                     )}
 
                     {(primaryButton || secondaryButton) && (
-                      <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3 md:gap-4 lg:gap-5 xl:gap-6 pt-3 sm:pt-4 md:pt-5 lg:pt-6 xl:pt-7.5">
+<div
+                          className="home-banner-fade opacity-0 translate-y-7 flex flex-col sm:flex-row items-center gap-2 sm:gap-3 md:gap-4 lg:gap-5 xl:gap-6 pt-3 sm:pt-4 md:pt-5 lg:pt-6 xl:pt-7.5"
+                          style={isActive ? riseIn(900, 700) : undefined}
+                        >
                         {primaryButton && (
                           <button
                             type="button"

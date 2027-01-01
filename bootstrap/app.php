@@ -15,6 +15,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Session\TokenMismatchException;
 use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
@@ -90,6 +91,27 @@ return Application::configure(basePath: dirname(__DIR__))
                 return response()->view('errors.maintenance', [], 503, $exception->getHeaders());
             }
 
-            return null;
+            // CSRF / session token mismatch (419): never render a blank page.
+            // Invalidate the session and send the user back to the login page.
+            $isCsrfMismatch =
+                ($exception instanceof HttpExceptionInterface && $exception->getStatusCode() === 419)
+                || $exception instanceof TokenMismatchException;
+
+            if (! $isCsrfMismatch) {
+                return null;
+            }
+
+            $request = request();
+
+            if ($request->expectsJson() && ! $request->header('X-Inertia')) {
+                return response()->json([
+                    'message' => 'Your session has expired. Please log in again.',
+                ], 401);
+            }
+
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()->route('login')->with('error', 'Your session expired. Please log in again.');
         });
     })->create();
