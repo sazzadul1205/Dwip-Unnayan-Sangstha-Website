@@ -203,37 +203,9 @@ export const buildPreviewDocument = (bodyHtml) => `<!DOCTYPE html>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Preview</title>
-<style>
-  body { margin:0; padding:0; background:#eef2f7;
-         font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif; }
-  .nl-wrap { padding:24px 12px; }
-  .nl-card { width:600px; max-width:600px; margin:0 auto; background:#ffffff;
-             border-radius:14px; overflow:hidden; box-shadow:0 4px 24px rgba(15,35,60,.08); }
-  .nl-brand { padding:28px 32px; background:#009BE2; text-align:center;
-              color:#fff; font-size:20px; font-weight:700; }
-  .nl-greet { padding:28px 32px 8px 32px; }
-  .nl-greet h1 { margin:0 0 12px 0; font-size:26px; line-height:34px; font-weight:700; color:#0f233c; }
-  .nl-body  { padding:0 32px 8px 32px; font-size:16px; line-height:26px; color:#33455c; }
-  .nl-foot  { padding:20px 32px 28px 32px; border-top:1px solid #e6ecf3;
-              font-size:13px; line-height:20px; color:#6b7f95; }
-  .nl-foot a { color:#009BE2; }
-  .nl-outer { margin:18px 0 0 0; font-size:11px; line-height:16px; color:#93a4b8; text-align:center; }
-</style>
+<style>body { margin:0; padding:0; }</style>
 </head>
-<body>
-  <div class="nl-wrap">
-    <div class="nl-card">
-      <div class="nl-brand">Dwip Unnayan Sangstha</div>
-      <div class="nl-greet"><h1>Hello Preview!</h1></div>
-      <div class="nl-body">${resolveMergeTags(bodyHtml) || '<p style="color:#9aa8b8">Nothing to preview yet &mdash; add a block to get started.</p>'}</div>
-      <div class="nl-foot">
-        You are receiving this because you subscribed to the newsletter.<br>
-        <a href="#unsubscribe">Unsubscribe</a> from future emails.
-      </div>
-    </div>
-    <p class="nl-outer">Sent by Dwip Unnayan Sangstha &middot; This is an automated message.</p>
-  </div>
-</body>
+<body>${resolveMergeTags(bodyHtml) || ''}</body>
 </html>`;
 
 
@@ -241,8 +213,8 @@ export const buildPreviewDocument = (bodyHtml) => `<!DOCTYPE html>
 //  EDITOR COMPONENT
 // ============================================
 
-const EmailContentEditor = ({ value, onChange, mergeTags = [], className = '' }) => {
-  const [mode, setMode] = useState('blocks'); // blocks | source | preview
+const EmailContentEditor = ({ value, onChange, mergeTags = [], className = '', defaultMode = 'blocks' }) => {
+  const [mode, setMode] = useState(defaultMode); // blocks | split | source | preview
   const [device, setDevice] = useState('desktop'); // desktop | mobile
   const [copied, setCopied] = useState(false);
   const textareaRef = useRef(null);
@@ -302,7 +274,7 @@ const EmailContentEditor = ({ value, onChange, mergeTags = [], className = '' })
   const previewDoc = useMemo(() => buildPreviewDocument(html), [html]);
 
   const tabs = [
-    { key: 'blocks', label: 'Blocks', icon: FaTable },
+    { key: 'split', label: 'Split', icon: FaDesktop },
     { key: 'source', label: 'HTML', icon: FaCode },
     { key: 'preview', label: 'Preview', icon: FaEye },
   ];
@@ -371,67 +343,53 @@ const EmailContentEditor = ({ value, onChange, mergeTags = [], className = '' })
 
 
       {/* ---------- BLOCKS VIEW ---------- */}
-      {mode === 'blocks' && (
-        <div className="space-y-4 p-3 sm:p-4">
-          <div>
-            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500">
-              Content blocks
-            </p>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
-              {EMAIL_BLOCKS.map((block) => {
-                const Icon = block.icon;
 
-                return (
-                  <button
-                    key={block.key}
-                    type="button"
-                    onClick={() => appendHtml(block.html)}
-                    className="flex flex-col items-start gap-1.5 rounded-lg border border-gray-200 bg-white p-2.5 text-left transition hover:border-blue-400 hover:bg-blue-50 hover:shadow-sm"
-                  >
-                    <Icon size={15} className="text-blue-600" />
-                    <span className="text-[11px] font-medium text-gray-700">{block.label}</span>
-                  </button>
-                );
-              })}
+{/* ---------- SPLIT VIEW ---------- */}
+      {mode === 'split' && (
+        <div className="grid lg:grid-cols-2">
+          <div className="border-b lg:border-b-0 lg:border-r border-gray-200">
+            <div className="flex items-center justify-between border-b border-gray-200 bg-gray-50 px-3 py-1.5">
+              <span className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">HTML</span>
+              <span className="text-[11px] text-gray-400">{html.length.toLocaleString()} chars</span>
             </div>
+            <textarea
+              value={html}
+              onChange={(e) => onChange(e.target.value)}
+              spellCheck={false}
+              rows={24}
+              placeholder="Start with an empty email — there are no pre-built templates."
+              className="h-[560px] w-full resize-none bg-white p-3 font-mono text-xs leading-relaxed text-gray-800 outline-none"
+            />
           </div>
-
-          {mergeTags.length > 0 && (
-            <div>
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500">
-                Personalisation
-              </p>
-              <div className="flex flex-wrap gap-1.5">
-                {mergeTags.map((tag) => (
-                  <button
-                    key={tag.tag}
-                    type="button"
-                    title={tag.hint}
-                    onClick={() => insertAtCaret(`{{${tag.tag}}}`)}
-                    className="rounded-full border border-purple-200 bg-purple-50 px-2.5 py-1 text-[11px] font-medium text-purple-700 transition hover:bg-purple-100"
-                  >
-                    {`{{${tag.tag}}}`}
-                  </button>
-                ))}
+          <div className="bg-gray-100 p-3">
+            <div className="mb-2 flex items-center justify-between">
+              <span className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Preview</span>
+              <div className="flex items-center rounded-lg border border-gray-300 overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setDevice('desktop')}
+                  className={`px-2 py-1 transition ${device === 'desktop' ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-100'}`}
+                  title="Desktop width"
+                >
+                  <FaDesktop size={12} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDevice('mobile')}
+                  className={`px-2 py-1 transition ${device === 'mobile' ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-100'}`}
+                  title="Mobile width"
+                >
+                  <FaMobileAlt size={12} />
+                </button>
               </div>
-              <p className="mt-1.5 text-[11px] text-gray-400">
-                Replaced per recipient at send time. Open the HTML tab to position the cursor first.
-              </p>
             </div>
-          )}
-
-          <div className="rounded-lg border border-dashed border-gray-300 bg-gray-50 p-4 text-center">
-            <p className="text-xs text-gray-500">
-              Pick a block above to append it, or open the{' '}
-              <button
-                type="button"
-                onClick={() => setMode('source')}
-                className="font-semibold text-blue-600 underline"
-              >
-                HTML
-              </button>{' '}
-              tab to write the markup yourself.
-            </p>
+            <iframe
+              title="Email preview"
+              srcDoc={previewDoc}
+              sandbox=""
+              className="h-[560px] w-full rounded-lg border border-gray-300 bg-white shadow-sm"
+              style={{ maxWidth: device === 'mobile' ? '390px' : '100%', margin: '0 auto' }}
+            />
           </div>
         </div>
       )}

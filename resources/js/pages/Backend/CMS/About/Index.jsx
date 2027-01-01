@@ -7,7 +7,7 @@ import {
   FaInfoCircle, FaLayerGroup,
 } from 'react-icons/fa';
 import { MdDeleteForever, MdOutlineInbox } from 'react-icons/md';
-import Swal from 'sweetalert2';
+import Swal from '@/lib/swal';
 
 import AuthenticatedLayout from '../../../../layouts/AuthenticatedLayout';
 import { Can } from '../../../../components/Auth/Can';

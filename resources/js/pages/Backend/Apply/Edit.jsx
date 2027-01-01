@@ -43,7 +43,7 @@ import {
 import { MdOutlineLocationOn } from 'react-icons/md';
 
 // SweetAlert
-import Swal from 'sweetalert2';
+import Swal from '@/lib/swal';
 
 export default function ApplyEdit({ application, jobListing, cvs, currentCvId }) {
   const { flash } = usePage().props;

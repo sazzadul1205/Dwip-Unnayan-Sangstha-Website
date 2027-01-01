@@ -14,7 +14,7 @@ import {
   FaUsers,
   FaUserTag,
 } from 'react-icons/fa';
-import Swal from 'sweetalert2';
+import Swal from '@/lib/swal';
 
 export default function UserModal({ isOpen, onClose, editingUser, roles, onSuccess }) {
   const [formData, setFormData] = useState({

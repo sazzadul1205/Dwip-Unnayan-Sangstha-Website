@@ -9,7 +9,7 @@ import {
   FaCheckCircle,
   FaBan,
 } from 'react-icons/fa';
-import Swal from 'sweetalert2';
+import Swal from '@/lib/swal';
 
 const LocationModal = ({
   isOpen,

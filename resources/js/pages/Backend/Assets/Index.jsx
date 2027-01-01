@@ -23,7 +23,7 @@ import {
   FiCopy,
 } from 'react-icons/fi';
 import { FaFilePdf, FaFileImage } from 'react-icons/fa';
-import Swal from 'sweetalert2';
+import Swal from '@/lib/swal';
 import AdminLayout from '../../../layouts/AdminLayout';
 
 const CATEGORY_META = {

@@ -1,7 +1,7 @@
 // resources/js/Pages/Backend/ApplicantProfile/Modals/EducationModal.jsx
 
 import { useState } from 'react';
-import Swal from 'sweetalert2';
+import Swal from '@/lib/swal';
 import {
   FaPlus,
   FaBook,

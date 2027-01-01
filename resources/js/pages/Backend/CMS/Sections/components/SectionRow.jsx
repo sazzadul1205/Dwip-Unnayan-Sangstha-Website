@@ -7,7 +7,7 @@ import {
   FaFileAlt, FaLock, FaArrowUp, FaArrowDown, FaStar,
 } from 'react-icons/fa';
 import { BsStack } from 'react-icons/bs';
-import Swal from 'sweetalert2';
+import Swal from '@/lib/swal';
 
 import { Can } from '../../../../../components/Auth/Can';
 import { showToast } from '../utils/toastHelper';

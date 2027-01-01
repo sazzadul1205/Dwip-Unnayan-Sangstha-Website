@@ -1,7 +1,7 @@
 /* eslint-disable no-alert */
 // resources/js/pages/Backend/CMS/Sections/utils/toastHelper.js
 
-import Swal from 'sweetalert2';
+import Swal from '@/lib/swal';
 
 /**
  * Toast Helper - Simple reliable toast

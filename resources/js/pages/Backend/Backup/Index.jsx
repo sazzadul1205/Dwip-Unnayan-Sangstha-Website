@@ -10,7 +10,7 @@ import { Head } from '@inertiajs/react';
 import AdminLayout from '../../../layouts/AdminLayout';
 
 // SweetAlert
-import Swal from 'sweetalert2';
+import Swal from '@/lib/swal';
 
 // Icons
 import {

@@ -58,7 +58,7 @@ import {
 } from 'react-icons/md';
 
 // SweetAlert2
-import Swal from 'sweetalert2';
+import Swal from '@/lib/swal';
 
 // Modals
 import CVModal from './Modals/CVModal';

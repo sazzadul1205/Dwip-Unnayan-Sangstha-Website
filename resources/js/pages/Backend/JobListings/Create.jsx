@@ -25,7 +25,7 @@ import { RequirementsStep } from '../../../components/JobListingSteps/Requiremen
 import { CompensationStep } from '../../../components/JobListingSteps/CompensationStep';
 
 // SweetAlert
-import Swal from 'sweetalert2';
+import Swal from '@/lib/swal';
 
 export default function Create({ categories, locations }) {
   // Use centralized auth hook

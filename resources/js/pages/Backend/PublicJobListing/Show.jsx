@@ -37,7 +37,7 @@ import {
 import { FaListUl, FaListCheck } from "react-icons/fa6";
 
 // SweetAlert
-import Swal from 'sweetalert2';
+import Swal from '@/lib/swal';
 
 // Layout
 import AuthenticatedLayout from '../../../layouts/AuthenticatedLayout';

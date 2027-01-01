@@ -26,7 +26,7 @@ import { RequirementsStep } from '../../../components/JobListingSteps/Requiremen
 import { CompensationStep } from '../../../components/JobListingSteps/CompensationStep';
 
 // SweetAlert
-import Swal from 'sweetalert2';
+import Swal from '@/lib/swal';
 
 export default function Edit({ jobListing, categories, locations }) {
   // ALL HOOKS MUST BE CALLED BEFORE ANY CONDITIONAL RETURNS

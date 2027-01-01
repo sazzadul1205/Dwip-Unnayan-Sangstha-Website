@@ -26,7 +26,7 @@ import {
   FaEye,
   FaBan,
 } from 'react-icons/fa';
-import Swal from 'sweetalert2';
+import Swal from '@/lib/swal';
 
 const LEDGER_STYLES = {
   sent: 'bg-green-100 text-green-700',

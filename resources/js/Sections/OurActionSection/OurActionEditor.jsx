@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { FaTrash, FaPlus, FaUpload, FaTimes, FaHands } from 'react-icons/fa';
-import Swal from 'sweetalert2';
+import Swal from '@/lib/swal';
 import EditorSection from '../../pages/Backend/CMS/Shared/components/EditorSection';
 import { TextField, TextAreaField } from '../../Shared/SectionEditor/Fields';
 

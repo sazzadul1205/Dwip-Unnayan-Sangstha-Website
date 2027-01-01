@@ -12,7 +12,7 @@
 import React, { useMemo, useState } from 'react';
 import { Head, Link, usePage } from '@inertiajs/react';
 import AdminLayout from '../../../layouts/AdminLayout';
-import Swal from 'sweetalert2';
+import Swal from '@/lib/swal';
 import {
   FiCode,
   FiEdit3,

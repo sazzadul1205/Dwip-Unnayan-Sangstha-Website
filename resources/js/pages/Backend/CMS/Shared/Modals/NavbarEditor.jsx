@@ -5,7 +5,7 @@ import {
   FaChevronDown, FaChevronRight, FaSitemap, FaTimes, FaInfoCircle,
 } from 'react-icons/fa';
 import { FiExternalLink } from 'react-icons/fi';
-import Swal from 'sweetalert2';
+import Swal from '@/lib/swal';
 import EditorSection from '../components/EditorSection';
 
 const inputClass =

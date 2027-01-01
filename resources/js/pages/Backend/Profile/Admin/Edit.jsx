@@ -3,7 +3,7 @@
 import { useState, useRef } from 'react';
 import { Head, useForm, router } from '@inertiajs/react';
 import AuthenticatedLayout from '../../../../layouts/AuthenticatedLayout';
-import Swal from 'sweetalert2';
+import Swal from '@/lib/swal';
 import { useAuth } from '@/hooks/useAuth';
 import { Can } from '../../../../components/Auth/Can';
 import {

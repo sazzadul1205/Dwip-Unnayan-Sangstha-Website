@@ -5,7 +5,7 @@ import { Head, router, usePage } from '@inertiajs/react';
 import AuthenticatedLayout from '../../../layouts/AuthenticatedLayout';
 import { useAuth } from '../../../hooks/useAuth';
 import { Can } from '../../../components/Auth/Can';
-import Swal from 'sweetalert2';
+import Swal from '@/lib/swal';
 import {
   FaPlus, FaEdit, FaTrash, FaSpinner, FaEye, FaShieldAlt,
   FaToggleOn, FaToggleOff, FaUsers, FaKey, FaTrashRestore,

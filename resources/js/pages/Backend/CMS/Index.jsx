@@ -13,7 +13,7 @@ import {
 } from 'react-icons/fa';
 import { MdDeleteForever, MdOutlineInbox } from 'react-icons/md';
 import { BsStack } from 'react-icons/bs';
-import Swal from 'sweetalert2';
+import Swal from '@/lib/swal';
 
 import {
   generateSlug, getPageIcon, getPageTypeLabel, isSubPage,

@@ -36,7 +36,7 @@ import { Can } from '../../../components/Auth/Can';
 import LocationModal from './LocationModal';
 
 // SweetAlert2
-import Swal from 'sweetalert2';
+import Swal from '@/lib/swal';
 
 export default function LocationsIndex({ locations: initialLocations, filters: initialFilters = {}, stats = {} }) {
   const { flash } = usePage().props;

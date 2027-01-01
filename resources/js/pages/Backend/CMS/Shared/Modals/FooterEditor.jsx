@@ -1,6 +1,6 @@
 // resources/js/pages/Backend/CMS/Shared/Modals/FooterEditor.jsx
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import Swal from 'sweetalert2';
+import Swal from '@/lib/swal';
 import {
   FaPlus, FaTrash, FaUpload, FaSpinner, FaImage, FaLink,
   FaPhone, FaAddressCard, FaShareAlt, FaCopyright, FaTimes,

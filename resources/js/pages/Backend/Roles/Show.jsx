@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
-import Swal from 'sweetalert2';
+import Swal from '@/lib/swal';
 import AuthenticatedLayout from '../../../layouts/AuthenticatedLayout';
 import { useAuth } from '../../../hooks/useAuth';
 import { Can } from '../../../components/Auth/Can';

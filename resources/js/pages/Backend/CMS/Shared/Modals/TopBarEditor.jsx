@@ -12,7 +12,7 @@ import {
   FaXTwitter, FaTiktok, FaPinterest, FaWhatsapp, FaTelegram,
   FaDiscord, FaReddit, FaSnapchat, FaThreads,
 } from 'react-icons/fa6';
-import Swal from 'sweetalert2';
+import Swal from '@/lib/swal';
 import EditorSection from '../components/EditorSection';
 
 const inputClass =

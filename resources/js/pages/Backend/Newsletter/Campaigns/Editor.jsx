@@ -29,7 +29,7 @@ import {
   FaSpinner,
   FaSearch,
 } from 'react-icons/fa';
-import Swal from 'sweetalert2';
+import Swal from '@/lib/swal';
 
 const EMPTY_AUDIENCE_META = { status: '', source: '', ids: [] };
 

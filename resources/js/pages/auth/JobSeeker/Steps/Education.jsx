@@ -7,7 +7,7 @@
 
 import { FaPlus, FaTrashAlt, FaUniversity, FaCalendarAlt, FaBook } from 'react-icons/fa';
 import { MdSchool } from 'react-icons/md';
-import Swal from 'sweetalert2';
+import Swal from '@/lib/swal';
 
 const MAX_EDUCATION = 3;
 

@@ -7,7 +7,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { FaTrash, FaPlus, FaImage, FaArrowLeft, FaArrowRight, FaCopy } from 'react-icons/fa';
 
 // Sweetalert
-import Swal from 'sweetalert2';
+import Swal from '@/lib/swal';
 
 // Shared Components
 import ImageUpload from '../../../Shared/SectionEditor/ImageUpload';

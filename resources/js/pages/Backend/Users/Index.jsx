@@ -38,7 +38,7 @@ import { useAuth } from '../../../hooks/useAuth';
 import { Can } from '../../../components/Auth/Can';
 
 // SweetAlert2
-import Swal from 'sweetalert2';
+import Swal from '@/lib/swal';
 
 export default function UsersIndex({ users: initialUsers, filters: initialFilters = {}, roles }) {
   // Check if there are any users with flash messages

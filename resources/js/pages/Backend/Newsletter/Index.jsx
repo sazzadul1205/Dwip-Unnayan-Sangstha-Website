@@ -1,13 +1,13 @@
 // resources/js/Pages/Backend/Newsletter/Index.jsx
 
-import React, { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Head, router, usePage } from '@inertiajs/react';
 import AuthenticatedLayout from '../../../layouts/AuthenticatedLayout';
+import EmailContentEditor, { buildPreviewDocument } from './Components/EmailContentEditor';
 import {
   FaEnvelope,
   FaSearch,
   FaTrash,
-  FaDownload,
   FaPaperPlane,
   FaCheckCircle,
   FaTimesCircle,
@@ -19,212 +19,80 @@ import {
   FaSortUp,
   FaSortDown,
   FaEye,
+  FaCopy,
+  FaSync,
+  FaTimes,
+  FaHistory,
+  FaInbox,
 } from 'react-icons/fa';
-import Swal from 'sweetalert2';
-
-// Campaigns Table Component
-const CampaignsTable = ({ campaigns }) => {
-  // Defensive defaults: this table is also fed by the legacy campaigns
-  // endpoint, which does not always return a full pagination payload.
-  const { data = [], from, to, total, links } = campaigns || {};
-
-  const getStatusBadge = (status) => {
-    const map = {
-      draft: 'bg-gray-100 text-gray-700',
-      pending: 'bg-yellow-100 text-yellow-700',
-      processing: 'bg-blue-100 text-blue-700',
-      completed: 'bg-green-100 text-green-700',
-      failed: 'bg-red-100 text-red-700',
-      cancelled: 'bg-slate-200 text-slate-700',
-    };
-    return map[status] || 'bg-gray-100 text-gray-700';
-  };
-
-  const getProgress = (campaign) => {
-    const totalSubs = campaign.total_subscribers ?? 0;
-    if (totalSubs === 0) return 0;
-    const sent = campaign.sent_count ?? 0;
-    const failed = campaign.failed_count ?? 0;
-    return Math.round(((sent + failed) / totalSubs) * 100);
-  };
-
-  // `status` is nullable on very old rows - never call .charAt on it blindly.
-  const formatStatus = (status) =>
-    status ? status.charAt(0).toUpperCase() + status.slice(1) : 'Unknown';
-
-  return (
-    <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-      <div className="overflow-x-auto">
-        <table className="w-full">
-          <thead className="bg-gray-50 border-b">
-            <tr>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Subject</th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Progress</th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Sent / Total</th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Created</th>
-              <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-200">
-            {data.length === 0 ? (
-              <tr>
-                <td colSpan="6" className="px-4 py-8 text-center text-gray-500">
-                  No campaigns yet.
-                </td>
-              </tr>
-            ) : (
-              data.map((campaign) => (
-                <tr key={campaign.id} className="hover:bg-gray-50 transition">
-                  <td className="px-4 py-3 text-sm font-medium text-gray-900">{campaign.subject}</td>
-                  <td className="px-4 py-3">
-                    <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium ${getStatusBadge(campaign.status)}`}>
-                      {campaign.status === 'processing' && <FaSpinner className="animate-spin" size={12} />}
-                      {campaign.status === 'completed' && <FaCheckCircle size={12} />}
-                      {campaign.status === 'failed' && <FaTimesCircle size={12} />}
-                      {formatStatus(campaign.status)}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-2">
-                      <div className="w-24 sm:w-32 h-2 bg-gray-200 rounded-full overflow-hidden">
-                        <div
-                          className="h-full bg-blue-600 transition-all duration-500"
-                          style={{ width: `${getProgress(campaign)}%` }}
-                        />
-                      </div>
-                      <span className="text-xs text-gray-500">{getProgress(campaign)}%</span>
-                    </div>
-                  </td>
-                  <td className="px-4 py-3 text-sm text-gray-700">
-                    {campaign.sent_count ?? 0} / {campaign.total_subscribers ?? 0}
-                    {(campaign.failed_count ?? 0) > 0 && (
-                      <span className="text-red-500 ml-1">({campaign.failed_count} failed)</span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3 text-sm text-gray-500">
-                    {campaign.created_at
-                      ? new Date(campaign.created_at).toLocaleDateString()
-                      : '—'}
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    <a
-                      href={route('backend.newsletter.campaigns.show', campaign.id)}
-                      className="text-blue-600 hover:text-blue-800 text-sm font-medium inline-flex items-center gap-1"
-                    >
-                      <FaEye size={14} /> View
-                    </a>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-      {links && links.length > 3 && (
-        <div className="px-4 py-3 border-t border-gray-200 flex items-center justify-between">
-          <p className="text-sm text-gray-500">
-            Showing {from || 0} to {to || 0} of {total || 0} results
-          </p>
-          <div className="flex items-center gap-1">
-            {links.map((link, index) => (
-              <button
-                key={index}
-                onClick={() => {
-                  if (link.url && !link.active) {
-                    router.get(link.url, {}, { preserveState: true });
-                  }
-                }}
-                dangerouslySetInnerHTML={{ __html: link.label }}
-                className={`px-3 py-1 rounded text-sm ${link.active
-                  ? 'bg-blue-600 text-white'
-                  : link.url
-                    ? 'text-gray-700 hover:bg-gray-100'
-                    : 'text-gray-300 cursor-not-allowed'
-                  }`}
-              />
-            ))}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-};
+import Swal from '../../../lib/swal';
 
 export default function NewsletterIndex({
   subscribers,
   stats = {},
   filters = {},
-  campaigns: initialCampaigns = { data: [] },
+  campaigns: campaignsList = { data: [] },
 }) {
-  // The legacy /campaigns endpoint can render this page without the
-  // subscriber payload, so fall back to an empty paginator rather than
-  // throwing on `subscribers.data`. Memoised so the reference stays stable
-  // and does not retrigger the selection effect on every render.
   const EMPTY_PAGE = { data: [], links: [] };
   const subscriberRows = useMemo(() => subscribers?.data ?? [], [subscribers]);
   const subscriberMeta = subscribers ?? EMPTY_PAGE;
   const { flash } = usePage().props;
+  const campaignRows = useMemo(() => campaignsList?.data ?? [], [campaignsList]);
 
-  // States
-  const [selectAll, setSelectAll] = useState(false);
-  const [selectedIds, setSelectedIds] = useState([]);
-  const [emailContent, setEmailContent] = useState('');
+  const [emailContent, setEmailContent] = useState('<h1 style="margin:0 0 16px 0;font-size:28px;color:#0f233c;">Hello Subscriber</h1>\n<p style="margin:0 0 16px 0;font-size:16px;line-height:26px;color:#33455c;">This is an example newsletter email. Replace this content with your own HTML/CSS design.</p>');
   const [emailSubject, setEmailSubject] = useState('');
   const [sendingEmail, setSendingEmail] = useState(false);
   const [sortDirection, setSortDirection] = useState('desc');
   const [sortField, setSortField] = useState('subscribed_at');
   const [searchTerm, setSearchTerm] = useState(filters.search || '');
   const [showSendEmailModal, setShowSendEmailModal] = useState(false);
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [newEmail, setNewEmail] = useState('');
+  const [newName, setNewName] = useState('');
+  const [addingSubscriber, setAddingSubscriber] = useState(false);
+  const [viewCampaign, setViewCampaign] = useState(null);
   const [statusFilter, setStatusFilter] = useState(filters.status || 'all');
+  const [recipientModal, setRecipientModal] = useState(null); // { kind, rows }
   const [activeTab, setActiveTab] = useState('subscribers');
-  const campaigns = initialCampaigns || { data: [] };
 
-  // Stats cards
   const statCards = [
     {
       key: 'total',
       label: 'Total Subscribers',
-      value: stats.total,
-      icon: <FaUsers className="text-blue-500" />,
-      bg: 'bg-blue-50',
-      border: 'border-blue-200',
+      value: stats.total ?? 0,
+      icon: <FaUsers />,
+      tone: 'from-indigo-500 to-indigo-600',
+      ring: 'ring-indigo-100',
+      chip: 'bg-indigo-50 text-indigo-600',
     },
     {
       key: 'subscribed',
       label: 'Active',
-      value: stats.subscribed,
-      icon: <FaCheckCircle className="text-green-500" />,
-      bg: 'bg-green-50',
-      border: 'border-green-200',
+      value: stats.subscribed ?? 0,
+      icon: <FaCheckCircle />,
+      tone: 'from-emerald-500 to-emerald-600',
+      ring: 'ring-emerald-100',
+      chip: 'bg-emerald-50 text-emerald-600',
     },
     {
       key: 'unsubscribed',
       label: 'Unsubscribed',
-      value: stats.unsubscribed,
-      icon: <FaTimesCircle className="text-red-500" />,
-      bg: 'bg-red-50',
-      border: 'border-red-200',
+      value: stats.unsubscribed ?? 0,
+      icon: <FaTimesCircle />,
+      tone: 'from-rose-500 to-rose-600',
+      ring: 'ring-rose-100',
+      chip: 'bg-rose-50 text-rose-600',
     },
     {
       key: 'today',
       label: 'New Today',
-      value: stats.today,
-      icon: <FaUserPlus className="text-purple-500" />,
-      bg: 'bg-purple-50',
-      border: 'border-purple-200',
+      value: stats.today ?? 0,
+      icon: <FaUserPlus />,
+      tone: 'from-violet-500 to-violet-600',
+      ring: 'ring-violet-100',
+      chip: 'bg-violet-50 text-violet-600',
     },
   ];
-
-  // Handle select all
-  useEffect(() => {
-    if (selectAll) {
-      setSelectedIds(subscriberRows.map(s => s.id));
-      setSelectAll(false);
-    } else {
-      setSelectedIds([]);
-    }
-  }, [selectAll, subscriberRows]);
 
   useEffect(() => {
     if (flash?.success) {
@@ -241,21 +109,10 @@ export default function NewsletterIndex({
         icon: 'error',
         title: 'Error',
         text: flash.error,
-        confirmButtonColor: '#3b82f6',
+        confirmButtonColor: '#4f46e5',
       });
     }
   }, [flash]);
-
-  // Handle individual select
-  const toggleSelect = (id) => {
-    setSelectedIds(prev => {
-      if (prev.includes(id)) {
-        return prev.filter(i => i !== id);
-      } else {
-        return [...prev, id];
-      }
-    });
-  };
 
   // Handle search
   const handleSearch = (e) => {
@@ -288,157 +145,20 @@ export default function NewsletterIndex({
         search: searchTerm,
         status: statusFilter,
         sort: field,
-        direction: newDirection
+        direction: newDirection,
       },
       { preserveState: true }
     );
   };
 
-  // Handle bulk delete
-  const handleBulkDelete = () => {
-    if (selectedIds.length === 0) {
-      Swal.fire({
-        icon: 'warning',
-        title: 'No Subscribers Selected',
-        text: 'Please select at least one subscriber to delete.',
-        confirmButtonColor: '#3b82f6',
-      });
-      return;
-    }
 
-    Swal.fire({
-      title: 'Delete Subscribers?',
-      text: `Are you sure you want to delete ${selectedIds.length} subscriber(s)? This action cannot be undone.`,
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonColor: '#ef4444',
-      cancelButtonColor: '#6b7280',
-      confirmButtonText: 'Yes, delete them',
-      cancelButtonText: 'Cancel',
-    }).then((result) => {
-      if (result.isConfirmed) {
-        router.post(
-          route('backend.newsletter.bulk-delete'),
-          { ids: selectedIds },
-          {
-            preserveScroll: true,
-            onSuccess: () => {
-              setSelectedIds([]);
-              setSelectAll(false);
-              Swal.fire({
-                icon: 'success',
-                title: 'Deleted!',
-                text: `${selectedIds.length} subscriber(s) deleted successfully.`,
-                timer: 2000,
-                showConfirmButton: false,
-              });
-            },
-            onError: (errors) => {
-              Swal.fire({
-                icon: 'error',
-                title: 'Delete Failed',
-                text: errors.message || 'Something went wrong.',
-                confirmButtonColor: '#3b82f6',
-              });
-            },
-          }
-        );
-      }
-    });
+  const handleLoadCampaign = (campaign) => {
+    setEmailSubject(campaign.subject ?? '');
+    setEmailContent(campaign.html_content ?? campaign.content ?? '');
+    setShowSendEmailModal(true);
   };
 
-  // Handle bulk unsubscribe
-  const handleBulkUnsubscribe = () => {
-    if (selectedIds.length === 0) {
-      Swal.fire({
-        icon: 'warning',
-        title: 'No Subscribers Selected',
-        text: 'Please select at least one subscriber to unsubscribe.',
-        confirmButtonColor: '#3b82f6',
-      });
-      return;
-    }
-
-    Swal.fire({
-      title: 'Unsubscribe Subscribers?',
-      text: `Are you sure you want to unsubscribe ${selectedIds.length} subscriber(s)?`,
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonColor: '#ef4444',
-      cancelButtonColor: '#6b7280',
-      confirmButtonText: 'Yes, unsubscribe them',
-      cancelButtonText: 'Cancel',
-    }).then((result) => {
-      if (result.isConfirmed) {
-        router.post(
-          route('backend.newsletter.bulk-unsubscribe'),
-          { ids: selectedIds },
-          {
-            preserveScroll: true,
-            onSuccess: () => {
-              setSelectedIds([]);
-              setSelectAll(false);
-              Swal.fire({
-                icon: 'success',
-                title: 'Unsubscribed!',
-                text: `${selectedIds.length} subscriber(s) unsubscribed successfully.`,
-                timer: 2000,
-                showConfirmButton: false,
-              });
-            },
-            onError: (errors) => {
-              Swal.fire({
-                icon: 'error',
-                title: 'Operation Failed',
-                text: errors.message || 'Something went wrong.',
-                confirmButtonColor: '#3b82f6',
-              });
-            },
-          }
-        );
-      }
-    });
-  };
-
-  // Handle export
-  const handleExport = () => {
-    router.post(
-      route('backend.newsletter.export'),
-      { status: statusFilter },
-      {
-        preserveScroll: true,
-        onSuccess: () => {
-          Swal.fire({
-            icon: 'success',
-            title: 'Export Started',
-            text: 'Your CSV file is being downloaded.',
-            timer: 2000,
-            showConfirmButton: false,
-          });
-        },
-        onError: (errors) => {
-          Swal.fire({
-            icon: 'error',
-            title: 'Export Failed',
-            text: errors.message || 'Something went wrong.',
-            confirmButtonColor: '#3b82f6',
-          });
-        },
-      }
-    );
-  };
-
-  // Handle send bulk email
   const handleSendBulkEmail = () => {
-    if (selectedIds.length === 0) {
-      Swal.fire({
-        icon: 'warning',
-        title: 'No Subscribers Selected',
-        text: 'Please select at least one subscriber to send email to.',
-        confirmButtonColor: '#3b82f6',
-      });
-      return;
-    }
     setShowSendEmailModal(true);
   };
 
@@ -448,7 +168,7 @@ export default function NewsletterIndex({
         icon: 'warning',
         title: 'Missing Fields',
         text: 'Please fill in both subject and content.',
-        confirmButtonColor: '#3b82f6',
+        confirmButtonColor: '#4f46e5',
       });
       return;
     }
@@ -457,7 +177,6 @@ export default function NewsletterIndex({
     router.post(
       route('backend.newsletter.send-bulk'),
       {
-        ids: selectedIds,
         subject: emailSubject,
         content: emailContent,
       },
@@ -468,10 +187,6 @@ export default function NewsletterIndex({
           setShowSendEmailModal(false);
           setEmailSubject('');
           setEmailContent('');
-          setSelectedIds([]);
-          setSelectAll(false);
-          // Switch to campaigns tab to show progress
-          setActiveTab('campaigns');
 
           const message = page.props.flash?.success || 'Campaign started!';
           Swal.fire({
@@ -489,7 +204,7 @@ export default function NewsletterIndex({
             icon: 'error',
             title: 'Send Failed',
             text: errorMessage,
-            confirmButtonColor: '#3b82f6',
+            confirmButtonColor: '#4f46e5',
           });
         },
       }
@@ -498,276 +213,430 @@ export default function NewsletterIndex({
 
   const getStatusBadge = (status) => {
     const badges = {
-      subscribed: 'bg-green-100 text-green-700',
-      unsubscribed: 'bg-red-100 text-red-700',
-      bounced: 'bg-yellow-100 text-yellow-700',
+      subscribed: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
+      unsubscribed: 'bg-rose-50 text-rose-700 ring-rose-200',
+      bounced: 'bg-amber-50 text-amber-700 ring-amber-200',
     };
-    return badges[status] || 'bg-gray-100 text-gray-700';
+    return badges[status] || 'bg-slate-50 text-slate-700 ring-slate-200';
   };
 
   const getStatusIcon = (status) => {
-    if (status === 'subscribed') return <FaCheckCircle className="text-green-500" />;
-    if (status === 'unsubscribed') return <FaTimesCircle className="text-red-500" />;
-    return <FaExclamationTriangle className="text-yellow-500" />;
+    if (status === 'subscribed') return <FaCheckCircle className="text-emerald-500" />;
+    if (status === 'unsubscribed') return <FaTimesCircle className="text-rose-500" />;
+    return <FaExclamationTriangle className="text-amber-500" />;
   };
+
+  const loadRecipients = async (campaignId, kind) => {
+    const r = await fetch(route('backend.newsletter.campaign.recipients', campaignId));
+    const d = await r.json();
+    const rows = d[kind] || [];
+    setRecipientModal({ kind, rows });
+  };
+
+  const renderHistoryList = () => (
+    <div className="space-y-3">
+      {campaignRows.map((c) => {
+        const total = c.total_subscribers ?? 0;
+        const done = (c.sent_count ?? 0) + (c.failed_count ?? 0);
+        const pct = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0;
+        const inProgress = Math.max(0, total - done);
+        const isProcessing = c.status === 'processing' || c.status === 'pending';
+        const barColor = c.status === 'failed'
+          ? 'bg-rose-500'
+          : isProcessing
+            ? 'bg-indigo-500'
+            : 'bg-emerald-500';
+
+        return (
+          <div
+            key={c.id}
+            className="group rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-indigo-200 hover:shadow-md"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+                    <FaEnvelope size={13} />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-slate-900">
+                      {c.subject}
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      {c.created_at
+                        ? new Date(c.created_at).toLocaleString()
+                        : 'Unknown date'}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-500">
+                  <span className="inline-flex items-center gap-1">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                    sent {c.sent_count ?? 0}
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
+                    failed {c.failed_count ?? 0}
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <span className="h-1.5 w-1.5 rounded-full bg-slate-400" />
+                    in progress {inProgress}
+                  </span>
+                  <span
+                    className={`ml-auto inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide ring-1 ${c.status === 'failed'
+                        ? 'bg-rose-50 text-rose-700 ring-rose-200'
+                        : isProcessing
+                          ? 'bg-indigo-50 text-indigo-700 ring-indigo-200'
+                          : 'bg-emerald-50 text-emerald-700 ring-emerald-200'
+                      }`}
+                  >
+                    {c.status}
+                  </span>
+                </div>
+
+                <div className="mt-2">
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                    <div
+                      className={`h-full rounded-full transition-all duration-500 ${barColor}`}
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                  <p className="mt-1 text-right text-[10px] font-medium text-slate-400">
+                    {pct}%
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={() => setViewCampaign(c)}
+                  title="View"
+                  className="rounded-lg p-2 text-indigo-600 transition hover:bg-indigo-50"
+                >
+                  <FaEye size={13} />
+                </button>
+                <button
+                  onClick={() => {
+                    navigator.clipboard?.writeText(c.html_content ?? c.content ?? '');
+                  }}
+                  title="Copy"
+                  className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100"
+                >
+                  <FaCopy size={13} />
+                </button>
+                <button
+                  onClick={() => loadRecipients(c.id, 'success')}
+                  title="Success list"
+                  className="rounded-lg p-2 text-emerald-600 transition hover:bg-emerald-50"
+                >
+                  <FaCheckCircle size={13} />
+                </button>
+                <button
+                  onClick={() => loadRecipients(c.id, 'failed')}
+                  title="Failed list"
+                  className="rounded-lg p-2 text-rose-600 transition hover:bg-rose-50"
+                >
+                  <FaTimesCircle size={13} />
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })}
+
+      {campaignRows.length === 0 && (
+        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/50 py-16 text-center">
+          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-white text-slate-400 shadow-sm">
+            <FaHistory size={18} />
+          </div>
+          <p className="text-sm font-medium text-slate-700">No newsletters sent yet</p>
+          <p className="mt-1 text-xs text-slate-500">
+            Campaigns you start will appear here with live progress.
+          </p>
+        </div>
+      )}
+    </div>
+  );
 
   return (
     <AuthenticatedLayout>
       <Head title="Newsletter" />
 
-      <div className="min-h-screen bg-linear-to-br from-gray-50 to-gray-100 p-3 sm:p-6">
-        <div className="mx-auto">
+      <div className="min-h-screen bg-slate-50 p-3 sm:p-6">
+        <div className="mx-auto max-w-[1600px]">
           {/* Header */}
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4 mb-4 sm:mb-6">
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-bold bg-linear-to-r from-gray-900 to-gray-600 bg-clip-text text-transparent">
-                Newsletter
-              </h1>
-              <p className="text-xs sm:text-sm text-gray-500 mt-0.5 sm:mt-1">
-                Manage subscribers and track email campaigns.
-              </p>
+          <div className="mb-5 flex flex-col gap-4 sm:mb-7 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-3">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-700 text-white shadow-lg shadow-indigo-200">
+                <FaEnvelope size={18} />
+              </div>
+              <div>
+                <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+                  Newsletter
+                </h1>
+                <p className="text-xs text-slate-500 sm:text-sm">
+                  Manage subscribers and track email campaigns
+                </p>
+              </div>
             </div>
-            <div className="flex flex-wrap gap-2 w-full sm:w-auto">
+
+            <div className="flex flex-wrap items-center gap-2">
               <button
-                onClick={handleExport}
-                className="flex-1 sm:flex-none px-3 sm:px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition flex items-center justify-center gap-2 text-xs sm:text-sm"
+                onClick={() => router.reload()}
+                title="Refresh"
+                className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 sm:text-sm"
               >
-                <FaDownload size={12} />
-                Export CSV
+                <FaSync size={12} />
+                Refresh
               </button>
               <button
+                onClick={() => setShowAddModal(true)}
+                className="inline-flex items-center gap-2 rounded-lg bg-violet-600 px-3 py-2 text-xs font-medium text-white shadow-sm transition hover:bg-violet-700 sm:text-sm"
+              >
+                <FaUserPlus size={12} />
+                Add Subscriber
+              </button>
+<button
                 onClick={handleSendBulkEmail}
-                disabled={selectedIds.length === 0}
-                className={`flex-1 sm:flex-none px-3 sm:px-4 py-2 rounded-lg transition flex items-center justify-center gap-2 text-xs sm:text-sm ${selectedIds.length === 0
-                    ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                    : 'bg-blue-600 text-white hover:bg-blue-700'
-                  }`}
+                className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-medium text-white shadow-sm transition hover:bg-indigo-700 sm:text-sm"
               >
                 <FaPaperPlane size={12} />
-                Send Email ({selectedIds.length})
+                Send to all active
               </button>
             </div>
           </div>
 
           {/* Stats Cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-4 mb-4 sm:mb-6">
+          <div className="mb-5 grid grid-cols-2 gap-3 sm:mb-7 lg:grid-cols-4 lg:gap-4">
             {statCards.map((stat) => (
               <div
                 key={stat.key}
-                className={`${stat.bg} border ${stat.border} rounded-xl p-3 sm:p-4 flex items-center justify-between`}
+                className={`relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm ring-1 ring-inset ${stat.ring} transition hover:shadow-md`}
               >
-                <div>
-                  <p className="text-[10px] sm:text-sm text-gray-500">{stat.label}</p>
-                  <p className="text-lg sm:text-2xl font-bold text-gray-900">{stat.value}</p>
+                <div className="flex items-start justify-between">
+                  <div>
+                    <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500 sm:text-xs">
+                      {stat.label}
+                    </p>
+                    <p className="mt-1.5 text-2xl font-bold text-slate-900 sm:text-3xl">
+                      {stat.value}
+                    </p>
+                  </div>
+                  <div
+                    className={`flex h-10 w-10 items-center justify-center rounded-xl text-base sm:text-lg ${stat.chip}`}
+                  >
+                    {stat.icon}
+                  </div>
                 </div>
-                <div className="text-2xl sm:text-3xl">{stat.icon}</div>
+                <div
+                  className={`absolute inset-x-0 bottom-0 h-1 bg-gradient-to-r ${stat.tone}`}
+                />
               </div>
             ))}
           </div>
 
           {/* Tabs */}
-          <div className="flex border-b border-gray-200 mb-4 sm:mb-6">
+          <div className="mb-5 flex items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-sm sm:mb-6">
             <button
-              className={`px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-medium ${activeTab === 'subscribers'
-                  ? 'border-b-2 border-blue-600 text-blue-600'
-                  : 'text-gray-500 hover:text-gray-700'
+              className={`flex-1 rounded-lg px-3 py-2 text-xs font-medium transition sm:flex-none sm:px-4 sm:text-sm ${activeTab === 'subscribers'
+                  ? 'bg-indigo-600 text-white shadow-sm'
+                  : 'text-slate-600 hover:bg-slate-50'
                 }`}
               onClick={() => setActiveTab('subscribers')}
             >
-              Subscribers
+              <span className="inline-flex items-center gap-1.5">
+                <FaInbox size={12} />
+                Subscribers
+              </span>
             </button>
             <button
-              className={`px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-medium ${activeTab === 'campaigns'
-                  ? 'border-b-2 border-blue-600 text-blue-600'
-                  : 'text-gray-500 hover:text-gray-700'
+              className={`flex-1 rounded-lg px-3 py-2 text-xs font-medium transition sm:flex-none sm:px-4 sm:text-sm ${activeTab === 'history'
+                  ? 'bg-indigo-600 text-white shadow-sm'
+                  : 'text-slate-600 hover:bg-slate-50'
                 }`}
-              onClick={() => setActiveTab('campaigns')}
+              onClick={() => setActiveTab('history')}
             >
-              Campaigns
+              <span className="inline-flex items-center gap-1.5">
+                <FaHistory size={12} />
+                History
+                {campaignRows.length > 0 && (
+                  <span
+                    className={`ml-0.5 inline-flex items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${activeTab === 'history'
+                        ? 'bg-white/20 text-white'
+                        : 'bg-indigo-50 text-indigo-700'
+                      }`}
+                  >
+                    {campaignRows.length}
+                  </span>
+                )}
+              </span>
             </button>
           </div>
-
-          {/* Campaign Manager banner – the full-featured manager lives on its
-              own page; this keeps the legacy tab working while pointing admins
-              to the new tool. */}
-          {activeTab === 'campaigns' && (
-            <div className="mb-4 flex flex-col gap-3 rounded-xl border border-blue-200 bg-blue-50 p-4 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <p className="text-sm font-semibold text-blue-900">Campaign Manager</p>
-                <p className="text-xs text-blue-700">
-                  Build newsletters in HTML, preview them live, and see exactly how many were
-                  delivered versus failed — with the reason for every failure.
-                </p>
-              </div>
-
-              <div className="flex shrink-0 flex-wrap items-center gap-2">
-                <a
-                  href={route('backend.newsletter.campaigns.index')}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-blue-300 bg-white px-3 py-2 text-xs font-medium text-blue-700 transition hover:bg-blue-100"
-                >
-                  Open manager
-                </a>
-
-                <a
-                  href={route('backend.newsletter.campaigns.create')}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-blue-700"
-                >
-                  <FaPaperPlane size={12} />
-                  New campaign
-                </a>
-              </div>
-            </div>
-          )}
-
 
           {/* Subscribers Tab */}
           {activeTab === 'subscribers' && (
             <>
               {/* Filters */}
-              <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-3 sm:p-4 mb-4 sm:mb-6">
-                <div className="flex flex-wrap items-center gap-2 sm:gap-4">
-                  <form onSubmit={handleSearch} className="flex-1 min-w-48 sm:min-w-56">
+              <div className="mb-4 rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
+                <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+                  <form onSubmit={handleSearch} className="min-w-[200px] flex-1">
                     <div className="relative">
-                      <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={12} />
+                      <FaSearch
+                        className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                        size={12}
+                      />
                       <input
                         type="text"
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                         placeholder="Search by email or name..."
-                        className="w-full pl-8 sm:pl-10 pr-3 sm:pr-4 py-1.5 sm:py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition text-sm"
+                        className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-indigo-400 focus:bg-white focus:ring-2 focus:ring-indigo-100"
                       />
                     </div>
                   </form>
 
-                  <div className="flex items-center gap-1.5 sm:gap-2">
-                    <FaFilter className="text-gray-400" size={12} />
+                  <div className="relative">
+                    <FaFilter
+                      className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                      size={11}
+                    />
                     <select
                       value={statusFilter}
                       onChange={(e) => handleStatusFilter(e.target.value)}
-                      className="px-2 sm:px-3 py-1.5 sm:py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition bg-white text-sm"
+                      className="appearance-none rounded-lg border border-slate-200 bg-slate-50 py-2 pl-8 pr-8 text-sm text-slate-700 outline-none transition focus:border-indigo-400 focus:bg-white focus:ring-2 focus:ring-indigo-100"
                     >
                       <option value="all">All Status</option>
                       <option value="subscribed">Active</option>
                       <option value="unsubscribed">Unsubscribed</option>
                       <option value="bounced">Bounced</option>
                     </select>
+                    <FaSortDown
+                      className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
+                      size={10}
+                    />
                   </div>
 
-                  {selectedIds.length > 0 && (
-                    <div className="flex items-center gap-1.5 sm:gap-2">
-                      <span className="text-xs sm:text-sm text-gray-500">
-                        {selectedIds.length} selected
-                      </span>
-                      <button
-                        onClick={handleBulkUnsubscribe}
-                        className="px-2 sm:px-3 py-1 sm:py-1.5 bg-yellow-600 text-white rounded-lg hover:bg-yellow-700 transition text-xs sm:text-sm"
-                      >
-                        Unsubscribe
-                      </button>
-                      <button
-                        onClick={handleBulkDelete}
-                        className="px-2 sm:px-3 py-1 sm:py-1.5 bg-red-600 text-white rounded-lg hover:bg-red-700 transition text-xs sm:text-sm"
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  )}
-                </div>
+</div>
               </div>
-
               {/* Table */}
-              <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+              <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
                 <div className="overflow-x-auto">
                   <table className="w-full">
-                    <thead className="bg-gray-50 border-b border-gray-200">
+                    <thead className="border-b border-slate-200 bg-slate-50/70">
                       <tr>
-                        <th className="px-2 sm:px-4 py-2.5 sm:py-3 w-8 sm:w-10">
-                          <input
-                            type="checkbox"
-                            checked={selectAll}
-                            onChange={() => setSelectAll(!selectAll)}
-                            className="rounded border-gray-300 text-blue-600 focus:ring-blue-500 w-3.5 h-3.5 sm:w-4 sm:h-4"
-                          />
-                        </th>
-                        <th className="px-2 sm:px-4 py-2.5 sm:py-3 text-left text-[10px] sm:text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        <th className="px-3 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                           <button
                             onClick={() => handleSort('email')}
-                            className="flex items-center gap-0.5 sm:gap-1 hover:text-gray-700"
+                            className="inline-flex items-center gap-1 transition hover:text-slate-800"
                           >
                             Email
-                            {sortField === 'email' && (
-                              sortDirection === 'desc' ? <FaSortDown size={10} /> : <FaSortUp size={10} />
-                            )}
+                            {sortField === 'email' &&
+                              (sortDirection === 'desc' ? (
+                                <FaSortDown size={10} />
+                              ) : (
+                                <FaSortUp size={10} />
+                              ))}
                           </button>
                         </th>
-                        <th className="px-2 sm:px-4 py-2.5 sm:py-3 text-left text-[10px] sm:text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
-                        <th className="px-2 sm:px-4 py-2.5 sm:py-3 text-left text-[10px] sm:text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        <th className="px-3 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                          Name
+                        </th>
+                        <th className="px-3 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                           <button
                             onClick={() => handleSort('status')}
-                            className="flex items-center gap-0.5 sm:gap-1 hover:text-gray-700"
+                            className="inline-flex items-center gap-1 transition hover:text-slate-800"
                           >
                             Status
-                            {sortField === 'status' && (
-                              sortDirection === 'desc' ? <FaSortDown size={10} /> : <FaSortUp size={10} />
-                            )}
+                            {sortField === 'status' &&
+                              (sortDirection === 'desc' ? (
+                                <FaSortDown size={10} />
+                              ) : (
+                                <FaSortUp size={10} />
+                              ))}
                           </button>
                         </th>
-                        <th className="hidden sm:table-cell px-2 sm:px-4 py-2.5 sm:py-3 text-left text-[10px] sm:text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        <th className="hidden px-3 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 sm:table-cell">
                           <button
                             onClick={() => handleSort('subscribed_at')}
-                            className="flex items-center gap-0.5 sm:gap-1 hover:text-gray-700"
+                            className="inline-flex items-center gap-1 transition hover:text-slate-800"
                           >
                             Subscribed
-                            {sortField === 'subscribed_at' && (
-                              sortDirection === 'desc' ? <FaSortDown size={10} /> : <FaSortUp size={10} />
-                            )}
+                            {sortField === 'subscribed_at' &&
+                              (sortDirection === 'desc' ? (
+                                <FaSortDown size={10} />
+                              ) : (
+                                <FaSortUp size={10} />
+                              ))}
                           </button>
                         </th>
-                        <th className="hidden md:table-cell px-2 sm:px-4 py-2.5 sm:py-3 text-left text-[10px] sm:text-xs font-medium text-gray-500 uppercase tracking-wider">Source</th>
-                        <th className="px-2 sm:px-4 py-2.5 sm:py-3 text-right text-[10px] sm:text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                        <th className="hidden px-3 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 md:table-cell">
+                          Source
+                        </th>
+                        <th className="px-3 py-3 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                          Actions
+                        </th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-gray-200">
+                    <tbody className="divide-y divide-slate-100">
                       {subscriberRows.length === 0 ? (
                         <tr>
-                          <td colSpan="7" className="px-4 py-8 text-center text-gray-500 text-sm">
-                            No subscribers found.
+                          <td colSpan="6" className="px-4 py-16 text-center">
+                            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-slate-50 text-slate-400">
+                              <FaInbox size={18} />
+                            </div>
+                            <p className="text-sm font-medium text-slate-700">
+                              No subscribers found
+                            </p>
+                            <p className="mt-1 text-xs text-slate-500">
+                              Try adjusting your filters or add a new subscriber.
+                            </p>
                           </td>
                         </tr>
                       ) : (
                         subscriberRows.map((subscriber) => (
-                          <tr key={subscriber.id} className="hover:bg-gray-50 transition">
-                            <td className="px-2 sm:px-4 py-2.5 sm:py-3">
-                              <input
-                                type="checkbox"
-                                checked={selectedIds.includes(subscriber.id)}
-                                onChange={() => toggleSelect(subscriber.id)}
-                                className="rounded border-gray-300 text-blue-600 focus:ring-blue-500 w-3.5 h-3.5 sm:w-4 sm:h-4"
-                              />
-                            </td>
-                            <td className="px-2 sm:px-4 py-2.5 sm:py-3">
-                              <div className="flex items-center gap-1.5 sm:gap-2">
-                                <FaEnvelope className="text-gray-400" size={12} />
-                                <span className="text-xs sm:text-sm text-gray-900 truncate max-w-28 sm:max-w-none">{subscriber.email}</span>
+                          <tr
+                            key={subscriber.id}
+                            className="transition hover:bg-slate-50/60"
+                          >
+                            <td className="px-3 py-3">
+                              <div className="flex items-center gap-2">
+                                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500">
+                                  <FaEnvelope size={11} />
+                                </div>
+                                <span className="max-w-[140px] truncate text-sm font-medium text-slate-800 sm:max-w-none">
+                                  {subscriber.email}
+                                </span>
                               </div>
                             </td>
-                            <td className="px-2 sm:px-4 py-2.5 sm:py-3 text-xs sm:text-sm text-gray-700">
-                              {subscriber.name || '-'}
+                            <td className="px-3 py-3 text-sm text-slate-600">
+                              {subscriber.name || (
+                                <span className="text-slate-300">—</span>
+                              )}
                             </td>
-                            <td className="px-2 sm:px-4 py-2.5 sm:py-3">
-                              <span className={`inline-flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-medium ${getStatusBadge(subscriber.status)}`}>
+                            <td className="px-3 py-3">
+                              <span
+                                className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset ${getStatusBadge(
+                                  subscriber.status
+                                )}`}
+                              >
                                 {getStatusIcon(subscriber.status)}
-                                {subscriber.status.charAt(0).toUpperCase() + subscriber.status.slice(1)}
+                                {subscriber.status.charAt(0).toUpperCase() +
+                                  subscriber.status.slice(1)}
                               </span>
                             </td>
-                            <td className="hidden sm:table-cell px-2 sm:px-4 py-2.5 sm:py-3 text-xs sm:text-sm text-gray-500">
-                              {subscriber.subscribed_at ? new Date(subscriber.subscribed_at).toLocaleDateString() : '-'}
+                            <td className="hidden px-3 py-3 text-sm text-slate-500 sm:table-cell">
+                              {subscriber.subscribed_at
+                                ? new Date(
+                                  subscriber.subscribed_at
+                                ).toLocaleDateString()
+                                : '—'}
                             </td>
-                            <td className="hidden md:table-cell px-2 sm:px-4 py-2.5 sm:py-3 text-xs sm:text-sm text-gray-500">
+                            <td className="hidden px-3 py-3 text-sm text-slate-500 md:table-cell">
                               {subscriber.source || 'website'}
                             </td>
-                            <td className="px-2 sm:px-4 py-2.5 sm:py-3 text-right">
-                              <div className="flex items-center justify-end gap-1 sm:gap-2">
+                            <td className="px-3 py-3 text-right">
+                              <div className="flex items-center justify-end gap-1">
                                 {subscriber.status === 'subscribed' && (
                                   <button
                                     onClick={() => {
@@ -776,13 +645,16 @@ export default function NewsletterIndex({
                                         text: `Unsubscribe ${subscriber.email}?`,
                                         icon: 'warning',
                                         showCancelButton: true,
-                                        confirmButtonColor: '#ef4444',
-                                        cancelButtonColor: '#6b7280',
+                                        confirmButtonColor: '#e11d48',
+                                        cancelButtonColor: '#64748b',
                                         confirmButtonText: 'Yes, unsubscribe',
                                       }).then((result) => {
                                         if (result.isConfirmed) {
                                           router.post(
-                                            route('backend.newsletter.unsubscribe', subscriber.id),
+                                            route(
+                                              'backend.newsletter.unsubscribe',
+                                              subscriber.id
+                                            ),
                                             {},
                                             {
                                               preserveScroll: true,
@@ -799,17 +671,20 @@ export default function NewsletterIndex({
                                         }
                                       });
                                     }}
-                                    className="p-1 sm:p-1.5 text-yellow-600 hover:bg-yellow-50 rounded transition"
+                                    className="rounded-lg p-1.5 text-amber-600 transition hover:bg-amber-50"
                                     title="Unsubscribe"
                                   >
-                                    <FaTimesCircle size={12} />
+                                    <FaTimesCircle size={13} />
                                   </button>
                                 )}
                                 {subscriber.status === 'unsubscribed' && (
                                   <button
                                     onClick={() => {
                                       router.post(
-                                        route('backend.newsletter.resubscribe', subscriber.id),
+                                        route(
+                                          'backend.newsletter.resubscribe',
+                                          subscriber.id
+                                        ),
                                         {},
                                         {
                                           preserveScroll: true,
@@ -824,10 +699,10 @@ export default function NewsletterIndex({
                                         }
                                       );
                                     }}
-                                    className="p-1 sm:p-1.5 text-green-600 hover:bg-green-50 rounded transition"
+                                    className="rounded-lg p-1.5 text-emerald-600 transition hover:bg-emerald-50"
                                     title="Resubscribe"
                                   >
-                                    <FaCheckCircle size={12} />
+                                    <FaCheckCircle size={13} />
                                   </button>
                                 )}
                                 <button
@@ -837,13 +712,16 @@ export default function NewsletterIndex({
                                       text: `Delete ${subscriber.email}? This cannot be undone.`,
                                       icon: 'warning',
                                       showCancelButton: true,
-                                      confirmButtonColor: '#ef4444',
-                                      cancelButtonColor: '#6b7280',
+                                      confirmButtonColor: '#e11d48',
+                                      cancelButtonColor: '#64748b',
                                       confirmButtonText: 'Delete',
                                     }).then((result) => {
                                       if (result.isConfirmed) {
                                         router.delete(
-                                          route('backend.newsletter.destroy', subscriber.id),
+                                          route(
+                                            'backend.newsletter.destroy',
+                                            subscriber.id
+                                          ),
                                           {
                                             preserveScroll: true,
                                             onSuccess: () => {
@@ -859,10 +737,10 @@ export default function NewsletterIndex({
                                       }
                                     });
                                   }}
-                                  className="p-1 sm:p-1.5 text-red-600 hover:bg-red-50 rounded transition"
+                                  className="rounded-lg p-1.5 text-rose-600 transition hover:bg-rose-50"
                                   title="Delete"
                                 >
-                                  <FaTrash size={12} />
+                                  <FaTrash size={13} />
                                 </button>
                               </div>
                             </td>
@@ -874,13 +752,15 @@ export default function NewsletterIndex({
                 </div>
 
                 {/* Pagination */}
-              {subscriberMeta.links && subscriberMeta.links.length > 3 && (
-                <div className="px-3 sm:px-4 py-2.5 sm:py-3 border-t border-gray-200 flex flex-col sm:flex-row items-center justify-between gap-2 sm:gap-0">
-                  <p className="text-xs sm:text-sm text-gray-500">
-                    Showing {subscriberMeta.from || 0} to {subscriberMeta.to || 0} of {subscriberMeta.total || 0} results
-                  </p>
-                  <div className="flex flex-wrap items-center gap-0.5 sm:gap-1">
-                    {subscriberMeta.links.map((link, index) => (
+                {subscriberMeta.links && subscriberMeta.links.length > 3 && (
+                  <div className="flex flex-col items-center justify-between gap-2 border-t border-slate-100 px-4 py-3 sm:flex-row">
+                    <p className="text-xs text-slate-500">
+                      Showing {subscriberMeta.from || 0} to{' '}
+                      {subscriberMeta.to || 0} of {subscriberMeta.total || 0}{' '}
+                      results
+                    </p>
+                    <div className="flex flex-wrap items-center gap-1">
+                      {subscriberMeta.links.map((link, index) => (
                         <button
                           key={index}
                           onClick={() => {
@@ -889,11 +769,11 @@ export default function NewsletterIndex({
                             }
                           }}
                           dangerouslySetInnerHTML={{ __html: link.label }}
-                          className={`px-2 sm:px-3 py-0.5 sm:py-1 rounded text-xs sm:text-sm ${link.active
-                              ? 'bg-blue-600 text-white'
+                          className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${link.active
+                              ? 'bg-indigo-600 text-white'
                               : link.url
-                                ? 'text-gray-700 hover:bg-gray-100'
-                                : 'text-gray-300 cursor-not-allowed'
+                                ? 'text-slate-600 hover:bg-slate-100'
+                                : 'cursor-not-allowed text-slate-300'
                             }`}
                         />
                       ))}
@@ -904,101 +784,359 @@ export default function NewsletterIndex({
             </>
           )}
 
-          {/* Campaigns Tab */}
-          {activeTab === 'campaigns' && (
-            <CampaignsTable campaigns={campaigns} />
+          {/* History Tab */}
+          {activeTab === 'history' && (
+            <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
+              {renderHistoryList()}
+            </div>
           )}
         </div>
       </div>
 
+      {/* Recipient list modal */}
+      {recipientModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-3 backdrop-blur-sm sm:p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setRecipientModal(null);
+          }}
+        >
+          <div className="max-h-[80vh] w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <span
+                  className={`flex h-8 w-8 items-center justify-center rounded-lg ${recipientModal.kind === 'success'
+                      ? 'bg-emerald-50 text-emerald-600'
+                      : 'bg-rose-50 text-rose-600'
+                    }`}
+                >
+                  {recipientModal.kind === 'success' ? (
+                    <FaCheckCircle size={13} />
+                  ) : (
+                    <FaTimesCircle size={13} />
+                  )}
+                </span>
+                <h2 className="text-base font-semibold text-slate-900">
+                  {recipientModal.kind === 'success'
+                    ? 'Success list'
+                    : 'Failed list'}
+                </h2>
+              </div>
+              <button
+                onClick={() => setRecipientModal(null)}
+                className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+              >
+                <FaTimes size={13} />
+              </button>
+            </div>
+            <div className="max-h-[60vh] overflow-y-auto px-5 py-4">
+              {recipientModal.rows.length === 0 ? (
+                <p className="py-6 text-center text-sm text-slate-500">
+                  No recipients yet.
+                </p>
+              ) : (
+                <ul className="space-y-1.5">
+                  {recipientModal.rows.map((r, i) => (
+                    <li
+                      key={i}
+                      className="flex items-start gap-2 rounded-lg border border-slate-100 px-3 py-2 text-sm"
+                    >
+                      <FaEnvelope
+                        size={11}
+                        className="mt-1 shrink-0 text-slate-400"
+                      />
+                      <div className="min-w-0">
+                        <p className="truncate font-medium text-slate-800">
+                          {r.email}
+                        </p>
+                        {r.error_message && (
+                          <p className="mt-0.5 text-[11px] text-rose-600">
+                            {r.error_message}
+                          </p>
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* View newsletter modal */}
+      {viewCampaign && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-3 backdrop-blur-sm sm:p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setViewCampaign(null);
+          }}
+        >
+          <div className="max-h-[90vh] w-full max-w-4xl overflow-hidden rounded-2xl bg-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+                  <FaEye size={13} />
+                </span>
+                <h2 className="truncate text-base font-semibold text-slate-900">
+                  {viewCampaign.subject}
+                </h2>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => {
+                    handleLoadCampaign(viewCampaign);
+                    setViewCampaign(null);
+                  }}
+                  className="rounded-lg bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-700 transition hover:bg-indigo-100"
+                >
+                  Load into editor
+                </button>
+                <button
+                  onClick={() => setViewCampaign(null)}
+                  className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+                >
+                  <FaTimes size={13} />
+                </button>
+              </div>
+            </div>
+            <div className="p-4">
+              <iframe
+                title="Newsletter preview"
+                srcDoc={buildPreviewDocument(
+                  viewCampaign.html_content ?? viewCampaign.content ?? ''
+                )}
+                sandbox=""
+                className="h-[600px] w-full rounded-lg border border-slate-200"
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Send Email Modal */}
       {showSendEmailModal && (
         <div
-          className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-3 sm:p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-3 backdrop-blur-sm sm:p-4"
           onClick={(e) => {
             if (e.target === e.currentTarget) setShowSendEmailModal(false);
           }}
         >
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[95vh] sm:max-h-[90vh] overflow-y-auto">
-            <div className="p-4 sm:p-6 border-b border-gray-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 sm:gap-0 sticky top-0 bg-white z-10">
-              <div>
-                <h2 className="text-lg sm:text-xl font-bold">Send Bulk Email</h2>
-                <p className="text-xs sm:text-sm text-gray-500">
-                  Sending to {selectedIds.length} subscriber(s)
-                </p>
+          <div className="max-h-[95vh] w-full max-w-6xl overflow-y-auto rounded-2xl bg-white shadow-2xl sm:max-h-[90vh]">
+            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-100 bg-white px-5 py-4">
+              <div className="flex items-center gap-3">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-700 text-white shadow-md">
+                  <FaPaperPlane size={14} />
+                </span>
+                <div>
+                  <h2 className="text-base font-semibold text-slate-900 sm:text-lg">
+                    Send Newsletter
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    Sending to all active subscribers
+                  </p>
+                </div>
               </div>
               <button
                 onClick={() => setShowSendEmailModal(false)}
-                className="p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg transition self-end sm:self-center"
+                className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
               >
-                <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
+                <FaTimes size={14} />
               </button>
             </div>
 
-            <div className="p-4 sm:p-6 space-y-3 sm:space-y-4">
+            <div className="space-y-4 px-5 py-5">
               <div>
-                <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-0.5 sm:mb-1">
-                  Subject <span className="text-red-500">*</span>
+                <label className="mb-1 block text-xs font-medium text-slate-700 sm:text-sm">
+                  Subject <span className="text-rose-500">*</span>
                 </label>
                 <input
                   type="text"
                   value={emailSubject}
                   onChange={(e) => setEmailSubject(e.target.value)}
                   placeholder="Enter email subject..."
-                  className="w-full px-2.5 sm:px-3 py-1.5 sm:py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition text-sm"
+                  className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-indigo-400 focus:bg-white focus:ring-2 focus:ring-indigo-100"
                 />
               </div>
 
               <div>
-                <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-0.5 sm:mb-1">
-                  Content <span className="text-red-500">*</span>
+                <label className="mb-1 block text-xs font-medium text-slate-700 sm:text-sm">
+                  Content <span className="text-rose-500">*</span>
                 </label>
-                <textarea
+                <EmailContentEditor
                   value={emailContent}
-                  onChange={(e) => setEmailContent(e.target.value)}
-                  placeholder="Enter email content..."
-                  rows={8}
-                  className="w-full px-2.5 sm:px-3 py-1.5 sm:py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition resize-none font-mono text-xs sm:text-sm"
+                  onChange={setEmailContent}
+                  mergeTags={[]}
+                  defaultMode="split"
+                  className="mt-1"
                 />
-                <p className="text-[10px] sm:text-xs text-gray-400 mt-0.5 sm:mt-1">
-                  HTML is supported. You can use basic HTML tags.
-                </p>
               </div>
 
-              <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-2.5 sm:p-3 text-xs sm:text-sm text-yellow-700">
-                <strong>Note:</strong> This will start a background campaign. You can track progress in the campaigns tab on this page.
+              <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-800 sm:text-sm">
+                <FaExclamationTriangle
+                  size={12}
+                  className="mt-0.5 shrink-0 text-amber-500"
+                />
+                <p>
+                  <strong className="font-semibold">Note:</strong> This will
+                  start a background campaign. Track progress in the History
+                  tab on this page.
+                </p>
               </div>
             </div>
 
-            <div className="p-4 sm:p-6 border-t border-gray-200 flex flex-col-reverse sm:flex-row justify-end gap-2 sm:gap-3 sticky bottom-0 bg-white">
+            <div className="sticky bottom-0 flex flex-col-reverse gap-2 border-t border-slate-100 bg-white px-5 py-4 sm:flex-row sm:justify-end">
               <button
                 onClick={() => setShowSendEmailModal(false)}
-                className="w-full sm:w-auto px-3 sm:px-4 py-2 text-gray-600 bg-gray-100 rounded-lg hover:bg-gray-200 transition text-sm"
+                className="w-full rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 sm:w-auto"
                 disabled={sendingEmail}
               >
                 Cancel
               </button>
               <button
                 onClick={handleSendEmail}
-                disabled={sendingEmail || !emailSubject.trim() || !emailContent.trim()}
-                className={`w-full sm:w-auto px-4 sm:px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition flex items-center justify-center gap-2 text-sm ${sendingEmail || !emailSubject.trim() || !emailContent.trim()
-                    ? 'opacity-50 cursor-not-allowed'
+                disabled={
+                  sendingEmail || !emailSubject.trim() || !emailContent.trim()
+                }
+                className={`inline-flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-5 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-indigo-700 sm:w-auto ${sendingEmail || !emailSubject.trim() || !emailContent.trim()
+                    ? 'cursor-not-allowed opacity-50'
                     : ''
                   }`}
               >
                 {sendingEmail ? (
                   <>
-                    <FaSpinner className="animate-spin" size={14} />
+                    <FaSpinner className="animate-spin" size={13} />
                     Sending...
                   </>
                 ) : (
                   <>
-                    <FaPaperPlane size={14} />
+                    <FaPaperPlane size={13} />
                     Start Campaign
                   </>
                 )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Add Subscriber Modal */}
+      {showAddModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-3 backdrop-blur-sm sm:p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowAddModal(false);
+          }}
+        >
+          <div className="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+              <div className="flex items-center gap-3">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
+                  <FaUserPlus size={13} />
+                </span>
+                <h2 className="text-base font-semibold text-slate-900">
+                  Add Subscriber
+                </h2>
+              </div>
+              <button
+                onClick={() => setShowAddModal(false)}
+                className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+              >
+                <FaTimes size={13} />
+              </button>
+            </div>
+            <div className="space-y-3 px-5 py-5">
+              <div>
+                <label className="mb-1 block text-xs font-medium text-slate-700">
+                  Email <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="email"
+                  value={newEmail}
+                  onChange={(e) => setNewEmail(e.target.value)}
+                  placeholder="email@example.com"
+                  className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-violet-400 focus:bg-white focus:ring-2 focus:ring-violet-100"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-slate-700">
+                  Name
+                </label>
+                <input
+                  type="text"
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
+                  placeholder="Optional name"
+                  className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-violet-400 focus:bg-white focus:ring-2 focus:ring-violet-100"
+                />
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 border-t border-slate-100 px-5 py-4">
+              <button
+                onClick={() => setShowAddModal(false)}
+                className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                disabled={addingSubscriber}
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => {
+                  if (!newEmail.trim()) return;
+                  setAddingSubscriber(true);
+                  const csrfToken =
+                    document
+                      .querySelector('meta[name="csrf-token"]')
+                      ?.getAttribute('content') ?? '';
+                  fetch(route('backend.newsletter.subscribers.store'), {
+                    method: 'POST',
+                    headers: {
+                      'Content-Type': 'application/json',
+                      'X-CSRF-TOKEN': csrfToken,
+                      Accept: 'application/json',
+                    },
+                    body: JSON.stringify({ email: newEmail, name: newName }),
+                  })
+                    .then((r) => r.json())
+                    .then((data) => {
+                      setAddingSubscriber(false);
+                      if (data.success) {
+                        setShowAddModal(false);
+                        setNewEmail('');
+                        setNewName('');
+                        Swal.fire({
+                          icon: 'success',
+                          title: 'Added',
+                          timer: 1500,
+                          showConfirmButton: false,
+                        });
+                        router.reload({ only: ['subscribers'] });
+                      } else {
+                        Swal.fire({
+                          icon: 'error',
+                          title: 'Failed',
+                          text:
+                            Object.values(data.errors || {})[0] ??
+                            data.message ??
+                            'Could not add subscriber.',
+                        });
+                      }
+                    })
+                    .catch(() => {
+                      setAddingSubscriber(false);
+                      Swal.fire({
+                        icon: 'error',
+                        title: 'Failed',
+                        text: 'Could not reach server.',
+                      });
+                    });
+                }}
+                disabled={addingSubscriber || !newEmail.trim()}
+                className="inline-flex items-center gap-2 rounded-lg bg-violet-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {addingSubscriber && (
+                  <FaSpinner className="animate-spin" size={12} />
+                )}
+                {addingSubscriber ? 'Adding...' : 'Add Subscriber'}
               </button>
             </div>
           </div>

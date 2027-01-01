@@ -54,7 +54,7 @@ import {
   FaExclamationTriangle,
 } from 'react-icons/fa';
 
-import Swal from 'sweetalert2';
+import Swal from '@/lib/swal';
 
 export default function JobApplications({
   job,

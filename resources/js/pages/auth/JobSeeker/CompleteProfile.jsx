@@ -32,7 +32,7 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { Head, router, useForm } from '@inertiajs/react';
-import Swal from 'sweetalert2';
+import Swal from '@/lib/swal';
 import {
   FaArrowLeft, FaArrowRight, FaCheck, FaRedoAlt, FaSpinner,
   FaUser, FaFileAlt, FaBriefcase, FaGraduationCap, FaTrophy, FaEye,

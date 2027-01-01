@@ -1,6 +1,6 @@
 // resources/js/pages/Backend/CMS/Shared/Modals/FaqEditor.jsx
 import { FaPlus, FaTrash, FaRegQuestionCircle, FaInfoCircle, FaLightbulb } from 'react-icons/fa';
-import Swal from 'sweetalert2';
+import Swal from '@/lib/swal';
 import EditorSection from '../components/EditorSection';
 
 const inputClass =

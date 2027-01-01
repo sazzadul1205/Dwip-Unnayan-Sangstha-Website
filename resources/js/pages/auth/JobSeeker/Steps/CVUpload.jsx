@@ -9,7 +9,7 @@
 
 import { useState } from 'react';
 import { FaFilePdf, FaFileWord, FaFileAlt, FaTrashAlt, FaStar, FaRegStar, FaSpinner, FaCloudUploadAlt, FaLightbulb } from 'react-icons/fa';
-import Swal from 'sweetalert2';
+import Swal from '@/lib/swal';
 
 const MAX_CVS = 3;
 

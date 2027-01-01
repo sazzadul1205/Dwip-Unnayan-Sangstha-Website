@@ -8,7 +8,7 @@ import { useState, useEffect } from 'react';
 import { FaUpload, FaTimes, FaExternalLinkAlt, FaInfoCircle } from 'react-icons/fa';
 
 // Sweetalert
-import Swal from 'sweetalert2';
+import Swal from '@/lib/swal';
 
 // Rich text editor
 import RichTextEditor from '../../components/editor/RichTextEditor';

@@ -30,7 +30,7 @@ import {
   FaChartLine,
   FaRedo,
 } from 'react-icons/fa';
-import Swal from 'sweetalert2';
+import Swal from '@/lib/swal';
 
 // ============================================
 //  SMALL PRESENTATIONAL PIECES

@@ -17,7 +17,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import AdminLayout from '../../../layouts/AdminLayout';
-import Swal from 'sweetalert2';
+import Swal from '@/lib/swal';
 import {
   FiArrowLeft,
   FiCode,

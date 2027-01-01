@@ -8,7 +8,7 @@
 
 import { FaPlus, FaTrashAlt, FaCheckCircle, FaBuilding, FaBriefcase, FaCalendarAlt, FaSuitcase } from 'react-icons/fa';
 import { MdWork } from 'react-icons/md';
-import Swal from 'sweetalert2';
+import Swal from '@/lib/swal';
 
 const MAX_EXPERIENCES = 3;
 

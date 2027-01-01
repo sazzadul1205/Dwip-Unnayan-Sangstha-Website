@@ -6,6 +6,7 @@ use App\Jobs\SendNewsletterBulkEmail;
 use App\Mail\NewsletterTestEmail;
 use App\Mail\NewsletterWelcomeEmail;
 use App\Models\NewsletterCampaign;
+use App\Models\NewsletterCampaignRecipient;
 use App\Models\NewsletterSubscription;
 use App\Models\User;
 use App\Services\SimpleLogger;
@@ -488,6 +489,46 @@ class NewsletterController extends Controller
     }
 
     /**
+     * Admin: Manually add a subscriber.
+     */
+    public function adminAdd(Request $request): JsonResponse
+    {
+        $user = Auth::user();
+        if (! $user instanceof User || ! $user->hasPermission('newsletter.update')) {
+            return response()->json(['error' => 'Unauthorized'], 403);
+        }
+
+        $validator = Validator::make($request->all(), [
+            'email' => 'required|email|unique:newsletter_subscriptions,email',
+            'name' => 'nullable|string|max:255',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'errors' => $validator->errors(),
+            ], 422);
+        }
+
+        $subscriber = NewsletterSubscription::create([
+            'email' => $request->email,
+            'name' => $request->name,
+            'source' => 'manual',
+        ]);
+
+        SimpleLogger::security(
+            "Newsletter subscriber added manually by {$user->email}",
+            ['user_id' => $user->id, 'subscriber_id' => $subscriber->id]
+        );
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Subscriber added successfully.',
+            'subscriber' => $subscriber,
+        ]);
+    }
+
+    /**
      * Admin: Unsubscribe single subscriber.
      */
     public function adminUnsubscribe(int $id): JsonResponse
@@ -623,7 +664,7 @@ class NewsletterController extends Controller
         }
 
         $validator = Validator::make($request->all(), [
-            'ids' => 'required|array',
+            'ids' => 'nullable|array',
             'ids.*' => 'integer|exists:newsletter_subscriptions,id',
             'subject' => 'required|string|max:255',
             'content' => 'required|string',
@@ -635,12 +676,16 @@ class NewsletterController extends Controller
                 ->withInput();
         }
 
-        $subscribers = NewsletterSubscription::whereIn('id', $request->ids)
-            ->where('status', NewsletterSubscription::STATUS_SUBSCRIBED)
-            ->get();
+        $query = NewsletterSubscription::query()->where('status', NewsletterSubscription::STATUS_SUBSCRIBED);
+
+        if (is_array($request->input('ids'))) {
+            $query->whereIn('id', $request->ids);
+        }
+
+        $subscribers = $query->get();
 
         if ($subscribers->isEmpty()) {
-            return redirect()->back()->with('error', 'No active subscribers selected.');
+            return redirect()->back()->with('error', 'No active subscribers.');
         }
 
         // Create campaign
@@ -650,8 +695,10 @@ class NewsletterController extends Controller
             // Keep the authored HTML on both columns so the Campaign Manager
             // can show, copy and re-use exactly what was sent.
             'html_content' => $request->content,
-            'audience_type' => NewsletterCampaign::AUDIENCE_SELECTED,
-            'audience_meta' => ['ids' => $request->ids],
+            'audience_type' => is_array($request->input('ids'))
+                ? NewsletterCampaign::AUDIENCE_SELECTED
+                : NewsletterCampaign::AUDIENCE_ALL_ACTIVE,
+            'audience_meta' => is_array($request->input('ids')) ? ['ids' => $request->ids] : [],
             'total_subscribers' => $subscribers->count(),
             'created_by' => $user->id,
             'status' => 'pending',
@@ -749,5 +796,25 @@ class NewsletterController extends Controller
         $campaign = NewsletterCampaign::with('creator')->findOrFail($id);
 
         return response()->json(['campaign' => $campaign]);
+    }
+
+    /**
+     * Admin: Get recipients (success/failed) for a campaign.
+     */
+    public function adminCampaignRecipients(int $id): JsonResponse
+    {
+        $user = Auth::user();
+        if (! $user instanceof User || ! $user->hasPermission('newsletter.view')) {
+            return response()->json(['error' => 'Unauthorized'], 403);
+        }
+
+        $campaign = NewsletterCampaign::findOrFail($id);
+        $recipients = NewsletterCampaignRecipient::where('newsletter_campaign_id', $id)->get();
+
+        return response()->json([
+            'campaign' => $campaign,
+            'success' => $recipients->where('status', 'sent')->values(),
+            'failed' => $recipients->whereIn('status', ['failed', 'bounced'])->values(),
+        ]);
     }
 }

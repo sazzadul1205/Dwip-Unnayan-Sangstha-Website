@@ -41,7 +41,7 @@ import {
 } from 'react-icons/fa';
 
 // SweetAlert
-import Swal from 'sweetalert2';
+import Swal from '@/lib/swal';
 
 // ============================================
 // SKELETON LOADING COMPONENTS - ENHANCED

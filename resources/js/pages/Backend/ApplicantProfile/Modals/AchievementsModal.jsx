@@ -4,7 +4,7 @@
 import { useState } from 'react';
 
 // SweetAlert
-import Swal from 'sweetalert2';
+import Swal from '@/lib/swal';
 
 // Icons
 import {

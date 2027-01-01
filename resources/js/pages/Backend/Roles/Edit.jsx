@@ -9,7 +9,7 @@ import {
   FaCheckCircle, FaTimesCircle, FaMagic, FaInfoCircle,
   FaKey, FaDatabase, FaSearch, FaLock, FaChevronDown, FaChevronUp,
 } from 'react-icons/fa';
-import Swal from 'sweetalert2';
+import Swal from '@/lib/swal';
 
 export default function Edit({
   role: initialRole,

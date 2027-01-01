@@ -39,7 +39,7 @@ import AuthenticatedLayout from '../../../layouts/AuthenticatedLayout';
 import CategoryModal from './CategoryModal';
 
 // SweetAlert2
-import Swal from 'sweetalert2';
+import Swal from '@/lib/swal';
 
 export default function JobCategoriesIndex({ categories: initialCategories, filters: initialFilters = {}, stats: initialStats = {} }) {
   const { flash } = usePage().props;

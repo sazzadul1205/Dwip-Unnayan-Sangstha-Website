@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import {
   FaTrash, FaPlus, FaPhone, FaEnvelope, FaMapMarkerAlt, FaGlobe, FaAddressCard,
 } from 'react-icons/fa';
-import Swal from 'sweetalert2';
+import Swal from '@/lib/swal';
 import EditorSection from '../../pages/Backend/CMS/Shared/components/EditorSection';
 
 const inputClass =

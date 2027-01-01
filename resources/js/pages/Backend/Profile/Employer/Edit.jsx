@@ -10,7 +10,7 @@ import { Head, useForm, router } from '@inertiajs/react';
 import AuthenticatedLayout from '../../../../layouts/AuthenticatedLayout';
 
 // Sweetalert
-import Swal from 'sweetalert2';
+import Swal from '@/lib/swal';
 
 // Auth
 import { useAuth } from '@/hooks/useAuth';

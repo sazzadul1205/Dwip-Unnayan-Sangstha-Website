@@ -1,6 +1,7 @@
 import react from '@vitejs/plugin-react';
 import laravel from 'laravel-vite-plugin';
-import {defineConfig} from 'vite';
+import { defineConfig } from 'vite';
+import path from 'path';
 import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
@@ -25,5 +26,10 @@ export default defineConfig({
     },
     optimizeDeps: {
         include: ['pdfjs-dist'],
+    },
+    resolve: {
+        alias: {
+            '@': path.resolve(__dirname, 'resources/js'),
+        },
     },
 });

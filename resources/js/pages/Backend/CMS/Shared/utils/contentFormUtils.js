@@ -1,5 +1,5 @@
 // resources/js/pages/Backend/CMS/Shared/utils/contentFormUtils.js
-import Swal from 'sweetalert2';
+import Swal from '@/lib/swal';
 
 // ─── Slug & tags ────────────────────────────────────────────────
 export const generateSlug = (text) => {

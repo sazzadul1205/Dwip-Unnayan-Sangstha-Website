@@ -50,7 +50,7 @@ import {
 } from 'react-icons/fa';
 
 // SweetAlert2
-import Swal from 'sweetalert2';
+import Swal from '@/lib/swal';
 
 export default function Index({
   applications: initialApplications,

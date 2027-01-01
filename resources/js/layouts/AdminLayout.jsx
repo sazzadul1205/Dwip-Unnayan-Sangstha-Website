@@ -439,34 +439,11 @@ const AdminLayout = ({ children }) => {
 
     // Newsletter
     if (hasAnyPermission(['newsletter.view', 'newsletter.manage'])) {
-      const subs = [];
-
-      subs.push({
-        name: 'Subscribers',
-        routeName: 'backend.newsletter.index',
-        icon: FiUsers,
-      });
-
-      subs.push({
-        name: 'Campaigns',
-        routeName: 'backend.newsletter.campaigns.index',
-        icon: FaPaperPlane,
-      });
-
-      if (hasPermission('newsletter.send')) {
-        subs.push({
-          name: 'New Campaign',
-          routeName: 'backend.newsletter.campaigns.create',
-          icon: FiPlusCircle,
-        });
-      }
-
       items.push({
         name: 'Newsletter',
+        routeName: 'backend.newsletter.index',
         icon: FaEnvelope,
-        isDropdown: true,
-        dropdownKey: 'adminNewsletter',
-        subItems: subs,
+        description: 'Manage subscribers and send emails',
       });
     }
 

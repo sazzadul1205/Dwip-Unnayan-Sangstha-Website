@@ -38,7 +38,7 @@ import {
 } from 'react-icons/fa';
 
 // SweetAlert2
-import Swal from 'sweetalert2';
+import Swal from '@/lib/swal';
 
 export default function ApplyIndex({ applications: initialApplications, stats: initialStats }) {
   const { flash } = usePage().props;

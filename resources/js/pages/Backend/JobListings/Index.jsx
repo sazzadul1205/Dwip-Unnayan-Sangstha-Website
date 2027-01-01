@@ -41,7 +41,7 @@ import {
 import AuthenticatedLayout from '../../../layouts/AuthenticatedLayout';
 
 // SweetAlert2
-import Swal from 'sweetalert2';
+import Swal from '@/lib/swal';
 
 export default function JobListingsIndex({
   jobListings: initialJobListings,

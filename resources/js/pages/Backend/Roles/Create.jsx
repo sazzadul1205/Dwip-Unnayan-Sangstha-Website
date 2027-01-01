@@ -9,7 +9,7 @@ import {
   FaCheckCircle, FaTimesCircle, FaMagic, FaInfoCircle,
   FaKey, FaDatabase, FaSearch, FaLock, FaChevronDown, FaChevronUp,
 } from 'react-icons/fa';
-import Swal from 'sweetalert2';
+import Swal from '@/lib/swal';
 
 export default function Create({ permissions, existingLevels, accessLevels }) {
   const { user: currentUser, hasAnyPermission, hasRole } = useAuth();

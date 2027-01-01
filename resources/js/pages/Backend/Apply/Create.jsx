@@ -39,7 +39,7 @@ import {
 } from 'react-icons/fa';
 
 // SweetAlert
-import Swal from 'sweetalert2';
+import Swal from '@/lib/swal';
 
 export default function ApplyCreate({ jobListing, applicantProfile, cvs }) {
   // Use centralized auth hook

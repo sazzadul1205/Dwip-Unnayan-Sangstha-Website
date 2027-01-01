@@ -10,7 +10,7 @@ import { FaLock, FaEye, FaEyeSlash } from 'react-icons/fa';
 import Modal from './Modal';
 
 // SweetAlert
-import Swal from 'sweetalert2';
+import Swal from '@/lib/swal';
 
 /**
  * ChangePasswordModal Component

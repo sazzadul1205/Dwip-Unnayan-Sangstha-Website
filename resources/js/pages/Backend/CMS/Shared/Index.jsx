@@ -24,7 +24,7 @@ import {
   FaRegCalendarAlt,
   FaBookOpen,
 } from 'react-icons/fa';
-import Swal from 'sweetalert2';
+import Swal from '@/lib/swal';
 
 import AuthenticatedLayout from '../../../../layouts/AuthenticatedLayout';
 import TopBar from '../../../../Shared/TopBar/TopBar';

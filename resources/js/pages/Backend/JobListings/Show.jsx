@@ -7,7 +7,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 
 // Sweetalert
-import Swal from 'sweetalert2';
+import Swal from '@/lib/swal';
 
 // Layout
 import AuthenticatedLayout from '../../../layouts/AuthenticatedLayout';

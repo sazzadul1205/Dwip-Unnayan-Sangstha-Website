@@ -13,7 +13,7 @@ import {
   FaMapMarkerAlt, FaIdCard, FaBirthdayCake, FaHeartbeat, FaImage,
 } from 'react-icons/fa';
 import { MdOutlineBloodtype } from 'react-icons/md';
-import Swal from 'sweetalert2';
+import Swal from '@/lib/swal';
 
 const BasicInfo = ({ data, setData }) => {
   const genders = ['Male', 'Female', 'Other'];

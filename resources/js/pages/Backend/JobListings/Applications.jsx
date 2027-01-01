@@ -7,7 +7,7 @@ import { useState, useEffect } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 
 // SweetAlert
-import Swal from 'sweetalert2';
+import Swal from '@/lib/swal';
 
 // Auth
 import { useAuth } from '../../../hooks/useAuth';

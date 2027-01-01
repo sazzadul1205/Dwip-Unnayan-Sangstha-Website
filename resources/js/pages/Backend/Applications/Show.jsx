@@ -43,7 +43,7 @@ import {
 } from 'react-icons/fa';
 
 // SweetAlert2
-import Swal from 'sweetalert2';
+import Swal from '@/lib/swal';
 
 // Helper functions for resume download
 const safeFilename = (name) => {

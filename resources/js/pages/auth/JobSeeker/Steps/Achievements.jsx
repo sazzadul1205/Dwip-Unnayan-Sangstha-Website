@@ -8,7 +8,7 @@
 
 import { FaPlus, FaTrashAlt, FaTrophy, FaAlignLeft, FaLightbulb, FaCertificate, FaMedal, FaAward } from 'react-icons/fa';
 import { GiAchievement } from 'react-icons/gi';
-import Swal from 'sweetalert2';
+import Swal from '@/lib/swal';
 
 const MAX_ACHIEVEMENTS = 3;
 
